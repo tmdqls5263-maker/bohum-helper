@@ -385,6 +385,41 @@ nav.tooltabs a[aria-current="page"] .ti{background:rgba(255,255,255,.22)}
 .quick a:hover{border-color:var(--tc,var(--navy));background:color-mix(in srgb,var(--tc,var(--navy)) 6%,var(--paper))}
 /* 글자 크기 (이 기기에서 기억) */
 body[data-fs="1"] .wrap{zoom:1.1} body[data-fs="2"] .wrap{zoom:1.22}
+/* v46 화면 정돈: 머리 · 업무 탭은 얇게, 홈은 대시보드처럼 */
+.wrap{gap:12px}
+header.top{padding:4px 2px}
+.logo{width:46px}
+header.top h1{font-size:1.25rem}
+header.top>.btns{gap:6px}
+header.top>.btns>button,header.top>.btns .seg button,header.top>.btns .modebar button{min-height:36px;padding:4px 12px;font-size:.86rem}
+header.top .one-erp img{height:30px;width:auto}
+@media (max-width:1100px){header.top .sub{display:none}}
+nav.tooltabs a{padding:8px 14px;row-gap:0}
+nav.tooltabs a small{font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.tooltabs a .ti{width:32px;height:32px;font-size:1.1rem}
+nav.tooltabs a b{font-size:.98rem}
+.panel{padding:18px;gap:12px}
+.panel h2{margin:0}
+.quick{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.quick a{grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;min-height:0;padding:10px 12px;font-size:.8rem;line-height:1.35}
+.quick a i{grid-row:span 2;margin:0;width:36px;height:36px;font-size:1.15rem}
+.quick a b{font-size:.98rem}
+@media (max-width:560px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}.quick a{grid-template-columns:minmax(0,1fr);font-size:0;row-gap:6px;padding:10px}.quick a i{grid-row:auto}.quick a b{font-size:.92rem}}
+.m-mobile .quick{grid-template-columns:repeat(2,minmax(0,1fr))} .m-mobile .quick a{grid-template-columns:minmax(0,1fr);font-size:0;row-gap:6px;padding:10px} .m-mobile .quick a i{grid-row:auto} .m-mobile .quick a b{font-size:.92rem}
+.home-dash{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.dash-side{display:grid;gap:14px;min-width:0}
+@media (max-width:900px){.home-dash{grid-template-columns:minmax(0,1fr)}}
+.m-mobile .home-dash{grid-template-columns:minmax(0,1fr)}
+.cal button{min-height:38px;border-radius:8px;font-size:.92rem}
+.cal{gap:4px}
+.h-sites{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:10px;border-top:1px dashed var(--line)}
+.h-sites .note{margin-right:2px}
+.h-sites a{font-size:.84rem;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--navy);text-decoration:none;font-weight:700}
+.h-sites a.more{background:transparent;color:var(--muted)}
+.h-sites a:hover{background:color-mix(in srgb,var(--navy) 12%,var(--paper))}
+.h-help{padding:12px 18px}
+.h-help summary{cursor:pointer}
+.warnbox.row{padding:8px 12px}
 .fsz button{min-width:44px}
 /* 맨 위로 */
 #toTop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:8;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--navy);color:var(--paper);border-color:var(--navy);box-shadow:var(--shadow)}
@@ -3192,8 +3227,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v45 · 2026.12.03';
-const UPDATES=[['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v46 · 2026.12.03';
+const UPDATES=[['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3258,6 +3293,7 @@ function vHome(){
       <input type="search" id="hlQ" value="${esc(hlQ)}" placeholder="보험사 이름 (예: 메리츠)" aria-label="보험사 찾기">
       <div class="hl-res" id="hlRes">${hlHTML()}</div>
       ${fav.length?`<div class="go" style="display:flex;flex-wrap:wrap;gap:6px"><span class="note">★ 즐겨찾기</span>${fav.map(n=>`<button type="button" class="ghost" data-hlq="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+      <div class="h-sites"><span class="note">자주 쓰는 사이트</span>${LKCOMMON.slice(0,8).map(([,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}<a href="#links" class="more">전체 →</a></div>
     </section></div>
   <section class="panel" style="margin-top:14px"><h2>무엇을 할까요?</h2>
     <div class="quick">
@@ -3272,18 +3308,16 @@ function vHome(){
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMsg"><i>💬</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
     </div></section>
   ${bkNudge()}
-  <section class="panel" id="calBox" style="margin-top:14px">${calHTML()}</section>
-  <div class="home-hero" style="margin-top:14px">
+  <div class="home-dash">
+  <section class="panel" id="calBox">${calHTML()}</section>
+  <div class="dash-side">
     <section class="panel" id="todoBox">${todoHTML()}</section>
     <section class="panel"><div class="row"><h2>다가오는 상령일</h2><span class="note">저장된 고객 · 60일 안</span></div>
       ${sang.length?`<div class="dt-list" style="margin:0">${sang.map(x=>`<div><span class="dday">D-${x.d}</span><span class="nm">${esc(x.name)} <span class="note">${x.sang}부터 보험나이 ${x.ins+1}세</span></span><span class="bt">${x.id===S.cid?'':`<button type="button" data-hopen="${x.id}">열기</button>`}</span></div>`).join('')}</div>
         <p class="note">상령일이 지나면 보험나이가 한 살 올라 보험료가 달라질 수 있습니다. 고객에게는 사실만 안내하고 가입을 서두르게 하는 표현(절판 · 마감 강조)은 쓰지 마세요.</p>`
       :'<p class="note">60일 안에 상령일이 오는 저장 고객이 없습니다. 고객정보에 생년월일을 넣어 두면 여기에 모입니다.</p>'}
-    </section></div>
-    <section class="panel" style="margin-top:14px"><h2>자주 쓰는 사이트</h2>
-      <div class="go" style="display:flex;flex-wrap:wrap;gap:6px">${LKCOMMON.map(([,t,u])=>`<a class="btnlike" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}</div>
-    </section>
-  <section class="panel" style="margin-top:14px"><details><summary><b>사용법 · 업데이트 내역</b> <span class="note">${APPVER}</span></summary>
+    </section></div></div>
+  <section class="panel h-help" style="margin-top:14px"><details><summary><b>사용법 · 업데이트 내역</b> <span class="note">${APPVER}</span></summary>
     <div class="g-three" style="margin-top:10px">
       <div><b>① 보장분석 리모델링</b><br>고객정보 → 자료 올리기(PDF) → 계약 유지/해지 → 보험료 → 담보 비교 → 신규가입 안내 → 엑셀 저장. 입력은 이 브라우저에 자동 저장됩니다.</div>
       <div><b>② 청구 · 알릴의무</b><br>고객 동의를 받은 심평원 「내 진료정보 열람」 PDF를 올리면 알릴의무 · 청구 가능 건 · 실손 세대비교를 정리합니다. 파일은 저장하지 않습니다.</div>
