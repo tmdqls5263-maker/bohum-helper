@@ -599,6 +599,15 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 .h-sec h2{font-size:1.02rem;color:var(--ink)}
 .h-sec h2::before{display:none}
 @media (prefers-reduced-motion:reduce){.quick a:hover{transform:none}}
+/* v54 리모델링 화면 다듬기 */
+.steps{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.steps::-webkit-scrollbar{height:4px}.steps::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.pol-t td.nm{min-width:230px}.pol-t td.nm input{width:100%;min-width:220px}
+.pol-t td.wide input:not([type=checkbox]){min-width:120px}
+.pol-t tbody tr{transition:background .15s}.pol-t tbody tr:hover{filter:brightness(.985)}
+.pol-t input,.pol-t select{border-radius:8px}
+.mcw,.tbl{border-radius:12px}
+.po-set{border-radius:12px}
 </style>
 
 <div class="wrap">
@@ -1457,16 +1466,24 @@ const EXAMPLE={
  ]
 };
 const BLANK=()=>({mode:S?.mode||'리모델링',example:false,info:{name:'',sex:'',birth:'',age:'',job:'',drive:'',agent:S?.info?.agent||'',agentPhone:S?.info?.agentPhone||'',date:new Date().toISOString().slice(0,10)},memo:'',consult:'',check:'',pol:[],cov:[]});
+/* 아이디별 기록(웹사이트): 로그인한 이름마다 고객 · 할 일 · 일정 · 즐겨찾기 · AI 읽기 기록을 따로 저장.
+   같은 PC를 여럿이 써도 서로의 고객이 보이지 않음. claude.ai 안에서는 이름 없이 그대로 */
+const IS_SITE0=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const UID=(()=>{try{if(!IS_SITE0||!sessionStorage.getItem('bohum-tok'))return '';return String(JSON.parse(localStorage.getItem('bohum-team')||'{}').user||'')}catch(e){return ''}})();
+const PERU=['bohum-remodel-v2','bohum-remodel-list','bohum-todo','bohum-lkfav','bohum-lkown','bohum-lkmemo','bohum-lastbk','bohum-erpfold','bohum-aicost','bohum-aicache'];
+const NS=k=>UID&&PERU.includes(k)?k+'@'+UID:k;
+/* 이 브라우저에서 처음 로그인한 사람이 예전(이름 없이 저장된) 기록을 한 번만 이어받음 */
+try{if(UID&&!localStorage.getItem('bohum-legacy-owner')){PERU.forEach(k=>{const v=localStorage.getItem(k);if(v!=null&&localStorage.getItem(k+'@'+UID)==null)localStorage.setItem(k+'@'+UID,v)});localStorage.setItem('bohum-legacy-owner',UID)}}catch(e){}
 const KEY='bohum-remodel-v2';
-let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+let S; try{S=JSON.parse(localStorage.getItem(NS(KEY)))}catch(e){}
 /* 예전 예시(실제 상담 사례를 바탕으로 한 값)가 남아 있으면 새 가상 예시로 바꿈 */
 const oldEx=s=>s.example&&s.exv!==EXAMPLE.exv||(s.pol||[]).some(p=>p.co==='A화재'&&(p.prem===20325||p.prem===40290));
 if(!S||!S.pol||oldEx(S)) S=structuredClone(EXAMPLE);
 /* 고객 목록: 이름이나 계약이 있는 고객은 자동으로 목록에 남는다(예시는 제외). 진료기록(CL)은 저장하지 않음 */
 const LKEY='bohum-remodel-list';
-const loadList=()=>{try{return JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){return{}}};
-const saveList=L=>{try{localStorage.setItem(LKEY,JSON.stringify(L));return true}catch(e){return false}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+const loadList=()=>{try{return JSON.parse(localStorage.getItem(NS(LKEY)))||{}}catch(e){return{}}};
+const saveList=L=>{try{localStorage.setItem(NS(LKEY),JSON.stringify(L));return true}catch(e){return false}};
+const save=()=>{if(IS_SITE0&&!UID)return;try{localStorage.setItem(NS(KEY),JSON.stringify(S))}catch(e){}
   if(!S.example&&(S.info.name||S.pol.length)){S.cid=S.cid||uid();const L=loadList();L[S.cid]={name:S.info.name||'(이름 없음)',date:S.info.date||'',agent:S.info.agent||'',mode:S.mode,n:S.pol.length,t:Date.now(),S};saveList(L)}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1754,7 +1771,7 @@ async function teamPost(path,data,extra={}){const r=await fetch(teamCfg().url.re
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('팀 서버 오류 '+r.status));e.type=j?.error?.type;throw e}return j}
 async function doLogin(user,pass){user=String(user||'').trim().slice(0,20);if(!user||!pass)throw new Error('이름과 비밀번호를 넣어 주세요');
   const j=await teamPost('/v1/login',{name:user,pass}),t=lkGet(TKEY,{});t.user=j.name;lkSet(TKEY,t);tokSet(j.token);return j.name}
-function doLogout(){tokSet('');toast('로그아웃했습니다 · 고객 자료는 이 PC에 그대로 있습니다');if(IS_SITE)loginGate();else render()}
+function doLogout(){tokSet('');if(IS_SITE){location.reload();return}toast('로그아웃했습니다 · 고객 자료는 이 PC에 그대로 있습니다');render()}
 let lgMode='login';
 function loginGate(){if(!IS_SITE)return;const t=lkGet(TKEY,{});let g=document.getElementById('lgate');
   if(tokGet()){if(g)g.remove();return}
@@ -1768,14 +1785,14 @@ function loginGate(){if(!IS_SITE)return;const t=lkGet(TKEY,{});let g=document.ge
     ${up?`<label class="f">비밀번호 한 번 더<input id="lgP2" type="password" autocomplete="new-password" required></label>
       <label class="f">소속 (선택, 예: 3지점 · 팀장님이 알아보기용)<input id="lgM" maxlength="40"></label>`:''}
     <button type="submit" class="primary" id="lgGo">${up?'가입 신청':'로그인'}</button><p class="note" id="lgMsg" role="status"></p>
-    <p class="note">${up?'연락처 · 주민번호는 적지 마세요. 비밀번호는 다른 사이트와 다르게 정해 주세요.':'사이트를 열 때마다 로그인합니다(창을 닫으면 로그아웃). 고객 자료는 로그아웃해도 이 PC 브라우저에 그대로 남습니다. 비밀번호를 잊으면 팀장님께 말씀해 주세요(삭제 후 다시 신청).'}</p>
+    <p class="note">${up?'연락처 · 주민번호는 적지 마세요. 비밀번호는 다른 사이트와 다르게 정해 주세요.':'사이트를 열 때마다 로그인합니다(창을 닫으면 로그아웃). 고객 · 할 일 · 일정은 <b>로그인한 이름별로 따로</b> 이 PC 브라우저에 저장되고, 로그아웃해도 남습니다(같은 PC를 함께 써도 서로 안 보임). 비밀번호를 잊으면 팀장님께 말씀해 주세요(삭제 후 다시 신청).'}</p>
     <button type="button" class="ghost" id="lgAdm" style="justify-self:start">팀장: 가입 승인 · 팀원 관리</button></form>`;
   const f=g.querySelector('form');setTimeout(()=>(!up&&t.user?$('#lgP'):$('#lgU')).focus(),50);
   g.querySelectorAll('[data-lgm]').forEach(b=>b.onclick=()=>{lgMode=b.dataset.lgm;loginGate()});$('#lgAdm').onclick=adminOpen;
   f.onsubmit=async e=>{e.preventDefault();const b=$('#lgGo'),m=$('#lgMsg');b.disabled=true;m.textContent='확인 중…';
     try{if(up){if($('#lgP').value!==$('#lgP2').value)throw new Error('비밀번호 두 칸이 서로 다릅니다');
         const j=await teamPost('/v1/signup',{name:$('#lgU').value,pass:$('#lgP').value,memo:$('#lgM').value});const n=$('#lgU').value.trim();lgMode='login';loginGate();$('#lgU').value=n;$('#lgMsg').textContent=j.message||'신청했습니다'}
-      else{const n=await doLogin($('#lgU').value,$('#lgP').value);g.remove();render();toast(n+' 님, 반갑습니다')}}
+      else{const n=await doLogin($('#lgU').value,$('#lgP').value);/* 아이디별 기록을 불러오려고 다시 열기 */if(n!==UID){m.textContent=n+' 님 기록을 불러옵니다…';location.reload();return}g.remove();render();toast(n+' 님, 반갑습니다')}}
     catch(err){m.textContent=String(err.message||err)}finally{if(document.body.contains(b))b.disabled=false}}}
 /* 팀장: 가입 신청 승인 · 멈춤 · 삭제 (관리자 비밀번호 = 서버의 TEAM_PASS, 이 화면을 닫으면 잊음) */
 let admPass='';
@@ -1840,7 +1857,7 @@ const AICACHE='bohum-aicache';
 async function fileKey(f,extra){let h='';try{const d=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());h=[...new Uint8Array(d)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){h=f.name+'_'+f.size+'_'+f.lastModified}return h+'|'+extra}
 function aiCacheGet(k){const c=lkGet(AICACHE,[]);const e=c.find(x=>x.k===k);return e?e.r:null}
 function aiCacheSet(k,r){let c=lkGet(AICACHE,[]).filter(x=>x.k!==k);c.unshift({k,r,t:Date.now()});c=c.slice(0,30);
-  for(;c.length;c.pop()){try{localStorage.setItem(AICACHE,JSON.stringify(c));return}catch(e){}}}
+  for(;c.length;c.pop()){try{localStorage.setItem(NS(AICACHE),JSON.stringify(c));return}catch(e){}}}
 async function getAI(){let s=null;try{s=await window.claude?.use?.('sample')}catch(e){}return s||(aiReady()?apiSample:null)}
 
 async function readAll(){
@@ -3340,8 +3357,8 @@ function tertHTML(){
     <details><summary>권역별 전체 목록 보기 (${TERT.list.length}곳)</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>진료권역</th><th>병원</th></tr></thead><tbody>${groups.map(g=>{const L=TERT.list.filter(r=>r[0]===g);return `<tr><td><b>${esc(g)}</b> <span class="note">${L.length}곳</span></td><td>${L.map(r=>esc(r[1])+(r[3]?' <span class="chip new">신규</span>':'')).join(' · ')}</td></tr>`}).join('')}</tbody></table></div></details>
     <p class="note">출처: ${esc(TERT.src)} 「제5기 상급종합병원 지정기관 현황」. 「신규」 = 제5기에 새로 지정된 곳.</p></section>`}
 let lkQ='',lkG='전체';
-const lkGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const lkSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const lkGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(NS(k)))??d}catch(e){return d}};
+const lkSet=(k,v)=>{try{localStorage.setItem(NS(k),JSON.stringify(v))}catch(e){}};
 function vLinks(){
   const fav=lkGet('bohum-lkfav',[]),own=lkGet('bohum-lkown',{}),memo=lkGet('bohum-lkmemo','');
   /* 지금 고객 계약의 보험사(이름으로 맞춤) */
@@ -3389,8 +3406,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v53 · 2026.12.03';
-const UPDATES=[['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v54 · 2026.12.03';
+const UPDATES=[['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3405,7 +3422,7 @@ const ddays=s=>{const t=new Date(),d=pd(s);if(!d)return null;return Math.round((
 let calM=null,calSel='';
 function calEvents(y,m){/* m: 0~11 → {ymd:[{t,k,id}]} */
   const E={},put=(d,o)=>{if(d.getFullYear()===y&&d.getMonth()===m)(E[ymd(d)]=E[ymd(d)]||[]).push(o)};
-  lkGet('bohum-todo',[]).forEach(x=>{const d=pd(x.due);if(d)put(d,{k:'todo',t:x.t,done:x.done})});
+  lkGet('bohum-todo',[]).forEach((x,i)=>{const d=pd(x.due);if(d)put(d,{k:'todo',t:x.t,done:x.done,i})});
   Object.entries(loadList()).forEach(([id,x])=>{const b=pd(normBirth(x.S?.info?.birth||''));if(!b)return;
     put(new Date(y,b.getMonth(),b.getDate()),{k:'birth',t:`${x.name} 생일`,id});
     [y-1,y].forEach(yy=>{const h=addMon(new Date(yy,b.getMonth(),b.getDate()),6);if(h>b)put(h,{k:'sang',t:`${x.name} 상령일 (보험나이 +1)`,id})})});
@@ -3420,7 +3437,7 @@ function calHTML(){const t=new Date();if(!calM)calM=new Date(t.getFullYear(),t.g
     <div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
     <div class="legend" style="margin-top:6px"><span><i style="background:${CALC.todo}"></i>할 일</span><span><i style="background:${CALC.sang}"></i>상령일</span><span><i style="background:${CALC.birth}"></i>생일</span></div>
     <h3 style="margin-top:8px">${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]})</h3>
-    ${SE.length?`<div class="dt-list" style="margin:0">${SE.map(e=>`<div><span class="chip" style="border-color:${CALC[e.k]}">${{todo:'할 일',sang:'상령일',birth:'생일'}[e.k]}</span><span class="nm"${e.done?' style="text-decoration:line-through"':''}>${esc(e.t)}</span><span class="bt">${e.id&&e.id!==S.cid?`<button type="button" data-hopen="${e.id}">열기</button>`:''}</span></div>`).join('')}</div>`:'<p class="note">이 날 일정이 없습니다.</p>'}
+    ${SE.length?`<div class="dt-list" style="margin:0">${SE.map(e=>`<div><span class="chip" style="border-color:${CALC[e.k]}">${{todo:'할 일',sang:'상령일',birth:'생일'}[e.k]}</span><span class="nm"${e.done?' style="text-decoration:line-through"':''}>${esc(e.t)}</span><span class="bt">${e.k==='todo'?`<button type="button" class="ghost" data-cdone="${e.i}" aria-label="${e.done?'다시 할 일로':'끝냄 표시'}">${e.done?'↺':'✓'}</button><button type="button" class="ghost" data-cdel="${e.i}" aria-label="${esc(e.t)} 지우기">✕ 삭제</button>`:e.id&&e.id!==S.cid?`<button type="button" data-hopen="${e.id}">열기</button>`:''}</span></div>`).join('')}</div>`:'<p class="note">이 날 일정이 없습니다.</p>'}
     <div class="row" style="gap:6px;margin-top:6px"><input id="calT" placeholder="이 날 할 일 · 약속 (예: 김OO 2시 상담)" aria-label="이 날 할 일" style="flex:1;min-width:150px"><button type="button" class="primary" id="calAdd">이 날에 추가</button></div>
     <p class="note">상령일 · 생일은 「저장된 고객」의 생년월일로 자동 표시됩니다. 이 기기에만 저장 · 고객 주민번호 · 병명은 적지 마세요.</p>`}
 function bindCal(){const box=$('#calBox');if(!box)return;const re=()=>{box.innerHTML=calHTML();bindCal()};
@@ -3428,7 +3445,11 @@ function bindCal(){const box=$('#calBox');if(!box)return;const re=()=>{box.inner
   box.querySelectorAll('[data-calm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.calm,t=new Date();if(!k){calM=new Date(t.getFullYear(),t.getMonth(),1);calSel=ymd(t)}else calM=new Date(calM.getFullYear(),calM.getMonth()+k,1);re()});
   box.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;clReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
   const add=()=>{const t=$('#calT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:calSel,done:false});lkSet('bohum-todo',L);re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}toast('할 일에 넣었습니다')};
-  $('#calAdd').onclick=add;$('#calT').onkeydown=e=>{if(e.key==='Enter')add()}}
+  $('#calAdd').onclick=add;$('#calT').onkeydown=e=>{if(e.key==='Enter')add()};
+  const both=()=>{re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}};
+  box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]),x=L.splice(+b.dataset.cdel,1)[0];lkSet('bohum-todo',L);both();
+    toast((x?.t||'일정')+' 지웠습니다')});
+  box.querySelectorAll('[data-cdone]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]),x=L[+b.dataset.cdone];if(!x)return;x.done=!x.done;lkSet('bohum-todo',L);both()})}
 function homeSang(){/* 저장된 고객의 다가오는 상령일(60일 안) */
   const L=loadList(),out=[];Object.entries(L).forEach(([id,x])=>{const a=ageOf(x.S?.info?.birth,'');if(!a)return;const d=ddays(a.sang);if(d!=null&&d>=0&&d<=60)out.push({id,name:x.name,sang:a.sang,d,ins:a.ins})});
   return out.sort((a,b)=>a.d-b.d)}
