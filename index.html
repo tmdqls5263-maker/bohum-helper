@@ -1579,18 +1579,23 @@ ${texts?'\n[글자로 뽑은 쪽]\n'+texts:''}${texts?'':'\n자료는 첨부 이
 const AIKEY='bohum-apikey',AIMOD='bohum-apimodel';
 /* 팀 서버: 팀장님 키는 서버에만 있고, 팀원은 팀 비밀번호만 넣는다 */
 const TEAMSRV='https://bohum-team.tmdqls5263.workers.dev',TKEY='bohum-team';
-function teamCfg(){const t=lkGet(TKEY,{});return{url:t.url||TEAMSRV,pass:t.pass||'',user:t.user||''}}
-/* 팀원 로그인 · 가입 신청 · 팀장 승인. 팀 서버가 이름 · 비밀번호를 확인하고 30일 로그인 토큰을 줍니다(AI 요금 없음).
-   웹사이트에서는 로그인해야 화면을 씁니다. 토큰은 teamCfg().pass 자리에 저장 */
+/* 로그인 토큰은 sessionStorage(이 창을 닫으면 사라짐) → 사이트를 열 때마다 로그인. 이름 · 서버 주소만 기억 */
+const TOKK='bohum-tok';
+const tokGet=()=>{try{return sessionStorage.getItem(TOKK)||''}catch(e){return ''}};
+const tokSet=v=>{try{v?sessionStorage.setItem(TOKK,v):sessionStorage.removeItem(TOKK)}catch(e){}};
+try{const t=JSON.parse(localStorage.getItem(TKEY)||'{}');if(t.pass||t.ok){delete t.pass;delete t.ok;localStorage.setItem(TKEY,JSON.stringify(t))}}catch(e){}/* 예전에 저장된 비밀번호 · 토큰 지우기 */
+function teamCfg(){const t=lkGet(TKEY,{});return{url:t.url||TEAMSRV,pass:tokGet(),user:t.user||''}}
+/* 팀원 로그인 · 가입 신청 · 팀장 승인. 팀 서버가 이름 · 비밀번호를 확인하고 로그인 토큰(서버 12시간)을 줍니다(AI 요금 없음).
+   웹사이트에서는 로그인해야 화면을 씁니다. 토큰은 sessionStorage(teamCfg().pass) */
 const IS_SITE=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 async function teamPost(path,data,extra={}){const r=await fetch(teamCfg().url.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json',...extra},body:JSON.stringify(data||{})});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('팀 서버 오류 '+r.status));e.type=j?.error?.type;throw e}return j}
 async function doLogin(user,pass){user=String(user||'').trim().slice(0,20);if(!user||!pass)throw new Error('이름과 비밀번호를 넣어 주세요');
-  const j=await teamPost('/v1/login',{name:user,pass}),t=lkGet(TKEY,{});t.user=j.name;t.pass=j.token;t.ok=true;lkSet(TKEY,t);return j.name}
-function doLogout(){const t=lkGet(TKEY,{});delete t.pass;delete t.ok;lkSet(TKEY,t);toast('로그아웃했습니다');if(IS_SITE)loginGate();else render()}
+  const j=await teamPost('/v1/login',{name:user,pass}),t=lkGet(TKEY,{});t.user=j.name;lkSet(TKEY,t);tokSet(j.token);return j.name}
+function doLogout(){tokSet('');toast('로그아웃했습니다 · 고객 자료는 이 PC에 그대로 있습니다');if(IS_SITE)loginGate();else render()}
 let lgMode='login';
 function loginGate(){if(!IS_SITE)return;const t=lkGet(TKEY,{});let g=document.getElementById('lgate');
-  if(t.pass&&t.ok){if(g)g.remove();return}
+  if(tokGet()){if(g)g.remove();return}
   if(!g){g=document.createElement('div');g.id='lgate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-label','팀 로그인');document.body.appendChild(g)}
   const up=lgMode==='signup';
   g.innerHTML=`<form class="lg-card" autocomplete="on"><h2>천진사업단 설계사 도우미</h2>
@@ -1601,7 +1606,7 @@ function loginGate(){if(!IS_SITE)return;const t=lkGet(TKEY,{});let g=document.ge
     ${up?`<label class="f">비밀번호 한 번 더<input id="lgP2" type="password" autocomplete="new-password" required></label>
       <label class="f">소속 (선택, 예: 3지점 · 팀장님이 알아보기용)<input id="lgM" maxlength="40"></label>`:''}
     <button type="submit" class="primary" id="lgGo">${up?'가입 신청':'로그인'}</button><p class="note" id="lgMsg" role="status"></p>
-    <p class="note">${up?'연락처 · 주민번호는 적지 마세요. 비밀번호는 다른 사이트와 다르게 정해 주세요.':'로그인은 이 브라우저에 30일 동안 유지됩니다. 여럿이 쓰는 PC라면 다 쓴 뒤 로그아웃하세요. 비밀번호를 잊으면 팀장님께 말씀해 주세요(삭제 후 다시 신청).'}</p>
+    <p class="note">${up?'연락처 · 주민번호는 적지 마세요. 비밀번호는 다른 사이트와 다르게 정해 주세요.':'사이트를 열 때마다 로그인합니다(창을 닫으면 로그아웃). 고객 자료는 로그아웃해도 이 PC 브라우저에 그대로 남습니다. 비밀번호를 잊으면 팀장님께 말씀해 주세요(삭제 후 다시 신청).'}</p>
     <button type="button" class="ghost" id="lgAdm" style="justify-self:start">팀장: 가입 승인 · 팀원 관리</button></form>`;
   const f=g.querySelector('form');setTimeout(()=>(!up&&t.user?$('#lgP'):$('#lgU')).focus(),50);
   g.querySelectorAll('[data-lgm]').forEach(b=>b.onclick=()=>{lgMode=b.dataset.lgm;loginGate()});$('#lgAdm').onclick=adminOpen;
@@ -1659,7 +1664,7 @@ async function apiCall(prompt,opt={}){
     catch(e){if(e.name==='AbortError')throw e;throw new Error(team?'팀 서버에 연결하지 못했습니다. 인터넷 연결과 서버 주소를 확인해 주세요(claude.ai 화면에서는 막혀 있어 웹사이트 링크에서 써 주세요).':'API에 연결하지 못했습니다. claude.ai 화면에서는 API 키 읽기가 막혀 있으니 웹사이트 링크에서 써 주세요.')}};
   let res=await send(true),j=await res.json().catch(()=>({}));
   if(res.status===400&&/fallback|beta/i.test(j?.error?.message||'')){res=await send(false);j=await res.json().catch(()=>({}))}
-  if(!res.ok){const m=j?.error?.message||'';if(j?.error?.type==='team_pass'){const t=lkGet(TKEY,{});delete t.pass;delete t.ok;lkSet(TKEY,t);setTimeout(loginGate,300);throw new Error('이름 또는 비밀번호가 맞지 않습니다 — 다시 로그인해 주세요(팀장님께 확인)')}if(team&&[403,413,500].includes(res.status)||team&&res.status===400&&/팀 서버|형식/.test(m))throw new Error('팀 서버: '+m);throw new Error(res.status===401?(team?'팀 서버의 API 키가 맞지 않습니다(팀장님이 서버 설정 확인)':'API 키가 맞지 않습니다(키를 다시 저장해 주세요)'):res.status===429?'사용량이 많습니다. 잠시 뒤 다시 해 주세요':/credit|balance/i.test(m)?'API 크레딧(충전 잔액)이 부족합니다':`API 오류 ${res.status} ${m}`)}
+  if(!res.ok){const m=j?.error?.message||'';if(j?.error?.type==='team_pass'){tokSet('');setTimeout(loginGate,300);throw new Error('이름 또는 비밀번호가 맞지 않습니다 — 다시 로그인해 주세요(팀장님께 확인)')}if(team&&[403,413,500].includes(res.status)||team&&res.status===400&&/팀 서버|형식/.test(m))throw new Error('팀 서버: '+m);throw new Error(res.status===401?(team?'팀 서버의 API 키가 맞지 않습니다(팀장님이 서버 설정 확인)':'API 키가 맞지 않습니다(키를 다시 저장해 주세요)'):res.status===429?'사용량이 많습니다. 잠시 뒤 다시 해 주세요':/credit|balance/i.test(m)?'API 크레딧(충전 잔액)이 부족합니다':`API 오류 ${res.status} ${m}`)}
   if(j.stop_reason==='refusal')throw new Error('AI가 이 자료 읽기를 거절했습니다');
   const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
   const u=j.usage||{},pr=PRICE[j.model]||PRICE[model]||PRICE['claude-sonnet-5-5'];
@@ -3187,8 +3192,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v44 · 2026.12.03';
-const UPDATES=[['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인(30일 유지) · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v45 · 2026.12.03';
+const UPDATES=[['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
