@@ -232,6 +232,29 @@ td.cv-new{background:var(--plus-bg)} td.cv-new b{color:var(--plus)} td.cv-gone{b
 .bar{display:grid;grid-template-columns:90px minmax(0,1fr) 100px;gap:10px;align-items:center;font-size:.88rem}
 .bar .track{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
 .bar .fill{height:100%;border-radius:7px}
+#lgate{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.lg-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:24px;width:min(100%,400px);display:grid;gap:12px}
+.lg-card h2{margin:0;color:var(--navy)}
+.lg-card .f{display:grid;gap:4px;font-weight:700}
+.ch-wrap{margin-top:10px}
+.ch-sec{margin:16px 0 6px;padding-left:10px;border-left:6px solid var(--sec);font-size:1.05rem}
+.ch-row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--soft)}
+.ch-n{font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.ch-bars{display:grid;gap:4px;min-width:0}
+.ch-b{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.ch-b::before{content:"";grid-area:1/1;height:14px;background:var(--soft);border-radius:7px}
+.ch-b i{grid-area:1/1;height:14px;border-radius:7px;min-width:3px}
+.ch-b span{text-align:right;font-size:.92rem}
+@media (max-width:600px){.ch-row{grid-template-columns:1fr}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cal .wd{font-size:.8rem;color:var(--muted,#667)}
+.cal button{min-height:44px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.cal button.sun{color:var(--down)}
+.cal button.out{opacity:.35}
+.cal button.today{border:2px solid var(--navy)}
+.cal button[aria-pressed="true"]{background:var(--soft)}
+.cal .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.cal .dots i{width:7px;height:7px;border-radius:50%;display:block}
 .sec-head td{background:var(--sec);color:var(--on-sec);font-family:var(--f-head);font-weight:800;letter-spacing:.06em;border-left:6px solid var(--sec)}
 .cat{color:var(--muted);font-size:.84rem;white-space:nowrap}
 .cv-row{cursor:pointer} .cv-row:hover td{background:color-mix(in srgb,var(--teal) 6%,transparent)}
@@ -1430,9 +1453,11 @@ function vUpload(){
       <input type="file" id="fileIn" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>
     <div class="files" id="fileList"></div>
     <div class="warnbox"><b>개인정보:</b> 올린 쪽은 Claude에게 보내져 읽힙니다(claude.ai 안에서는 내 Claude 계정, 웹사이트에서는 팀 서버). 주민번호·연락처·주소는 결과에 넣지 않도록 지시하지만, 가능하면 그 부분을 가린 파일을 올려 주세요.</div>
-    <details class="aikey" id="aiBox" ${window.claude?'':'open'}><summary>🔑 웹사이트 · 다른 PC에서 자동 읽기 — 팀 비밀번호 <span class="note" id="aiStat"></span></summary>
-      <p class="note">팀장님께 받은 <b>팀 비밀번호</b>와 내 이름만 넣으면 됩니다. 요금은 팀 서버를 통해 팀장님 계정으로 나가고, API 키는 팀원에게 보이지 않습니다. 비밀번호는 <b>이 브라우저에만</b> 저장됩니다. 여럿이 함께 쓰는 PC라면 다 쓴 뒤 「지우기」를 눌러 주세요.</p>
-      <div class="row"><input type="password" id="tmPass" placeholder="팀 비밀번호" autocomplete="off" aria-label="팀 비밀번호"><input id="tmUser" placeholder="내 이름(사용량 확인용)" aria-label="내 이름" style="flex:0 1 10em"><select id="aiMod2" aria-label="AI 모델"><option value="auto">자동 절약 (추천)</option><option value="claude-sonnet-5-5">항상 Sonnet 5.5</option></select><button type="button" id="tmSave">저장</button><button type="button" class="ghost" id="tmDel">지우기</button></div>
+    <details class="aikey" id="aiBox" ${window.claude?'':'open'}><summary>🔑 웹사이트 · 다른 PC에서 자동 읽기 — 팀 로그인 <span class="note" id="aiStat"></span></summary>
+      <p class="note">팀장님께 받은 <b>내 이름 · 비밀번호</b>로 로그인하면 됩니다. 요금은 팀 서버를 통해 팀장님 계정으로 나가고, API 키는 팀원에게 보이지 않습니다. 비밀번호는 <b>이 브라우저에만</b> 저장됩니다. 여럿이 함께 쓰는 PC라면 다 쓴 뒤 「로그아웃」을 눌러 주세요.</p>
+      <div class="row" id="tmIn"><input id="tmUser" placeholder="내 이름" aria-label="내 이름" autocomplete="username" style="flex:0 1 10em"><input type="password" id="tmPass" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호"><button type="button" id="tmSave">로그인</button></div>
+      <div class="row" id="tmOut" hidden><span>👤 <b id="tmWho"></b> 로그인됨</span><button type="button" class="ghost" id="tmDel">로그아웃</button></div>
+      <div class="row"><label class="note" style="display:flex;gap:6px;align-items:center">AI 모델 <select id="aiMod2" aria-label="AI 모델"><option value="auto">자동 절약 (추천)</option><option value="claude-sonnet-5-5">항상 Sonnet 5.5</option></select></label></div>
       <details style="margin-top:6px"><summary class="note">팀 서버 주소 바꾸기 · 개인 API 키로 쓰기(관리자용)</summary>
       <div class="row" style="margin-top:6px"><input id="tmUrl" placeholder="팀 서버 주소" aria-label="팀 서버 주소"></div>
       <div class="row"><input type="password" id="aiKey" placeholder="sk-ant- 로 시작하는 API 키 붙여넣기" autocomplete="off" aria-label="API 키"><select id="aiMod" aria-label="AI 모델"><option value="auto">자동 절약 (글자 PDF=Haiku · 스캔=Sonnet, 추천)</option><option value="claude-sonnet-5-5">항상 Sonnet 5.5</option><option value="claude-opus-5-5">항상 Opus 5.5 (가장 비쌈)</option></select><button type="button" id="aiSave">저장</button><button type="button" class="ghost" id="aiDel">키 지우기</button></div>
@@ -1451,11 +1476,14 @@ function vUpload(){
   $('#fileIn').onchange=e=>addFiles(e.target.files);
   $('#btnRead').onclick=readAll;
   $('#btnStop').onclick=()=>ctl?.abort();
-  const aiShow=()=>{const k=apiKey(),t=teamCfg(),c=costMonth();$('#aiStat').textContent=(t.pass?`· 팀 서버 연결됨${t.user?' ('+t.user+')':''}`:k?`· 개인 키(…${k.slice(-4)})`:'· 없음')+(c.n?` · 이번 달 이 PC 약 ${usdWon(c.usd)}원`:'');
+  const aiShow=()=>{const k=apiKey(),t=teamCfg(),c=costMonth();$('#aiStat').textContent=(t.pass?`· 로그인됨${t.user?' ('+t.user+')':''}`:k?`· 개인 키(…${k.slice(-4)})`:'· 로그인 안 됨')+(c.n?` · 이번 달 이 PC 약 ${usdWon(c.usd)}원`:'');
+    $('#tmIn').hidden=!!t.pass;$('#tmOut').hidden=!t.pass;$('#tmWho').textContent=t.user||'(이름 없음)';
     $('#aiMod').value=apiModel();$('#aiMod2').value=apiModel()==='claude-opus-5-5'?'claude-sonnet-5-5':apiModel();$('#tmUser').value=t.user;$('#tmUrl').value=t.url};aiShow();
-  $('#tmSave').onclick=()=>{const p=$('#tmPass').value,t=lkGet(TKEY,{});if(p)t.pass=p;t.user=$('#tmUser').value.trim().slice(0,20);const u=$('#tmUrl').value.trim();t.url=/^https:\/\//.test(u)&&u!==TEAMSRV?u:'';lkSet(TKEY,t);
-    try{localStorage.setItem(AIMOD,$('#aiMod2').value)}catch(e){}$('#tmPass').value='';aiShow();toast(teamCfg().pass?'저장했습니다':'팀 비밀번호를 넣어 주세요')};
-  $('#tmDel').onclick=()=>{const t=lkGet(TKEY,{});delete t.pass;lkSet(TKEY,t);aiShow();toast('팀 비밀번호를 지웠습니다')};
+  $('#aiMod2').onchange=e=>{try{localStorage.setItem(AIMOD,e.target.value)}catch(err){}};
+  $('#tmUrl').onchange=e=>{const u=e.target.value.trim(),t=lkGet(TKEY,{});t.url=/^https:\/\//.test(u)&&u!==TEAMSRV?u:'';lkSet(TKEY,t)};
+  const tmGo=async()=>{const b=$('#tmSave');b.disabled=true;try{const n=await doLogin($('#tmUser').value,$('#tmPass').value);$('#tmPass').value='';aiShow();toast(n+' 님 로그인했습니다')}catch(e){toast(String(e.message||e))}finally{b.disabled=false}};
+  $('#tmSave').onclick=tmGo;$('#tmPass').onkeydown=e=>{if(e.key==='Enter')tmGo()};
+  $('#tmDel').onclick=doLogout;
   $('#aiSave').onclick=()=>{const k=$('#aiKey').value.trim();if(k&&!/^sk-ant-/.test(k)){toast('sk-ant- 로 시작하는 키를 넣어 주세요');return}
     try{if(k)localStorage.setItem(AIKEY,k);localStorage.setItem(AIMOD,$('#aiMod').value)}catch(e){toast('이 브라우저에는 저장할 수 없습니다');return}
     $('#aiKey').value='';aiShow();toast(apiKey()?'저장했습니다':'키를 넣어 주세요')};
@@ -1551,6 +1579,24 @@ const AIKEY='bohum-apikey',AIMOD='bohum-apimodel';
 /* 팀 서버: 팀장님 키는 서버에만 있고, 팀원은 팀 비밀번호만 넣는다 */
 const TEAMSRV='https://bohum-team.tmdqls5263.workers.dev',TKEY='bohum-team';
 function teamCfg(){const t=lkGet(TKEY,{});return{url:t.url||TEAMSRV,pass:t.pass||'',user:t.user||''}}
+/* 팀원별 로그인: 이름 + 비밀번호를 팀 서버가 확인(/v1/login, AI 요금 없음). 웹사이트에서는 로그인해야 화면을 씁니다 */
+const IS_SITE=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+async function teamLogin(user,pass){const r=await fetch(teamCfg().url.replace(/\/$/,'')+'/v1/login',{method:'POST',headers:{'x-team-user':encodeURIComponent(user),'x-team-pass':pass}});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j?.error?.message||('팀 서버 오류 '+r.status));return j.name||user}
+async function doLogin(user,pass){user=String(user||'').trim().slice(0,20);if(!user||!pass)throw new Error('이름과 비밀번호를 넣어 주세요');
+  const name=await teamLogin(user,pass),t=lkGet(TKEY,{});t.user=name;t.pass=pass;t.ok=true;lkSet(TKEY,t);return name}
+function doLogout(){const t=lkGet(TKEY,{});delete t.pass;delete t.ok;lkSet(TKEY,t);toast('로그아웃했습니다');if(IS_SITE)loginGate();else render()}
+function loginGate(){if(!IS_SITE)return;const t=lkGet(TKEY,{});let g=document.getElementById('lgate');
+  if(t.pass&&t.ok){if(g)g.remove();return}
+  if(g)return;g=document.createElement('div');g.id='lgate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-label','팀 로그인');
+  g.innerHTML=`<form class="lg-card" autocomplete="on"><h2>천진사업단 설계사 도우미</h2><p class="note">팀장님께 받은 <b>내 이름</b>과 <b>비밀번호</b>로 로그인하세요.</p>
+    <label class="f">이름<input id="lgU" name="username" autocomplete="username" value="${esc(t.user||'')}" required></label>
+    <label class="f">비밀번호<input id="lgP" name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="primary" id="lgGo">로그인</button><p class="note" id="lgMsg" role="status"></p>
+    <p class="note">비밀번호는 이 브라우저에만 저장됩니다. 여럿이 쓰는 PC라면 다 쓴 뒤 로그아웃하세요. 비밀번호를 잊으면 팀장님께 말씀해 주세요.</p></form>`;
+  document.body.appendChild(g);const f=g.querySelector('form');setTimeout(()=>(t.user?$('#lgP'):$('#lgU')).focus(),50);
+  f.onsubmit=async e=>{e.preventDefault();const b=$('#lgGo'),m=$('#lgMsg');b.disabled=true;m.textContent='확인 중…';
+    try{const n=await doLogin($('#lgU').value,$('#lgP').value);g.remove();render();toast(n+' 님, 반갑습니다')}catch(err){m.textContent=String(err.message||err)}finally{b.disabled=false}}}
 function apiKey(){try{return localStorage.getItem(AIKEY)||''}catch(e){return ''}}
 const aiReady=()=>!!(teamCfg().pass||apiKey());
 function apiModel(){try{return localStorage.getItem(AIMOD)||'auto'}catch(e){return 'auto'}}
@@ -1578,7 +1624,7 @@ async function apiCall(prompt,opt={}){
     catch(e){if(e.name==='AbortError')throw e;throw new Error(team?'팀 서버에 연결하지 못했습니다. 인터넷 연결과 서버 주소를 확인해 주세요(claude.ai 화면에서는 막혀 있어 웹사이트 링크에서 써 주세요).':'API에 연결하지 못했습니다. claude.ai 화면에서는 API 키 읽기가 막혀 있으니 웹사이트 링크에서 써 주세요.')}};
   let res=await send(true),j=await res.json().catch(()=>({}));
   if(res.status===400&&/fallback|beta/i.test(j?.error?.message||'')){res=await send(false);j=await res.json().catch(()=>({}))}
-  if(!res.ok){const m=j?.error?.message||'';if(j?.error?.type==='team_pass')throw new Error('팀 비밀번호가 맞지 않습니다(팀장님께 확인해 주세요)');if(team&&[403,413,500].includes(res.status)||team&&res.status===400&&/팀 서버|형식/.test(m))throw new Error('팀 서버: '+m);throw new Error(res.status===401?(team?'팀 서버의 API 키가 맞지 않습니다(팀장님이 서버 설정 확인)':'API 키가 맞지 않습니다(키를 다시 저장해 주세요)'):res.status===429?'사용량이 많습니다. 잠시 뒤 다시 해 주세요':/credit|balance/i.test(m)?'API 크레딧(충전 잔액)이 부족합니다':`API 오류 ${res.status} ${m}`)}
+  if(!res.ok){const m=j?.error?.message||'';if(j?.error?.type==='team_pass'){const t=lkGet(TKEY,{});delete t.pass;delete t.ok;lkSet(TKEY,t);setTimeout(loginGate,300);throw new Error('이름 또는 비밀번호가 맞지 않습니다 — 다시 로그인해 주세요(팀장님께 확인)')}if(team&&[403,413,500].includes(res.status)||team&&res.status===400&&/팀 서버|형식/.test(m))throw new Error('팀 서버: '+m);throw new Error(res.status===401?(team?'팀 서버의 API 키가 맞지 않습니다(팀장님이 서버 설정 확인)':'API 키가 맞지 않습니다(키를 다시 저장해 주세요)'):res.status===429?'사용량이 많습니다. 잠시 뒤 다시 해 주세요':/credit|balance/i.test(m)?'API 크레딧(충전 잔액)이 부족합니다':`API 오류 ${res.status} ${m}`)}
   if(j.stop_reason==='refusal')throw new Error('AI가 이 자료 읽기를 거절했습니다');
   const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
   const u=j.usage||{},pr=PRICE[j.model]||PRICE[model]||PRICE['claude-sonnet-5-5'];
@@ -1900,6 +1946,41 @@ function mapHTML(){
   const box=(b,full)=>`<div class="mbox${full?' full':''}" style="${sty(b.col)}"><h4>${esc(b.title)}</h4>${b.sub?`<p class="msub">${esc(b.sub)}</p>`:''}${ul(b.key,MAPBIG.has(b.key))}</div>`;
   const nest=lv=>{const one=i=>i>=lv.length?'':`<div class="mbox" style="${sty(lv[i].col)}"><h4>${esc(lv[i].title)}</h4><p class="msub">${esc(lv[i].sub)}</p>${ul(lv[i].key,MAPBIG.has(lv[i].key))}${one(i+1)}</div>`;return one(0)};
   return `<div class="mapwrap">${mapRows(G).map(r=>`<div class="mrow" style="--n:${r.length}">${r.map(b=>b.lv?nest(b.lv):box(b,r.length===1)).join('')}</div>`).join('')}<p class="mnote">단위: 만원 · ${rem?(after?'컨설팅 후(유지 + 신규) 기준 · 회색 「지금」은 바뀌기 전 금액, 파랑 「새로 생김」은 신규로 생긴 보장':'지금 가입한 계약 기준'):'지금 가입한 보장'} · ${MAPNOTE}</p></div>`}
+/* 그림 요약: 담보마다 지금 · 컨설팅 후 막대(담보끼리 더하지 않고, 한 담보 안에서만 길이 비교) + 카톡용 사진 한 장 */
+let chAll=false;
+function chartData(){const rem=REMODEL(),out=[];
+  orderedCov().forEach(({sec,hex,list})=>{const rows=[];list.forEach(([c])=>{if(isSub(c))return;const a=covVal(c,isOld),b=covVal(c,isAfter);
+    if(!a.s&&!b.s)return;if(rem&&!chAll&&a.s===b.s)return;rows.push({n:covLabel(c),a:a.s,b:rem?b.s:a.s})});if(rows.length)out.push({sec,hex,rows})});
+  return out}
+function chartHTML(){const rem=REMODEL(),D=chartData(),n=D.reduce((s,g)=>s+g.rows.length,0);
+  const row=r=>{const m=Math.max(r.a,r.b,1),d=r.b-r.a;return `<div class="ch-row"><div class="ch-n">${esc(r.n)}${rem&&d?`<span class="chg ${d>0?'plus':'minus'} num">${d>0?'+':'−'}${won(Math.abs(d))}</span>`:''}</div>
+    <div class="ch-bars">${rem?`<div class="ch-b"><i style="width:${r.a/m*100}%;background:var(--s-etc)"></i><span class="num">${r.a?won(r.a):'없음'}</span></div>`:''}<div class="ch-b"><i style="width:${r.b/m*100}%;background:var(--navy)"></i><span class="num"><b>${r.b?won(r.b):'없음'}</b></span></div></div></div>`};
+  return `<div class="ch-wrap"><div class="row" style="gap:8px">${rem?`<span class="legend" style="margin:0"><span><i style="background:var(--s-etc)"></i>지금</span><span><i style="background:var(--navy)"></i>컨설팅 후</span></span>
+      <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chAll" ${chAll?'checked':''} style="width:18px;height:18px;min-height:0;flex:none">바뀌지 않은 담보도 보기</label>`:''}
+      <button type="button" class="primary" id="chImg" ${n?'':'disabled'}>🖼️ 카톡용 사진 저장</button></div>
+    ${n?D.map(g=>`<h3 class="ch-sec" style="--sec:#${g.hex}">${esc(g.sec)}</h3>${g.rows.map(row).join('')}`).join(''):`<p class="note">${rem?'바뀌는 담보가 없습니다. 「바뀌지 않은 담보도 보기」를 켜 보세요.':'아직 담보가 없습니다.'}</p>`}
+    <p class="note">단위: 만원 · 막대는 <b>한 담보 안에서</b> 지금과 컨설팅 후를 비교한 길이입니다(다른 담보끼리 길이를 비교하지 않음). 글자로만 된 보장(현물급부 등)은 표에서 확인하세요.</p></div>`}
+async function chartPNG(){const rem=REMODEL(),D=chartData(),i=S.info,a=ageInfo();
+  const W=1080,P=48,RH=rem?78:58,rows=D.reduce((s,g)=>s+g.rows.length,0),H=260+D.length*56+rows*RH+120;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),F='"Nanum Gothic","나눔고딕","Malgun Gothic",sans-serif';
+  try{await document.fonts?.ready}catch(e){}
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#3B5A7E';x.fillRect(0,0,W,150);
+  x.fillStyle='#fff';x.font=`800 44px ${F}`;x.fillText(rem?'보장 변화 한눈에':'지금 보장 한눈에',P,72);
+  x.font=`400 26px ${F}`;x.fillText([i.name?i.name+' 님':'',a?`만 ${a.man}세`:'',i.date||ymd(new Date())].filter(Boolean).join(' · '),P,118);
+  let y=200;const now=premSum(isOld),after=premSum(isAfter);
+  x.fillStyle='#1f2a37';x.font=`700 30px ${F}`;x.fillText(rem?`월보험료 ${won(now)}원 → ${won(after)}원`:`월보험료 ${won(now)}원`,P,y);
+  if(rem&&after!==now){const d=after-now,w0=x.measureText(`월보험료 ${won(now)}원 → ${won(after)}원`).width;x.fillStyle=d>0?'#2F6FB0':'#C0392B';x.font=`700 26px ${F}`;x.fillText(`(월 ${d>0?'+':'−'}${won(Math.abs(d))}원)`,P+w0+14,y)}
+  y+=50;
+  const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+  D.forEach(g=>{x.fillStyle='#'+g.hex;x.fillRect(P,y,8,34);x.fillStyle='#1f2a37';x.font=`800 30px ${F}`;x.fillText(g.sec,P+20,y+28);y+=56;
+    g.rows.forEach(r=>{const m=Math.max(r.a,r.b,1),bx=P+380,bw=W-bx-P-170;
+      x.font=`700 26px ${F}`;x.fillStyle='#1f2a37';x.fillText(fit(r.n,360),P,y+30);
+      const one=(v,yy,c,bold)=>{x.fillStyle='#EEF1F5';x.fillRect(bx,yy,bw,26);x.fillStyle=c;x.fillRect(bx,yy,Math.max(v/m*bw,v?4:0),26);x.fillStyle=bold?'#1f2a37':'#5b6675';x.font=`${bold?800:400} 24px ${F}`;x.fillText(v?won(v)+'만':'없음',bx+bw+12,yy+22)};
+      if(rem){one(r.a,y+4,'#A3ACB8',false);one(r.b,y+38,r.b>r.a?'#2F6FB0':r.b<r.a?'#C0392B':'#3B5A7E',true)}else one(r.b,y+10,'#3B5A7E',true);
+      x.strokeStyle='#E3E7EC';x.beginPath();x.moveTo(P,y+RH-6);x.lineTo(W-P,y+RH-6);x.stroke();y+=RH})});
+  x.fillStyle='#5b6675';x.font=`400 21px ${F}`;
+  [rem?'회색 막대 = 지금, 진한 막대 = 컨설팅 후 (파랑 늘어남 · 빨강 줄어듦) · 단위 만원':'단위 만원','상담 참고용 요약입니다. 보장 조건 · 지급 제한은 상품설명서와 약관을 꼭 확인하세요.'].forEach((t,k)=>x.fillText(fit(t,W-2*P),P,y+30+k*32));
+  return new Promise(r=>cv.toBlob(r,'image/png'))}
 function vCov(){
   const rem=REMODEL(), cols=rem?6:5;
   let body='';
@@ -1916,11 +1997,11 @@ function vCov(){
   });
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>${rem?'담보 전·후 비교':'현재 보장 현황'}</h2>
-      <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button></span>
+      <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
       ${covView==='map'&&rem?`<span class="seg" role="group" aria-label="기준"><button type="button" data-mwhen="now" class="on" aria-pressed="${mapWhen==='now'}">지금</button><button type="button" data-mwhen="after" class="on" aria-pressed="${mapWhen==='after'}">컨설팅 후</button></span>`:''}
       ${covView==='table'?'<button type="button" id="addCov">담보 추가</button>':''}</div>
-    ${covView==='map'?mapHTML():''}
-    <div ${covView==='map'?'hidden':''}>
+    ${covView==='map'?mapHTML():covView==='chart'?chartHTML():''}
+    <div ${covView!=='table'?'hidden':''}>
     <div class="legend">${SECS.map(([s,c])=>`<span><i style="background:var(${c})"></i>${s}</span>`).join('')}<span>· 줄을 누르면 보험별 금액을 고칠 수 있습니다</span></div>
     <div class="tbl mcw"><table class="mc cov-t${rem?'':' one'}"><thead><tr><th>분류</th><th>담보</th><th class="r">${rem?'현재(만원)':'가입금액(만원)'}</th>${rem?'<th class="r">컨설팅 후</th><th class="r">증감</th>':''}<th>${rem?'어느 보험':'가입 보험'}</th></tr></thead><tbody>${body||`<tr><td colspan="${cols}" class="note">아직 담보가 없습니다.</td></tr>`}</tbody></table></div>
     <div id="addForm" hidden><div class="fields">
@@ -1933,6 +2014,8 @@ function vCov(){
   const v=$('#view');
   v.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{covView=b.dataset.cview;try{localStorage.setItem('bohum-covview',covView)}catch(e){}vCov()});
   v.querySelectorAll('[data-mwhen]').forEach(b=>b.onclick=()=>{mapWhen=b.dataset.mwhen;vCov()});
+  if(covView==='chart'){if($('#chAll'))$('#chAll').onchange=e=>{chAll=e.target.checked;vCov()};
+    $('#chImg').onclick=async()=>{const b=await chartPNG();if(b)saveFile(`${S.info.name||'고객'}_보장한눈에.png`,b);else toast('사진을 만들지 못했습니다')};return}
   if(covView==='map')return;
   v.querySelectorAll('tr.cv-row').forEach(r=>{const t=()=>{openCov=openCov===+r.dataset.cv?-1:+r.dataset.cv;vCov()};r.onclick=t;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
   v.querySelectorAll('input[data-p]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>{const m=S.cov[el.dataset.cv][3],x=el.value.trim();if(!x)delete m[el.dataset.p];else{const n=numOf(x);m[el.dataset.p]=isNaN(n)||x.includes('+')?x:n}S.example=false;vCov();renderAlerts();save()}});
@@ -3069,8 +3152,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v42 · 2026.12.03';
-const UPDATES=[['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v43 · 2026.12.03';
+const UPDATES=[['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3081,21 +3164,49 @@ const UPDATES=[['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으�
  ['2026.12.02','모바일 화면 · 고객정보를 1단계로 · 컨설턴트 점검을 접는 띠로']];
 let hlQ='';
 const ddays=s=>{const t=new Date(),d=pd(s);if(!d)return null;return Math.round((d-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
+/* 일정 달력: 할 일(날짜) · 저장 고객의 상령일 · 생일을 한 달에 모아 봄 */
+let calM=null,calSel='';
+function calEvents(y,m){/* m: 0~11 → {ymd:[{t,k,id}]} */
+  const E={},put=(d,o)=>{if(d.getFullYear()===y&&d.getMonth()===m)(E[ymd(d)]=E[ymd(d)]||[]).push(o)};
+  lkGet('bohum-todo',[]).forEach(x=>{const d=pd(x.due);if(d)put(d,{k:'todo',t:x.t,done:x.done})});
+  Object.entries(loadList()).forEach(([id,x])=>{const b=pd(normBirth(x.S?.info?.birth||''));if(!b)return;
+    put(new Date(y,b.getMonth(),b.getDate()),{k:'birth',t:`${x.name} 생일`,id});
+    [y-1,y].forEach(yy=>{const h=addMon(new Date(yy,b.getMonth(),b.getDate()),6);if(h>b)put(h,{k:'sang',t:`${x.name} 상령일 (보험나이 +1)`,id})})});
+  return E}
+const CALC={todo:'var(--navy)',sang:'var(--gold)',birth:'var(--s-dem)'};
+function calHTML(){const t=new Date();if(!calM)calM=new Date(t.getFullYear(),t.getMonth(),1);if(!calSel)calSel=ymd(t);
+  const y=calM.getFullYear(),m=calM.getMonth(),E=calEvents(y,m),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),td=ymd(t);
+  const cells=[];for(let k=0;k<42;k++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k);if(k>=35&&d.getMonth()!==m)break;const s=ymd(d),ev=d.getMonth()===m?E[s]||[]:[];
+    cells.push(`<button type="button" data-cal="${s}" class="${d.getMonth()!==m?'out':''}${s===td?' today':''}${d.getDay()===0?' sun':''}" aria-pressed="${s===calSel}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일${ev.length?' 일정 '+ev.length+'개':''}">${d.getDate()}<span class="dots">${ev.slice(0,4).map(e=>`<i style="background:${CALC[e.k]}"></i>`).join('')}</span></button>`)}
+  const sd=pd(calSel),SE=sd&&sd.getFullYear()===y&&sd.getMonth()===m?E[calSel]||[]:calEvents(sd.getFullYear(),sd.getMonth())[calSel]||[];
+  return `<div class="row"><h2>일정 달력</h2><span class="btns" style="margin-left:auto"><button type="button" class="ghost" data-calm="-1" aria-label="이전 달">‹</button><b style="min-width:6.5em;text-align:center">${y}년 ${m+1}월</b><button type="button" class="ghost" data-calm="1" aria-label="다음 달">›</button><button type="button" class="ghost" data-calm="0">오늘</button></span></div>
+    <div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
+    <div class="legend" style="margin-top:6px"><span><i style="background:${CALC.todo}"></i>할 일</span><span><i style="background:${CALC.sang}"></i>상령일</span><span><i style="background:${CALC.birth}"></i>생일</span></div>
+    <h3 style="margin-top:8px">${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]})</h3>
+    ${SE.length?`<div class="dt-list" style="margin:0">${SE.map(e=>`<div><span class="chip" style="border-color:${CALC[e.k]}">${{todo:'할 일',sang:'상령일',birth:'생일'}[e.k]}</span><span class="nm"${e.done?' style="text-decoration:line-through"':''}>${esc(e.t)}</span><span class="bt">${e.id&&e.id!==S.cid?`<button type="button" data-hopen="${e.id}">열기</button>`:''}</span></div>`).join('')}</div>`:'<p class="note">이 날 일정이 없습니다.</p>'}
+    <div class="row" style="gap:6px;margin-top:6px"><input id="calT" placeholder="이 날 할 일 · 약속 (예: 김OO 2시 상담)" aria-label="이 날 할 일" style="flex:1;min-width:150px"><button type="button" class="primary" id="calAdd">이 날에 추가</button></div>
+    <p class="note">상령일 · 생일은 「저장된 고객」의 생년월일로 자동 표시됩니다. 이 기기에만 저장 · 고객 주민번호 · 병명은 적지 마세요.</p>`}
+function bindCal(){const box=$('#calBox');if(!box)return;const re=()=>{box.innerHTML=calHTML();bindCal()};
+  box.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{calSel=b.dataset.cal;const d=pd(calSel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);re()});
+  box.querySelectorAll('[data-calm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.calm,t=new Date();if(!k){calM=new Date(t.getFullYear(),t.getMonth(),1);calSel=ymd(t)}else calM=new Date(calM.getFullYear(),calM.getMonth()+k,1);re()});
+  box.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;clReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
+  const add=()=>{const t=$('#calT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:calSel,done:false});lkSet('bohum-todo',L);re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}toast('할 일에 넣었습니다')};
+  $('#calAdd').onclick=add;$('#calT').onkeydown=e=>{if(e.key==='Enter')add()}}
 function homeSang(){/* 저장된 고객의 다가오는 상령일(60일 안) */
   const L=loadList(),out=[];Object.entries(L).forEach(([id,x])=>{const a=ageOf(x.S?.info?.birth,'');if(!a)return;const d=ddays(a.sang);if(d!=null&&d>=0&&d<=60)out.push({id,name:x.name,sang:a.sang,d,ins:a.ins})});
   return out.sort((a,b)=>a.d-b.d)}
 function hlHTML(){const q=hlQ.trim().toLowerCase();if(!q)return '<p class="note">회사 이름 한두 글자로 찾습니다 (예: 메리츠, 삼성, 농협).</p>';
   const own=lkGet('bohum-lkown',{}),L=INS.filter(r=>(r[1]+' '+r[2]).toLowerCase().includes(q)).slice(0,6);
   if(!L.length)return '<p class="note">찾는 보험사가 없습니다.</p>';
-  return L.map(r=>{const [,n,,erp,doc,,,tel0,fax0]=r,o=own[n]||{},fx=INSFIX[n]||{},tel=o.tel||tel0||fx.tel||'',fax=o.fax||fax0||fx.fax||'',E=o.erp||erp;
-    return `<div><b>${esc(n)}</b><span class="btns">${E?`<a class="btnlike" href="${esc(E)}" target="_blank" rel="noopener noreferrer">전산 ↗</a>`:''}${doc?`<a class="btnlike" href="${esc(doc)}" target="_blank" rel="noopener noreferrer">청구서 ↗</a>`:''}</span>
+  return L.map(r=>{const [,n,,erp,doc,dis,,tel0,fax0]=r,o=own[n]||{},fx=INSFIX[n]||{},tel=o.tel||tel0||fx.tel||'',fax=o.fax||fax0||fx.fax||'',E=o.erp||erp;
+    return `<div><b>${esc(n)}</b><span class="btns">${E?`<a class="btnlike" href="${esc(E)}" target="_blank" rel="noopener noreferrer">전산 ↗</a>`:''}${doc?`<a class="btnlike" href="${esc(doc)}" target="_blank" rel="noopener noreferrer">청구서 ↗</a>`:''}${dis?`<a class="btnlike" href="${esc(dis)}" target="_blank" rel="noopener noreferrer">약관 ↗</a>`:''}</span>
       <div class="nos">${tel?`<span>고객센터 <a class="tel" href="tel:${esc(tel)}"><b>${esc(tel)}</b></a></span>`:''}${fax?`<span>청구 팩스 <b>${esc(fax)}</b> <button type="button" class="ghost" data-copy="${esc(fax)}">복사</button></span>`:'<span>청구 팩스 · 콜센터에 확인</span>'}${INSHELP[n]?`<span>전산 헬프 <a class="tel" href="tel:${esc(INSHELP[n])}"><b>${esc(INSHELP[n])}</b></a></span>`:''}</div></div>`}).join('')}
 function vHome(){
   const a=ageInfo(),i=S.info,rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),has=!S.example&&(i.name||S.pol.length);
   const recent=Object.entries(loadList()).sort((x,y)=>(y[1].t||0)-(x[1].t||0)).slice(0,5),sang=homeSang(),fav=lkGet('bohum-lkfav',[]);
   const today=new Date(),wd='일월화수목금토'[today.getDay()];
   $('#view').innerHTML=`<div class="home-hero">
-    <section class="panel cust-card"><div class="row"><h2>지금 고객</h2><span class="note">${today.getMonth()+1}월 ${today.getDate()}일 (${wd})</span></div>
+    <section class="panel cust-card"><div class="row"><h2>지금 고객</h2><span class="note">${today.getMonth()+1}월 ${today.getDate()}일 (${wd})</span>${teamCfg().pass?`<span class="note" style="margin-left:auto">👤 ${esc(teamCfg().user)} <button type="button" class="ghost" id="hOut">로그아웃</button></span>`:''}</div>
       ${has?`<div class="big">${esc(i.name||'(이름 없음)')} <span class="chip">${S.mode==='현황'?'현재 현황 안내':'리모델링'}</span></div>
         <div class="kv">${a?`<span>만 <b>${a.man}</b>세 · 보험나이 <b>${a.ins}</b>세</span><span>상령일 <b>${a.sang}</b> ${ddays(a.sang)<=30?`<span class="dday">D-${ddays(a.sang)}</span>`:''}</span>`:'<span class="note">생년월일을 넣으면 나이 · 상령일이 나옵니다</span>'}</div>
         <div class="kv"><span>계약 <b>${S.pol.length}</b>건</span>${now?`<span>월보험료 <b>${won(now)}</b>원${rem&&after!==now?` → <b>${won(after)}</b>원`:''}</span>`:''}</div>
@@ -3121,6 +3232,7 @@ function vHome(){
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMsg"><i>💬</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
     </div></section>
   ${bkNudge()}
+  <section class="panel" id="calBox" style="margin-top:14px">${calHTML()}</section>
   <div class="home-hero" style="margin-top:14px">
     <section class="panel" id="todoBox">${todoHTML()}</section>
     <section class="panel"><div class="row"><h2>다가오는 상령일</h2><span class="note">저장된 고객 · 60일 안</span></div>
@@ -3145,7 +3257,7 @@ function vHome(){
   v.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;clReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
   v.querySelectorAll('[data-hmode]').forEach(a=>a.onclick=()=>{if(!S.example&&S.mode!==a.dataset.hmode&&!S.pol.length){S.mode=a.dataset.hmode}});
   v.querySelectorAll('[data-tj]').forEach(a=>a.onclick=()=>{TJ=a.dataset.tj});
-  bindTodo();
+  bindTodo();bindCal();if($('#hOut'))$('#hOut').onclick=doLogout;
   if($('#bkGo'))$('#bkGo').onclick=()=>{location.hash='#info';setTimeout(()=>$('#bkSave')?.scrollIntoView({block:'center'}),80)};
   if($('#hNew'))$('#hNew').onclick=()=>$('#btnNew').click();
   if($('#hEx'))$('#hEx').onclick=()=>{$('#btnReset').click();location.hash='#info'};
@@ -3162,7 +3274,7 @@ function todoHTML(){const L=lkGet('bohum-todo',[]),t=ymd(new Date());
     <div class="row" style="gap:6px"><input id="tdT" placeholder="예: 김OO 진단서 받기" aria-label="할 일" style="flex:1;min-width:150px"><input type="date" id="tdD" value="${t}" aria-label="날짜" style="width:auto"><button type="button" class="primary" id="tdAdd">추가</button></div>
     ${sorted.length?`<div class="dt-list" style="margin:0">${sorted.map(x=>{const d=x.due?ddays(x.due):null;return `<div style="${x.done?'opacity:.55':''}"><input type="checkbox" data-tdc="${x.i}" ${x.done?'checked':''} aria-label="완료"><span class="nm" style="${x.done?'text-decoration:line-through':''}">${esc(x.t)} ${x.due?`<span class="${!x.done&&d<0?'dday':'note'}">${x.due.slice(5).replace('-','/')}${!x.done&&d===0?' 오늘':!x.done&&d<0?' 지남':''}</span>`:''}</span><span class="bt"><button type="button" class="ghost" data-tdx="${x.i}" aria-label="지우기">✕</button></span></div>`}).join('')}</div>
       ${L.some(x=>x.done)?'<button type="button" class="ghost" id="tdClr">끝낸 일 지우기</button>':''}`:'<p class="note">서류 받기 · 청구 접수 · 재상담 약속 같은 일을 적어 두세요. 고객 주민번호 · 병명은 적지 마세요.</p>'}`}
-function bindTodo(){const box=$('#todoBox');if(!box)return;const re=()=>{box.innerHTML=todoHTML();bindTodo()};
+function bindTodo(){const box=$('#todoBox');if(!box)return;const re=()=>{box.innerHTML=todoHTML();bindTodo();if($('#calBox')){$('#calBox').innerHTML=calHTML();bindCal()}};
   const add=()=>{const t=$('#tdT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:$('#tdD').value,done:false});lkSet('bohum-todo',L);re();$('#tdT').focus()};
   $('#tdAdd').onclick=add;$('#tdT').onkeydown=e=>{if(e.key==='Enter')add()};
   box.querySelectorAll('[data-tdc]').forEach(c=>c.onchange=()=>{const L=lkGet('bohum-todo',[]);L[+c.dataset.tdc].done=c.checked;lkSet('bohum-todo',L);re()});
@@ -3500,6 +3612,6 @@ const setAlertOpen=o=>{$('.grid>aside').classList.toggle('open',o);$('#alertTog'
 $('#alertTog').onclick=()=>{const o=!$('.grid>aside').classList.contains('open');setAlertOpen(o);try{localStorage.setItem('bohum-alertopen',o?'1':'0')}catch(e){}};
 setAlertOpen((()=>{try{return localStorage.getItem('bohum-alertopen')==='1'}catch(e){return false}})());
 addEventListener('resize',applyView);applyView();
-render();
+render();loginGate();
 </script>
 </body></html>
