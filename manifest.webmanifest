@@ -1,0 +1,16 @@
+{
+  "name": "보장분석 리모델링 도우미",
+  "short_name": "보장 도우미",
+  "description": "보험설계사 업무 도우미: 보장분석 · 청구 · 보험사 바로가기 · 문서 도구 · 계산기",
+  "lang": "ko",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F6FA",
+  "theme_color": "#3B5A7E",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
