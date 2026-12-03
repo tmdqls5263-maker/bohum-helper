@@ -438,7 +438,7 @@ nav.tooltabs a b{font-size:.98rem}
 .et-bar .seg button[aria-pressed="true"]{background:var(--navy);color:var(--paper)}
 .erp-board .et-bar #hlQ{margin-left:0;max-width:none;flex:1 1 220px}
 .et{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px;font-size:.88rem}
-.et-h,.et-r{display:grid;grid-template-columns:minmax(190px,1.6fr) repeat(3,minmax(110px,1fr)) minmax(90px,.8fr);align-items:center;column-gap:8px;padding:0 12px}
+.et-h,.et-r{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(4,minmax(104px,1fr)) minmax(80px,.7fr);align-items:center;column-gap:8px;padding:0 12px}
 .et-h{position:sticky;top:0;z-index:1;background:var(--navy);color:var(--paper);font-weight:700;font-size:.8rem;min-height:36px}
 .et-h span:not(:first-child),.et-c{text-align:center}
 .et-g{position:sticky;top:36px;background:color-mix(in srgb,var(--gc) 12%,var(--paper));color:var(--ink);font-weight:800;font-size:.82rem;padding:5px 12px;border-left:4px solid var(--gc)}
@@ -461,7 +461,7 @@ nav.tooltabs a b{font-size:.98rem}
   .et{max-height:none;border:0;overflow:visible}
   .et-h{display:none}
   .et-g{top:0}
-  .et-r{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px;column-gap:4px;padding:6px 2px}
+  .et-r{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px;column-gap:8px;padding:6px 2px}
   .et-n{grid-column:1/-1;padding:2px 0}
   .et-c{text-align:left;font-size:.8rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .et-c::before{content:attr(data-k);display:block;font-size:.66rem;font-weight:600;color:var(--muted)}
@@ -469,7 +469,7 @@ nav.tooltabs a b{font-size:.98rem}
   .et-l{display:none}
 }
 .m-mobile .et{max-height:none;border:0;overflow:visible} .m-mobile .et-h{display:none} .m-mobile .et-g{top:0}
-.m-mobile .et-r{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px;column-gap:4px;padding:6px 2px} .m-mobile .et-n{grid-column:1/-1;padding:2px 0}
+.m-mobile .et-r{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px;column-gap:8px;padding:6px 2px} .m-mobile .et-n{grid-column:1/-1;padding:2px 0}
 .m-mobile .et-c{text-align:left;font-size:.8rem;min-width:0;overflow:hidden;text-overflow:ellipsis} .m-mobile .et-c::before{content:attr(data-k);display:block;font-size:.66rem;font-weight:600;color:var(--muted)} .m-mobile .et-fax{min-height:26px;padding:1px 4px;font-size:.8rem} .m-mobile .et-l{display:none}
 .fsz button{min-width:44px}
 /* 맨 위로 */
@@ -3165,6 +3165,9 @@ const INS=[
  ['공제','신협 공제','신협','','','','https://www.cu.co.kr/','1544-3030','']
 ];
 /* 2026.12.03 보강: 설계사용 모음 4곳(청구닷컴 · 설계사닷컴 · 보험슈퍼맨 · 브리온) 중 2곳 이상 같은 번호만. 비어 있던 칸 채움 */
+/* 인콜(완전판매) 모니터링: 2026.12.03 설계사용 모음 2곳(브리온 · 보험슈퍼맨)이 같은 번호만. 다른 곳(하나손보 · KB라이프) · 한 곳만(라이나손보)은 비움 */
+const INCALL={'삼성화재':'1566-0553','현대해상':'1577-3223','DB손해보험':'1566-0757','KB손해보험':'1544-0019','메리츠화재':'1577-7711','롯데손해보험':'1600-5182','흥국화재':'1688-6997','한화손해보험':'1670-1882','NH농협손해보험':'1644-9600','예별손해보험(구 MG손해)':'1577-3777','AIG손해보험':'1544-2792',
+ '삼성생명':'1588-3115','한화생명':'1800-6633','교보생명':'1588-1636','신한라이프':'1522-2285','NH농협생명':'1544-4422','미래에셋생명':'1588-0220','흥국생명':'1877-7006','DB생명':'02-6470-7663','동양생명':'080-899-1004','ABL생명':'1566-1002','메트라이프생명':'1588-9609','AIA생명':'1588-2513','라이나생명':'1588-2442','하나생명':'1577-1112','KDB생명':'1588-4040','iM라이프(구 DGB생명)':'1588-4770','처브라이프':'1599-4600','IBK연금보험':'02-2270-1661'};
 const INSFIX={'메리츠화재':{fax:'0505-021-3400'},'라이나손해보험(구 처브)':{fax:'02-6742-3992'},'라이나생명':{fax:'02-6944-1200'},
  '처브라이프':{tel:'1599-4600',fax:'02-3480-7801'},'푸본현대생명':{tel:'1577-3311',fax:'0505-106-0311'},'IBK연금보험':{fax:'02-2270-1577'}};
 /* 전산 헬프데스크(설계사닷컴 · 보험슈퍼맨 두 곳 일치) */
@@ -3280,8 +3283,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v48 · 2026.12.03';
-const UPDATES=[['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v49 · 2026.12.03';
+const UPDATES=[['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3340,16 +3343,17 @@ function erpBoard(){const q=hlQ.trim().toLowerCase(),own=lkGet('bohum-lkown',{})
       return `<div class="et-r" style="--gc:${c}">
         <a class="et-n" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(n)} ${E?'설계사 전산':'홈페이지'}(새 탭)">${logo}<b>${esc(sn)}</b>${fav.includes(n)?'<s>★</s>':''}<em>${E?'전산 ↗':'홈 ↗'}</em></a>
         <span class="et-c" data-k="고객센터">${tel?`<a href="tel:${esc(tel)}">${esc(tel)}</a>`:'-'}</span>
+        <span class="et-c" data-k="인콜 모니터링">${INCALL[n]?`<a href="tel:${esc(INCALL[n])}"${n==='하나생명'?' title="아웃콜 모니터링"':''}>${esc(INCALL[n])}</a>`:'-'}</span>
         <span class="et-c" data-k="전산 헬프">${hp?`<a href="tel:${esc(hp)}">${esc(hp)}</a>`:'-'}</span>
         <span class="et-c" data-k="청구 팩스">${fax?`<button type="button" class="et-fax" data-copy="${esc(fax)}" title="눌러서 복사">${esc(fax)}</button>`:'-'}</span>
         <span class="et-l">${lk(r[4],'청구서')}${lk(r[5],'약관')}</span></div>`}).join('')}`}).join('');
-  return rows?`<div class="et-h"><span>보험사 (누르면 전산)</span><span>고객센터</span><span>전산 헬프</span><span>청구 팩스</span><span>서류</span></div>${rows}`:'<p class="note">찾는 보험사가 없습니다.</p>'}
+  return rows?`<div class="et-h"><span>보험사 (누르면 전산)</span><span>고객센터</span><span>인콜 모니터링</span><span>전산 헬프</span><span>청구 팩스</span><span>서류</span></div>${rows}`:'<p class="note">찾는 보험사가 없습니다.</p>'}
 let erpG='all';
 function vHome(){
   const a=ageInfo(),i=S.info,rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),has=!S.example&&(i.name||S.pol.length);
   const recent=Object.entries(loadList()).sort((x,y)=>(y[1].t||0)-(x[1].t||0)).slice(0,5),sang=homeSang(),fav=lkGet('bohum-lkfav',[]);
   const today=new Date(),wd='일월화수목금토'[today.getDay()];
-  $('#view').innerHTML=`<section class="panel erp-board"><div class="row"><h2>보험사 전산 · 고객센터 · 청구 팩스</h2><a href="#links" class="note" style="margin-left:auto">주소 바꾸기 · ★즐겨찾기 →</a></div>
+  $('#view').innerHTML=`<section class="panel erp-board"><div class="row"><h2>보험사 전산 · 고객센터 · 인콜 · 청구 팩스</h2><a href="#links" class="note" style="margin-left:auto">주소 바꾸기 · ★즐겨찾기 →</a></div>
     <div class="row et-bar"><span class="seg" role="group" aria-label="보험사 종류">${[['all','전체',INS.length],['손해','손해',0],['생명','생명',0],['공제','공제',0]].map(([k,t,n])=>`<button type="button" data-erpg="${k}" aria-pressed="${erpG===k}">${t} ${n||INS.filter(r=>r[0]===k).length}</button>`).join('')}</span><input type="search" id="hlQ" value="${esc(hlQ)}" placeholder="보험사 이름으로 찾기 (예: 삼성, DB)" aria-label="보험사 찾기"></div>
     <div class="et" id="erpB">${erpBoard()}</div>
     <p class="note">회사 이름을 누르면 설계사 전산이 새 탭으로 열립니다(「홈」은 전산 주소가 없어 홈페이지). 전화번호는 누르면 걸리고, 팩스 번호는 누르면 복사됩니다. 번호는 바뀔 수 있으니 처음 쓸 때 한 번 확인하세요.</p></section>
