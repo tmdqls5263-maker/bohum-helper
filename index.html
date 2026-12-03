@@ -640,6 +640,35 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 .lg-adm:hover,.lg-adm:focus-visible{opacity:1;border-style:solid}
 .h-adm{font-size:.75rem;min-height:28px;padding:2px 8px;opacity:.7}
 @media print{#syPill,#syBox{display:none!important}}
+/* v63 청구 · 알릴의무 */
+button.sm{min-height:30px;padding:3px 10px;font-size:.8rem}
+.d-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.d-tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);text-align:left;min-height:0}
+.d-tabs button span{display:flex;gap:4px;flex-wrap:wrap} .d-tabs button i{font-style:normal}
+.d-tabs button.on{border:2px solid var(--brand);background:var(--soft);box-shadow:none}
+.d-sub{margin:4px 0 2px}
+.d-qt tr.lv-yes td:first-child{box-shadow:inset 3px 0 0 var(--down)} .d-qt tr.lv-check td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.d-qt td b{font-weight:700}
+.co-t td,.co-t th{vertical-align:middle}
+tr.tot td{border-top:2px solid var(--line);background:var(--soft)}
+.co-list{display:grid;gap:12px;margin-top:12px}
+.co-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper)}
+.co-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px}
+.co-h small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.co-n{font-size:1.1rem;color:var(--navy,var(--brand))}
+.co-sum{text-align:right;white-space:nowrap} .co-sum span{display:block;font-size:.8rem;color:var(--muted)} .co-sum b{font-size:1.1rem}
+.co-meta{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:8px 0;font-size:.88rem}
+.co-meta>button{margin-left:auto}
+.cl-it{margin:2px 0}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:10px 0}
+.cat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);min-width:0}
+.cat h3{margin:0 0 6px;font-size:1rem} .cat h3 small{color:var(--muted);font-weight:500}
+.cat ul{margin:0;padding-left:18px;display:grid;gap:6px} .cat li{line-height:1.45}
+b.hot,.hot{color:var(--down)}
+.cp-box{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.cp-in{background:var(--paper);color:var(--ink);border-radius:12px;padding:16px;width:min(560px,100%);display:grid;gap:8px}
+.cp-in textarea{min-height:200px;width:100%;font:inherit;font-size:.9rem}
+@media (max-width:760px){.d-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.co-meta>button{margin-left:0}}
 </style>
 
 <div class="wrap">
@@ -1150,7 +1179,28 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
     const c5 = visits.filter(v => v.date >= y5 && v.code && (anyRange(v.code, G.cancerAll) || anyRange(v.code, [['D00', 'D09']])));
     yb.push({ q: '최근 5년 이내 암 진단·치료 [확인필요]', hits: c5.map(v => ({ text: fmtV(v) })), level: c5.length ? 'yes' : 'no' });
 
-    return { std, simple, yb, base };
+    // 치아보험 (흔한 질문 형태 — 상품마다 다름, 사전 179행 [상품별])
+    const c3 = v => String(v.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const isDent = v => /치과/.test(v.hosp || '') || anyRange(v.code, [['K00', 'K14']]) || /^S0(25|32)/.test(c3(v));
+    const DITEM = /발치|치주|치은|치근|근관|발수|레진|아말감|크라운|임플란트|틀니|의치|브릿지|보철|치아|충전/;
+    const dv = visits.filter(isDent), dd = (data.details || []).filter(d => d.date && d.date <= base && (/치과/.test(d.hosp || '') ? DITEM.test(d.item || '') || /치석|스케일링/.test(d.item || '') : /발치|치주|치은|근관|임플란트|틀니|의치|브릿지|레진|아말감|크라운/.test(d.item || '')));
+    const dH = (vs, ds) => { // 같은 날·같은 치과는 한 줄로
+      const g = {}; vs.forEach(v => { const k = v.date + '|' + (v.hosp || ''); const x = g[k] = g[k] || { date: v.date, hosp: v.hosp || '', what: [] }; const w = [v.code, v.disease].filter(Boolean).join(' '); if (w && !x.what.includes(w)) x.what.push(w); });
+      ds.forEach(d => { const k = d.date + '|' + (d.hosp || ''); const x = g[k] = g[k] || { date: d.date, hosp: d.hosp || '', what: [] }; if (d.item && !x.what.includes(d.item) && x.what.length < 6) x.what.push(d.item); });
+      return Object.values(g).sort((a, b) => a.date < b.date ? 1 : -1).map(x => ({ text: `${x.date} ${x.hosp}${x.what.length ? ' — ' + x.what.join(', ') : ''}`.replace(/\s+/g, ' ').trim() }));
+    };
+    const dental = [];
+    const cav = dv.filter(v => v.date >= y1 && /^K0[24]/.test(c3(v))), cavD = dd.filter(d => d.date >= y1 && /충전|레진|아말감|근관|발수|와동/.test(d.item || ''));
+    dental.push({ q: '최근 1년 이내 충치(치아우식) 진단 · 치료 (신경치료 포함)', hits: dH(cav, cavD), level: (cav.length || cavD.length) ? 'yes' : 'no' });
+    const per = dv.filter(v => v.date >= y5 && /^K0(5|6|8)/.test(c3(v))), perD = dd.filter(d => d.date >= y5 && /발치|치주|치은|치근활택|소파/.test(d.item || ''));
+    dental.push({ q: '최근 5년 이내 발치 · 치주질환(잇몸병) 치료 · 치주수술', hits: dH(per, perD), level: (per.length || perD.length) ? 'yes' : 'no' });
+    const pro = dd.filter(d => /틀니|의치|임플란트|브릿지|크라운|보철/.test(d.item || ''));
+    dental.push({ q: '현재 틀니 사용 · 빠진 치아(결손치) · 임플란트 · 브릿지 등 보철', hits: dH(dv.filter(v => /^K08/.test(c3(v))), pro), level: 'check',
+      memo: '현재 상태는 심평원 자료로 알 수 없고 비급여 보철(임플란트 · 크라운 등)은 기록에 없음 → 고객에게 직접 확인' });
+    const dv1 = dv.filter(v => v.date >= y1);
+    dental.push({ q: '(간편형) 최근 1년 이내 치과 치료 · 투약 · 치료가 필요하다는 진단', hits: dH(dv1, dd.filter(d => d.date >= y1)), level: dv1.length ? 'yes' : 'no',
+      memo: '스케일링 · 검진만 받은 경우 포함되는지는 청약서 문구로 확인' });
+    return { std, simple, yb, dental, base };
   }
   function dedupeByText(arr) { const s = new Set(); return arr.filter(x => (s.has(x.text) ? false : (s.add(x.text), true))); }
   // 같은 질병군·같은 코드 반복 진료를 한 줄로: "[고혈압] I10 본태성 고혈압 — 바른내과의원 2024-11-20 ~ 2025-09-17 (외래 4회)"
@@ -3325,7 +3375,7 @@ function renderAlerts(){
 /* ───────── 6. 청구 · 알릴의무 (심평원 진료기록) ─────────
    계산은 보장청구분석기 엔진(window.Engine, 규칙 기준일 2026-11-06). 진료기록은 메모리에만 두고 저장·전송하지 않는다 */
 const E=window.Engine;
-const CL={visits:[],rx:[],details:[],files:[],base:new Date().toISOString().slice(0,10),n:5,showExp:false,
+const CL={visits:[],rx:[],details:[],files:[],cons:[],dtab:'std',base:new Date().toISOString().slice(0,10),n:5,showExp:false,
   nc:{dosu:{c:'',n:''},inj:{c:'',n:''},mri:{c:'',n:''},etcOut:{c:'',n:''},etcIn:{c:'',n:''}},severe:false,curGen:'',curPrem:''};
 /* ④ 실손 세대비교: 최근 3년 급여 진료를 세대 규칙만 바꿔 다시 계산 + 비급여 예상 + 보험료 비율 환산 */
 const GENS=['1','2a','2b','3','4','5'];
@@ -3343,7 +3393,7 @@ function drawGen(){
   const el=$('#genSec');if(!el)return;
   const {v,hasAmt,cur,sil,prem,rows}=genCalc(),nets=rows.filter(r=>r.net!=null).map(r=>r.net),best=nets.length?Math.max(...nets):null;
   const w=n=>n?won(n)+'원':'0원';
-  el.innerHTML=`<div class="row"><h2>④ 실손 세대비교</h2><span class="note">최근 3년(${E.addYears(CL.base,-3)} ~ ${CL.base}) · 차량사고 진료 제외</span></div>
+  el.innerHTML=`<div class="row"><h2>${clContracts().length?'③':'④'} 실손 세대비교</h2><span class="note">최근 3년(${E.addYears(CL.base,-3)} ~ ${CL.base}) · 차량사고 진료 제외</span></div>
     <div class="fields">
       <label class="f n">지금 실손 세대${sil?` <span class="note">(${esc(sil.company)} ${esc(sil.start)} 가입 기준 추정)</span>`:''}<select id="gCur"><option value="">모름</option>${[...GENS,'yb'].map(g=>`<option value="${g}" ${g===cur?'selected':''}>${esc(E.SILSON[g].label)}</option>`).join('')}</select></label>
       <label class="f n">지금 실손 월보험료(원)<input id="gPrem" inputmode="numeric" value="${esc(CL.curPrem)}" placeholder="예: 32000"></label>
@@ -3367,7 +3417,7 @@ function drawGen(){
   $('#gSev').onchange=e=>{CL.severe=e.target.checked;drawGen()};
   el.querySelectorAll('[data-nc]').forEach(i=>i.onchange=()=>{CL.nc[i.dataset.nc][i.dataset.f]=i.value;drawGen()});
 }
-function clReset(){CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
+function clReset(){CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
 const amtOf=v=>String(v??'').split('+').reduce((a,x)=>a+(+String(x).replace(/[^\d.]/g,'')||0),0)*10000;
 /* 5단계 담보 이름 → 엔진 담보 종류 */
 function covType(c){
@@ -3391,6 +3441,8 @@ function covType(c){
   return null;
 }
 function clContracts(){
+  if(CL.cons.length)return CL.cons; /* 청구 화면에 올린 보장분석 PDF가 우선 */
+  if(S.example)return [];
   return S.pol.filter(isOld).map(p=>{
     const covers=[];
     S.cov.forEach(c=>{const v=c[3][p.id];if(v===undefined||v==='')return;const t=covType(c);if(!t)return;
@@ -3406,7 +3458,7 @@ function clCalc(){
   const data={visits:CL.visits,rx:CL.rx,details:CL.details},dis=E.disclosure(data,CL.base,CL.n),cons=clContracts();
   const claims=E.hiddenClaims(data,cons,CL.base,{}),live=claims.filter(r=>!r.expired);
   /* 최근 2년 안에 가입한 기존 계약: 그 가입일 기준으로 다시 판정(위반 단정 아님) */
-  const recent=S.pol.filter(p=>isOld(p)&&p.start&&p.start<=CL.base&&p.start>=E.addYears(CL.base,-2)).map(p=>{
+  const recent=(S.example||CL.cons.length?[]:S.pol).filter(p=>isOld(p)&&p.start&&p.start<=CL.base&&p.start>=E.addYears(CL.base,-2)).map(p=>{
     const easy=tags(p).includes('간편'),d=E.disclosure(data,p.start,CL.n),qs=(easy?d.simple:d.std).filter(q=>q.level==='yes');
     return{p,easy,qs}}).filter(x=>x.qs.length);
   return{dis,cons,claims,live,recent,dyes:dis.std.filter(q=>q.level==='yes').length,urgent:live.filter(r=>r.left<=90),sum:live.reduce((s,r)=>s+r.amount,0)};
@@ -3440,7 +3492,14 @@ async function clHandle(list){
     if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf')continue;
     if(st)st.innerHTML+=`<div>${esc(f.name)} 읽는 중…</div>`;
     let msg;
-    try{const{rows,text}=await clPdfRows(f,pw),res=E.parseRows(rows,E.detectKind(f.name+' '+text.slice(0,800)));let n=0;
+    try{const{rows,text}=await clPdfRows(f,pw);
+      /* 보장분석(KB · 보험사 보장분석표) PDF → 청구 검토용 계약 · 담보 */
+      if(/보장\s*분석|가입\s*담보|계약\s*현황|보장\s*현황/.test(f.name+' '+text.slice(0,3000))&&!/요양\s*기관|주상병|조제\s*일|진료\s*개시/.test(text.slice(0,3000))){
+        const cs=E.parseCoverageText(text).filter(c=>c.covers.length),nCov=cs.reduce((s,c)=>s+c.covers.length,0);
+        cs.forEach(c=>{if(!CL.cons.some(x=>x.company===c.company&&x.product===c.product&&x.start===c.start))CL.cons.push(c)});
+        CL.files.push(cs.length?`✔ ${f.name} → 보장분석 계약 ${cs.length}건 · 청구에 쓰는 담보 ${nCov}개 (회사별 청구에 사용)`:`✕ ${f.name}: 보장분석으로 보이지만 계약 · 담보를 읽지 못했습니다. 스캔본이면 「보장분석 리모델링」 탭에서 읽은 뒤 오세요.`);
+        continue}
+      const res=E.parseRows(rows,E.detectKind(f.name+' '+text.slice(0,800)));let n=0;
       res.recs.forEach(r=>{n++;
         if(r.kind==='rx')CL.rx.push({date:r.date,hosp:r.hosp,drug:r.drug,ingredient:r.ingredient,days:r.days,selfPay:r.selfPay});
         else if(r.kind==='detail')CL.details.push({date:r.date,hosp:r.hosp,item:r.item});
@@ -3623,15 +3682,15 @@ function vLinks(){
   $('#lkQ').oninput=e=>{lkQ=e.target.value;const p=e.target.selectionStart;vLinks();const el=$('#lkQ');el.focus();el.setSelectionRange(p,p)};
   v.querySelectorAll('[data-lkg]').forEach(b=>b.onclick=()=>{lkG=b.dataset.lkg;vLinks()});
   v.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const n=b.dataset.fav,f=lkGet('bohum-lkfav',[]);lkSet('bohum-lkfav',f.includes(n)?f.filter(x=>x!==n):[...f,n]);vLinks()});
-  v.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast(t+' 복사했습니다'),()=>toast('번호를 길게 눌러 복사하세요'))});
+  v.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy;copyText(t,t+' 복사했습니다')});
   v.querySelectorAll('[data-own]').forEach(el=>el.onchange=()=>{const O=lkGet('bohum-lkown',{}),n=el.dataset.own,k=el.dataset.k;let val=el.value.trim();
     if(k==='erp'&&val&&!/^https:\/\//i.test(val)){toast('전산 주소는 https:// 로 시작해야 합니다');el.value=O[n]?.erp||'';return}
     O[n]={...(O[n]||{}),[k]:val};if(!val)delete O[n][k];lkSet('bohum-lkown',O);vLinks();toast('저장했습니다 · 이 기기에서만')});
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v62 · 2026.12.03';
-const UPDATES=[['2026.12.03','v62 팀원 관리 버튼을 로그인 화면 오른쪽 아래 구석으로 옮기고 「관리자 외 클릭 금지」 표시'],['2026.12.03','v61 보안: 비밀번호 5번 틀리면 15분 잠금(관리자는 30분) · 외부 도구 파일 지문(SRI) 확인 · 허용된 곳으로만 통신(CSP)'],['2026.12.03','v60 보험사 표에서 전산 헬프 번호 뺌(표가 넓어져 메모 칸이 넉넉해짐)'],['2026.12.03','v59 보험사 전산 표에 회사마다 「내 전산코드」 · 「메모」 칸(적는 즉시 로그인한 이름별 저장 · 금고에 포함)'],['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v63 · 2026.12.03';
+const UPDATES=[['2026.12.03','v63 청구 · 알릴의무: 치아보험 알릴의무 추가, 심사별 탭 · 줄마다 복사, 보장분석 PDF를 올리면 회사별 청구(담보 · 예상 금액 · 서류 · 청구 팩스), 보장분석 없으면 병원별 금액과 진단비 · 수술비 · 입원비 · 골절 · 실손 · 치아 청구 항목과 서류 정리'],['2026.12.03','v62 팀원 관리 버튼을 로그인 화면 오른쪽 아래 구석으로 옮기고 「관리자 외 클릭 금지」 표시'],['2026.12.03','v61 보안: 비밀번호 5번 틀리면 15분 잠금(관리자는 30분) · 외부 도구 파일 지문(SRI) 확인 · 허용된 곳으로만 통신(CSP)'],['2026.12.03','v60 보험사 표에서 전산 헬프 번호 뺌(표가 넓어져 메모 칸이 넉넉해짐)'],['2026.12.03','v59 보험사 전산 표에 회사마다 「내 전산코드」 · 「메모」 칸(적는 즉시 로그인한 이름별 저장 · 금고에 포함)'],['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3748,7 +3807,7 @@ function vHome(){
     <ul style="margin:10px 0 0;padding-left:18px;font-size:.9rem">${UPDATES.map(([d,t])=>`<li><b>${d}</b> ${esc(t)}</li>`).join('')}</ul>
     <p class="note" style="margin-top:8px">다른 PC로 옮길 때는 1단계 「저장된 고객」의 <b>백업 파일 저장</b> → 다른 PC에서 <b>백업 불러오기</b>.</p></details></section>`;
   const v=$('#view');
-  const bindHl=()=>{v.querySelectorAll('#erpB [data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast(t+' 복사했습니다'),()=>toast('번호를 길게 눌러 복사하세요'))})};bindHl();
+  const bindHl=()=>{v.querySelectorAll('#erpB [data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy;copyText(t,t+' 복사했습니다')})};bindHl();
   $('#hlQ').oninput=e=>{hlQ=e.target.value;$('#erpB').innerHTML=erpBoard();bindHl()};
   $('#ebFold').onclick=()=>{const f=!$('.erp-board').classList.contains('folded');lkSet('bohum-erpfold',f);$('.erp-board').classList.toggle('folded',f);$('#ebFold').textContent=f?'펼치기 ▾':'접기 ▴';$('#ebFold').setAttribute('aria-expanded',!f)};
   v.querySelectorAll('[data-erpg]').forEach(b=>b.onclick=()=>{erpG=b.dataset.erpg;v.querySelectorAll('[data-erpg]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#erpB').innerHTML=erpBoard();bindHl()});
@@ -3803,7 +3862,7 @@ function clDocHTML(){const ks=Object.keys(CLDOC).filter(k=>k!=='공통');
 function bindClDoc(){document.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{const k=b.dataset.cls;CLSEL.has(k)?CLSEL.delete(k):CLSEL.add(k);$('#tDocs').outerHTML=clDocHTML();bindClDoc()});
   $('#clDocCopy').onclick=()=>{const v=msgVars(),ks=['공통',...Object.keys(CLDOC).filter(k=>CLSEL.has(k))],L=ks.flatMap(k=>CLDOC[k]).filter(x=>!x.startsWith('→'));
     const t=`${v.name} 님, 보험금 청구에 필요한 서류 안내드립니다.\n\n${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n보험사에 따라 더 필요한 서류가 있을 수 있어요. 보험금은 사고(진료)일부터 3년 안에 청구하셔야 합니다.\n서류 사진을 보내 주시면 함께 확인해 드릴게요.\n담당 ${v.agent} ${v.tel}`;
-    (navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('문구를 복사했습니다 · 카톡에 붙여 넣으세요'),()=>toast('복사할 수 없는 화면입니다 · 「카톡 문구」 칸을 써 주세요'))}}
+    copyText(t,'문구를 복사했습니다 · 카톡에 붙여 넣으세요')}}
 /* ───────── 업무 도구: 문서(이 화면 안에서만 처리) · 계산기 ───────── */
 const DT={files:[]},MK={name:'',pages:[]},RZ={max:1600,out:[]},CA={};
 let _pdfLib=null;
@@ -3996,7 +4055,7 @@ function msgHTML(){const v=msgVars(),[t,fn]=TPL[MSG.k];
     <div class="tpl"><textarea id="msgT" aria-label="${esc(t)} 문구">${esc(fn(v))}</textarea>
     <div class="row"><span class="note">보내기 전에 고쳐 쓰셔도 됩니다. 단정 · 보장 과장 · 가입 재촉(절판) 표현은 넣지 마세요. 주민번호 · 계좌는 카톡으로 받지 마세요.</span><button type="button" class="primary" id="msgCopy">복사</button></div></div></section>`}
 function bindMsg(){document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{MSG.k=b.dataset.tpl;$('#tMsg').outerHTML=msgHTML();bindMsg()});
-  $('#msgCopy').onclick=()=>{const t=$('#msgT');(navigator.clipboard?.writeText(t.value)||Promise.reject()).then(()=>toast('문구를 복사했습니다 · 카톡에 붙여 넣으세요'),()=>{t.select();toast('글을 길게 눌러 복사하세요')})}}
+  $('#msgCopy').onclick=()=>{copyText($('#msgT').value,'문구를 복사했습니다 · 카톡에 붙여 넣으세요')}}
 function qrHTML(){return `<section class="panel" style="margin-top:14px" id="tQR"><div class="row"><h2>QR코드 만들기</h2><span class="note">명함 · 안내문에 넣을 링크</span></div>
   <div class="home-hero"><div style="display:grid;gap:8px;align-content:start"><label class="f n">주소 또는 글 (예: 카톡 오픈프로필 · 청구 안내 링크)<input id="qrT" value="${esc(QR.t)}" placeholder="https://"></label>
     <div class="btns"><button type="button" class="primary" id="qrGo">만들기</button><button type="button" id="qrSave" ${QR.c?'':'disabled'}>그림(PNG) 저장</button></div>
@@ -4029,56 +4088,159 @@ function vClaim(){
   if($('#clClear'))$('#clClear').onclick=()=>{clReset();render();toast('진료기록을 지웠습니다')};
   drawClaim();
 }
+/* 복사: 클립보드 → 안 되면 execCommand → 그래도 안 되면 글을 띄워 직접 복사 */
+async function copyText(t,ok){
+  try{await navigator.clipboard.writeText(t);toast(ok||'복사했습니다');return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const r=document.execCommand('copy');a.remove();if(r){toast(ok||'복사했습니다');return true}}catch(e){}
+  let m=$('#cpBox');if(m)m.remove();
+  m=document.createElement('div');m.id='cpBox';m.className='cp-box';
+  m.innerHTML=`<div class="cp-in" role="dialog" aria-label="복사할 글"><b>이 기기에서는 자동 복사가 막혀 있습니다</b><p class="note">아래 글이 선택되어 있습니다. Ctrl+C(휴대폰은 길게 눌러 복사)를 누르세요.</p><textarea readonly></textarea><button type="button" class="primary">닫기</button></div>`;
+  document.body.appendChild(m);const ta=m.querySelector('textarea');ta.value=t;ta.focus();ta.select();
+  m.querySelector('button').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};return false}
+/* 보험사 이름 → 바로가기 표의 고객센터 · 청구 팩스(내가 고친 값 우선) */
+function insInfo(co){const r=INS.find(r=>new RegExp(r[2],'i').test(co||''));if(!r)return null;
+  const o=lkGet('bohum-lkown',{})[r[1]]||{},fx=INSFIX[r[1]]||{};return{name:r[1],tel:o.tel||r[7]||fx.tel||'',fax:o.fax||r[8]||fx.fax||''}}
+const DSETS=[['std','일반심사','표준체 질문'],['simple','간편심사','3·N·5'],['yb','유병력자 실손','질문은 판매사 청약서 확인'],['dental','치아보험','흔한 질문 형태']];
+const dsName=k=>k==='simple'?`간편 3·${CL.n}·5`:DSETS.find(d=>d[0]===k)[1];
+const qLine=(k,q)=>`[${dsName(k)}] ${q.q} — ${LV[q.level][1]}`+(q.hits.length?'\n'+q.hits.map(h=>'  · '+h.text).join('\n'):'');
+/* 병원별 진료 정리 (보장분석 없이도) */
+function clHosp(){
+  const lim=E.addYears(CL.base,-3),H={};
+  const g=n=>H[n||'(병원 미확인)']=H[n||'(병원 미확인)']||{n:n||'(병원 미확인)',first:'',last:'',inN:0,inD:0,outN:0,pay:0,pay3:0,dx:{},surg:new Set(),car:0,dent:false};
+  const span=(x,d)=>{if(!x.first||d<x.first)x.first=d;if(!x.last||d>x.last)x.last=d};
+  CL.visits.filter(v=>v.date&&v.date<=CL.base).forEach(v=>{const x=g(v.hosp),p=E.num(v.selfPay);span(x,v.date);
+    if(v.type==='입원'){x.inN++;x.inD+=E.num(v.days)||1}else x.outN+=E.num(v.days)||1;
+    x.pay+=p;if(v.date>=lim)x.pay3+=p;if(v.auto)x.car++;
+    if(/치과/.test(v.hosp||'')||E.anyRange(v.code,[['K00','K14']]))x.dent=true;
+    if(v.code){const k=E.code3(v.code);x.dx[k]=x.dx[k]||{t:`${v.code} ${v.disease||''}`.trim(),n:0};x.dx[k].n++}});
+  CL.rx.filter(r=>r.date&&r.date<=CL.base).forEach(r=>{const x=g(r.hosp),p=E.num(r.selfPay);span(x,r.date);x.outN+=0;x.pay+=p;if(r.date>=lim)x.pay3+=p;x.rx=(x.rx||0)+1});
+  E.surgeries({details:CL.details}).filter(s=>s.date<=CL.base).forEach(s=>{const x=g(s.hosp);span(x,s.date);x.surg.add(`${s.date} ${s.item}`)});
+  return Object.values(H).sort((a,b)=>(b.pay3-a.pay3)||(a.last<b.last?1:-1));
+}
+/* 보장분석 없을 때: 모든 담보 종류로 진료기록을 훑어 '청구할 수 있는 항목' 후보 */
+const CLCAT=[['진단비','암 · 뇌 · 심장 진단비',['cancer','simCancer','stroke','brainHem','cerebro','ami','ischemic']],['수술비','수술비 (질병 · 상해)',['disSurg','injSurg']],['입원비','입원비 (입원일당)',['disHospDay','injHospDay']],['골절','골절 · 깁스',['fracture','fracSurg','cast']]];
+function clGeneric(){
+  const all={id:'all',company:'',product:'',start:'',silsonGen:'',covers:CLCAT.flatMap(c=>c[2]).map(t=>({type:t,name:E.COVER_TYPES[t].label,amount:0,fromDay:1}))};
+  const rs=E.hiddenClaims({visits:CL.visits,rx:CL.rx,details:CL.details},[all],CL.base,{}).filter(r=>!r.expired);
+  const out={};CLCAT.forEach(([k])=>out[k]={});
+  rs.forEach(r=>{const cat=CLCAT.find(c=>c[2].includes(r.coverType));if(!cat)return;const key=r.date+'|'+r.hosp,o=out[cat[0]];
+    const x=o[key]=o[key]||{date:r.date,hosp:r.hosp,what:[r.code,r.disease].filter(Boolean).join(' '),cov:[],docs:new Set(),deadline:r.deadline,left:r.left,memo:new Set()};
+    if(!x.cov.includes(r.cover))x.cov.push(r.cover);r.docs.split(/,\s*|\s\+\s/).forEach(d=>x.docs.add(d.trim()));
+    if(r.memo&&!/가입금액 입력/.test(r.memo))x.memo.add(r.memo.replace(/가입 \d년 안 → 감액\(보통 50%\) 가능/,'').replace(/ · $/,''))});
+  /* 수술: 같은 병원 60일 안 진료로 병명을 찾고, 원인을 모르면 '질병 · 상해 중 확인' 한 줄로 */
+  Object.values(out['수술비']).forEach(x=>{const v=CL.visits.filter(v=>v.hosp===x.hosp&&v.code&&v.date<=x.date&&E.diffDays(v.date,x.date)<=60).sort((a,b)=>a.date<b.date?1:-1)[0];
+    if(v&&!/[A-Z]\d/.test(x.what))x.what=`${v.code} ${v.disease||''} · ${x.what}`.trim();
+    if(x.cov.length>1){const inj=v?E.isInjury(v.code):null;x.cov=inj==null?['수술비 (질병 · 상해 중 원인 확인)']:[inj?'상해수술비':'질병수술비']}
+    if(/치과/.test(x.hosp))x.memo.add('치과 처치 — 약관상 수술에 해당하는지 확인')});
+  /* 치료비(실손): 3년 안 병원별 본인부담 */
+  const lim=E.addYears(CL.base,-3),sil={};
+  CL.visits.filter(v=>v.date>=lim&&v.date<=CL.base&&!v.auto).forEach(v=>{const x=sil[v.hosp]=sil[v.hosp]||{hosp:v.hosp,n:0,inN:0,pay:0,first:v.date,last:v.date};x.n++;if(v.type==='입원')x.inN++;x.pay+=E.num(v.selfPay);if(v.date<x.first)x.first=v.date;if(v.date>x.last)x.last=v.date});
+  CL.rx.filter(r=>r.date>=lim&&r.date<=CL.base).forEach(r=>{const k=r.hosp||'(약국)',x=sil[k]=sil[k]||{hosp:k,n:0,inN:0,pay:0,first:r.date,last:r.date};x.n++;x.pay+=E.num(r.selfPay);if(r.date<x.first)x.first=r.date;if(r.date>x.last)x.last=r.date});
+  /* 치아: 3년 안 치과 진료 */
+  const dent={};
+  CL.visits.filter(v=>v.date>=lim&&v.date<=CL.base&&(/치과/.test(v.hosp||'')||E.anyRange(v.code,[['K00','K14']]))).forEach(v=>{const k=v.date+'|'+v.hosp;const x=dent[k]=dent[k]||{date:v.date,hosp:v.hosp,what:[]};const w=[v.code,v.disease].filter(Boolean).join(' ');if(w&&!x.what.includes(w))x.what.push(w)});
+  CL.details.filter(d=>d.date>=lim&&d.date<=CL.base&&/치과/.test(d.hosp||'')&&/발치|치주|치은|근관|발수|충전|레진|아말감|크라운|임플란트|틀니|의치|브릿지|보철|치석/.test(d.item||'')).forEach(d=>{const k=d.date+'|'+d.hosp;const x=dent[k]=dent[k]||{date:d.date,hosp:d.hosp,what:[]};if(!x.what.includes(d.item)&&x.what.length<6)x.what.push(d.item)});
+  return{cats:CLCAT.map(([k,lab])=>[k,lab,Object.values(out[k]).sort((a,b)=>a.date<b.date?1:-1)]),sil:Object.values(sil).sort((a,b)=>b.pay-a.pay),dent:Object.values(dent).sort((a,b)=>a.date<b.date?1:-1)};
+}
+const CLDENTDOC='치과 진료비 영수증 · 세부내역서, 치과치료확인서(치아 번호 · 치료 내용), 보철은 치료 전 · 후 X-ray(파노라마) 사본';
+const CLSILDOC='진료비 영수증, 진료비 세부내역서(비급여 있을 때), 약제비 영수증 · 처방전 (실손24 앱으로 전자 청구 가능)';
 function drawClaim(){
   const out=$('#clOut'),cc=clCalc();
-  if(!cc){out.innerHTML=`<section class="panel"><h3>올리면 이렇게 정리됩니다</h3><div class="g-three">
-    <div><b>① 알릴의무</b>일반심사 · 간편 3·N·5 · 유병력자 실손 질문마다 해당 / 확인 / 없음과 근거 진료를 보여 줍니다.</div>
-    <div><b>② 청구 검토</b>3·5단계에 넣은 기존 계약의 담보로 진료기록을 맞춰 보고, 예상 금액 · 청구 기한(3년) · 서류를 회사별로 정리합니다.</div>
-    <div><b>③ 병원별 서류</b>어느 병원에서 어떤 서류를 떼어 어느 회사에 낼지 한 표로 정리합니다.</div>
-    <div><b>④ 실손 세대비교</b>최근 3년 진료를 1~5세대 규칙으로 다시 계산하고, 비급여 예상과 보험료(비율 추정)까지 나란히 비교합니다.</div></div></section>`;return}
-  const {dis,claims,live,recent,dyes,urgent,sum}=cc,first=live.slice().sort((a,b)=>a.left-b.left)[0];
+  if(!cc){out.innerHTML=`${CL.cons.length?`<section class="panel"><h3>보장분석에서 읽은 계약 ${CL.cons.length}건</h3><p class="note">${CL.cons.map(c=>esc(c.company+' '+c.product)).join(' · ')}</p><p class="note">이제 심평원 진료기록 PDF를 올리면 회사별로 무엇을 청구할지 정리합니다.</p></section>`:''}<section class="panel"><h3>올리면 이렇게 정리됩니다</h3><div class="g-three">
+    <div><b>① 알릴의무</b>일반심사 · 간편 3·N·5 · 유병력자 실손 · <b>치아보험</b> 질문마다 해당 / 확인 / 없음과 근거 진료, 복사 버튼.</div>
+    <div><b>② 보장분석 PDF도 함께 올리면</b>어느 회사에 어떤 담보를 청구할지 회사별로(예상 금액 · 기한 · 서류 · 청구 팩스).</div>
+    <div><b>보장분석이 없으면</b>병원별 진료 · 본인부담 금액, 진단비 · 수술비 · 입원비 · 치료비 · 치아 등 청구해 볼 항목과 서류.</div>
+    <div><b>실손 세대비교</b>최근 3년 진료를 1~5세대 규칙으로 다시 계산해 비교합니다.</div></div></section>`;return}
+  const {dis,cons,claims,live,recent,dyes,urgent,sum}=cc,first=live.slice().sort((a,b)=>a.left-b.left)[0];
   const nw=newPols(),easyNew=nw.filter(p=>tags(p).includes('간편'));
-  const copyTxt=[['일반심사',dis.std],[`간편 3·${CL.n}·5`,dis.simple],['유병력자 실손',dis.yb]].flatMap(([t,l])=>l.filter(q=>q.level==='yes').map(q=>`[${t}] ${q.q}\n`+q.hits.map(h=>'  - '+h.text).join('\n'))).join('\n');
-  const byCo={};claims.forEach(r=>(byCo[r.company]=byCo[r.company]||[]).push(r));
-  const exp=claims.filter(r=>r.expired).length;
-  const row=r=>`<tr${r.expired?' class="is-cut"':''}><td class="num">${esc(r.date)}</td><td>${esc(r.hosp)}<small class="memo">${esc([r.code,r.disease].filter(Boolean).join(' '))}</small></td>
-    <td><span class="chip">${esc(r.cover)}</span></td><td class="r num">${r.amount?won(r.amount)+'원':'<span class="note">확인</span>'}</td>
-    <td class="num">${r.expired?'기한 지남':`${esc(r.deadline)}<small class="memo ${r.left<=90?'hot':''}">${r.left}일 남음</small>`}</td><td><small>${esc(r.docs)}</small><small class="memo">${esc(r.memo)}</small></td></tr>`;
-  const hosp={};live.forEach(r=>{const h=hosp[r.hosp]=hosp[r.hosp]||{d:[],cov:new Set(),docs:new Set(),co:new Set(),left:1e9};h.d.push(r.date);h.cov.add(r.cover);r.docs.split(/,\s*|\s\+\s/).forEach(x=>h.docs.add(x.trim()));h.co.add(r.company);h.left=Math.min(h.left,r.left)});
+  const sets=DSETS.map(([k])=>[k,dis[k]||[]]);
+  const cnt=l=>({y:l.filter(q=>q.level==='yes').length,c:l.filter(q=>q.level==='check').length});
+  const tab=DSETS.find(d=>d[0]===CL.dtab)?CL.dtab:'std',cur=dis[tab]||[];
+  const copyAll=sets.flatMap(([k,l])=>l.filter(q=>q.level!=='no').map(q=>qLine(k,q))).join('\n\n');
+  const hasCons=cons.length>0,hosp=clHosp(),w=n=>n?won(n)+'원':'—';
+  /* ── ① 알릴의무 ── */
+  const dTabs=`<div class="d-tabs" role="tablist">${DSETS.map(([k,n,sub])=>{const c=cnt(dis[k]||[]);return `<button type="button" role="tab" data-dt="${k}" aria-selected="${k===tab}" class="${k===tab?'on':''}"><b>${esc(dsName(k))}</b><span>${c.y?`<i class="lv yes">해당 ${c.y}</i>`:''}${c.c?`<i class="lv check">확인 ${c.c}</i>`:''}${!c.y&&!c.c?'<i class="lv no">없음</i>':''}</span></button>`}).join('')}</div>`;
+  const dBody=`<div class="tbl"><table class="qt d-qt"><thead><tr><th style="width:64px">판정</th><th>질문</th><th>진료기록 근거</th><th style="width:60px"></th></tr></thead><tbody>
+    ${cur.map((q,i)=>`<tr class="lv-${q.level}"><td>${lv(q.level)}</td><td><b>${esc(q.q)}</b>${q.memo?`<small class="memo">${esc(q.memo)}</small>`:''}</td>
+      <td>${q.hits.length?(q.hits.length>4?`${q.hits.slice(0,3).map(h=>`<div class="hit">${esc(h.text)}</div>`).join('')}<details><summary>외 ${q.hits.length-3}건 더 보기</summary>${q.hits.slice(3).map(h=>`<div class="hit">${esc(h.text)}</div>`).join('')}</details>`:q.hits.map(h=>`<div class="hit">${esc(h.text)}</div>`).join('')):'<span class="note">기록 없음</span>'}</td>
+      <td>${q.level!=='no'?`<button type="button" class="ghost sm" data-qc="${i}">복사</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+    ${tab==='dental'?'<p class="note">치아보험 질문은 상품마다 다릅니다(흔한 형태: 1년 충치 · 5년 발치 · 치주 · 현재 틀니 · 결손치). 가입 전 5년 안에 충치 · 잇몸병으로 치료한 치아는 보장에서 빼는 상품이 있고, 면책기간(보통 90일) 안에 뺀 치아는 그 뒤 임플란트도 지급되지 않을 수 있습니다. 비급여(임플란트 · 크라운 · 레진 일부)는 심평원 기록에 없으니 고객에게 직접 확인하세요.</p>':''}
+    ${tab==='simple'?'<p class="note">중대질병 범위와 N년은 상품마다 다릅니다 — 위 「간편심사 N년」 칸을 제안서 질문 기간에 맞춰 바꾸세요.</p>':''}`;
+  /* ── ② 회사별 청구 (보장분석 있을 때) ── */
+  const vis=claims.filter(r=>CL.showExp||!r.expired),exp=claims.filter(r=>r.expired).length;
+  const byCo={};vis.forEach(r=>(byCo[r.company]=byCo[r.company]||[]).push(r));
+  const coCard=(co,rs)=>{const info=insInfo(co),tot=rs.filter(r=>!r.expired).reduce((s,r)=>s+r.amount,0),prods=[...new Set(rs.map(r=>r.product).filter(Boolean))];
+    const G={};rs.forEach(r=>{const k=r.date+'|'+r.hosp;const x=G[k]=G[k]||{date:r.date,hosp:r.hosp,what:[r.code,r.disease].filter(Boolean).join(' '),items:[],docs:new Set(),memo:new Set(),deadline:r.deadline,left:r.left,expired:r.expired};x.items.push(r);r.docs.split(/,\s*|\s\+\s/).forEach(d=>x.docs.add(d.trim()));if(r.memo)x.memo.add(r.memo)});
+    const gs=Object.values(G).sort((a,b)=>a.date<b.date?1:-1);
+    return `<div class="co-card"><div class="co-h"><div><b class="co-n">${esc(co)}</b><small>${esc(prods.join(' · ').slice(0,90))}</small></div>
+      <div class="co-sum"><span>${gs.length}건</span><b>${tot?won(tot)+'원':'금액 확인'}</b></div></div>
+      <div class="co-meta">${info?.fax?`<span>청구 팩스 <b>${esc(info.fax)}</b> <button type="button" class="ghost sm" data-cp="${esc(info.fax)}">복사</button></span>`:'<span class="note">청구 팩스 · 콜센터에 확인</span>'}${info?.tel?`<span>고객센터 <a class="tel" href="tel:${esc(info.tel)}">${esc(info.tel)}</a></span>`:''}<button type="button" class="sm" data-coc="${esc(co)}">이 회사 청구 목록 복사</button></div>
+      <div class="tbl"><table class="qt"><thead><tr><th>진료일 · 병원</th><th>청구할 담보 · 예상 금액</th><th>서류</th><th>기한</th></tr></thead><tbody>
+      ${gs.map(x=>`<tr${x.expired?' class="is-cut"':''}><td><b class="num">${esc(x.date)}</b> ${esc(x.hosp)}<small class="memo">${esc(x.what)}</small></td>
+        <td>${x.items.map(r=>`<div class="cl-it"><span class="chip">${esc(r.cover)}</span> <b class="num">${r.amount?won(r.amount)+'원':'<span class="note">금액 확인</span>'}</b></div>`).join('')}<small class="memo">${esc([...x.memo].join(' / '))}</small></td>
+        <td><small>${esc([...x.docs].join(' · '))}</small></td>
+        <td class="num">${x.expired?'기한 지남':`${esc(x.deadline)}<small class="memo ${x.left<=90?'hot':''}">${x.left}일 남음</small>`}</td></tr>`).join('')}</tbody></table></div></div>`};
+  const coText=co=>{const rs=(byCo[co]||[]).filter(r=>!r.expired),info=insInfo(co),tot=rs.reduce((s,r)=>s+r.amount,0);const G={};rs.forEach(r=>{const k=r.date+'|'+r.hosp;(G[k]=G[k]||[]).push(r)});
+    return `[${co}] 청구 검토 ${Object.keys(G).length}건${tot?` · 예상 ${won(tot)}원`:''}${info?.fax?` · 청구 팩스 ${info.fax}`:''}\n`+Object.values(G).sort((a,b)=>a[0].date<b[0].date?1:-1).map((g,i)=>{const r=g[0],docs=[...new Set(g.flatMap(x=>x.docs.split(/,\s*|\s\+\s/).map(d=>d.trim())))];
+      return `${i+1}) ${r.date} ${r.hosp}${r.disease?` (${[r.code,r.disease].filter(Boolean).join(' ')})`:''}\n   - ${g.map(x=>x.cover+(x.amount?' '+won(x.amount)+'원':'')).join(' / ')}\n   - 서류: ${docs.join(', ')}\n   - 기한: ${r.deadline}`}).join('\n')};
+  const summ=Object.entries(byCo).map(([co,rs])=>{const l=rs.filter(r=>!r.expired);return{co,n:new Set(l.map(r=>r.date+r.hosp)).size,cov:[...new Set(l.map(r=>r.cover))],amt:l.reduce((s,r)=>s+r.amount,0),left:Math.min(...l.map(r=>r.left).concat([1e9])),dl:l.map(r=>r.deadline).sort()[0]||''}}).filter(x=>x.n);
+  /* ── 보장분석 없을 때 ── */
+  const gen=hasCons?null:clGeneric();
+  const hospTable=`<div class="tbl"><table class="qt"><thead><tr><th>병원</th><th>진료 기간</th><th class="r">입원</th><th class="r">외래 · 조제</th><th>주요 병명</th><th class="r">본인부담 합계</th><th class="r">3년 안 (청구 가능)</th></tr></thead><tbody>
+    ${hosp.map(x=>{const dx=Object.values(x.dx).sort((a,b)=>b.n-a.n).slice(0,3);return `<tr><td><b>${esc(x.n)}</b>${x.dent?' <span class="chip">치과</span>':''}${x.car?' <span class="chip">차량사고</span>':''}<small class="memo">${esc(E.hospClass(x.n))}${x.surg.size?` · 수술 추정 ${x.surg.size}건`:''}</small></td>
+      <td class="num">${esc(x.first)}${x.last!==x.first?`<br>~ ${esc(x.last)}`:''}</td><td class="r num">${x.inN?`${x.inN}회 · ${x.inD}일`:'—'}</td><td class="r num">${x.outN?x.outN+'일':''}${x.rx?`${x.outN?' · ':''}조제 ${x.rx}건`:''}${!x.outN&&!x.rx?'—':''}</td>
+      <td><small>${dx.map(d=>esc(d.t)+(d.n>1?` <span class="note">${d.n}회</span>`:'')).join('<br>')||'—'}</small></td><td class="r num">${w(x.pay)}</td><td class="r num"><b>${w(x.pay3)}</b></td></tr>`}).join('')}
+    <tr class="tot"><td><b>합계</b> <span class="note">${hosp.length}곳</span></td><td></td><td class="r num">${hosp.reduce((s,x)=>s+x.inN,0)}회</td><td class="r num">${hosp.reduce((s,x)=>s+x.outN,0)}일</td><td></td><td class="r num">${w(hosp.reduce((s,x)=>s+x.pay,0))}</td><td class="r num"><b>${w(hosp.reduce((s,x)=>s+x.pay3,0))}</b></td></tr></tbody></table></div>
+    <p class="note">본인부담은 심평원 「내가 낸 의료비」(건강보험 급여분)입니다. 비급여(도수치료 · MRI 일부 · 임플란트 등)는 빠져 있어 실제 낸 돈은 더 많을 수 있습니다.${hosp.some(x=>x.pay)?'':' 이 자료에는 금액 칸이 없습니다(설계사 사이트 재출력본) — 심평원 원본 PDF를 올리면 금액이 나옵니다.'}</p>`;
+  const genHTML=gen?`<section class="panel"><div class="row"><h2>③ 청구해 볼 수 있는 항목</h2><button type="button" id="clGenCopy">고객 안내용으로 복사</button></div>
+    <p class="note">보장분석이 없어 <b>담보가 있다면</b> 청구할 수 있는 진료를 종류별로 모았습니다(기준일부터 3년 안). 고객 증권에 해당 담보가 있는지 확인하세요 — 보장분석 PDF를 위에 함께 올리면 회사별로 정리됩니다.</p>
+    <div class="cat-grid">
+    ${gen.cats.map(([k,lab,rows])=>`<div class="cat"><h3>${esc(lab)} <small>${rows.length?rows.length+'건':'해당 진료 없음'}</small></h3>${rows.length?`<ul>${rows.map(x=>`<li><b class="num">${esc(x.date)}</b> ${esc(x.hosp)}<small class="memo">${esc(x.what)} → ${x.cov.map(esc).join(' · ')}</small><small class="memo">서류: ${esc([...x.docs].join(' · '))} · 기한 ${esc(x.deadline)}${x.left<=90?' <b class="hot">(곧 만료)</b>':''}</small>${x.memo.size?`<small class="memo">${esc([...x.memo].filter(Boolean).join(' / '))}</small>`:''}</li>`).join('')}</ul>`:''}</div>`).join('')}
+    <div class="cat"><h3>치료비 (실손의료비) <small>${gen.sil.length?gen.sil.length+'곳':'3년 안 진료 없음'}</small></h3>${gen.sil.length?`<ul>${gen.sil.map(x=>`<li><b>${esc(x.hosp)}</b> <span class="num">${esc(x.first)}${x.last!==x.first?' ~ '+esc(x.last):''}</span><small class="memo">${x.n}건${x.inN?` (입원 ${x.inN})`:''} · 급여 본인부담 ${x.pay?won(x.pay)+'원':'금액 자료 없음'} + 비급여는 영수증 확인</small></li>`).join('')}</ul><small class="memo">서류: ${esc(CLSILDOC)}</small>`:''}</div>
+    <div class="cat"><h3>치아 (치아보험) <small>${gen.dent.length?gen.dent.length+'건':'3년 안 치과 진료 없음'}</small></h3>${gen.dent.length?`<ul>${gen.dent.map(x=>`<li><b class="num">${esc(x.date)}</b> ${esc(x.hosp)}<small class="memo">${esc(x.what.join(', '))}</small></li>`).join('')}</ul><small class="memo">서류: ${esc(CLDENTDOC)}. 충전 · 크라운 · 발치 · 임플란트 등 치료 종류와 면책 · 감액 기간을 약관으로 확인.</small>`:''}</div>
+    </div>
+    <div class="callout">모두 <b>후보</b>입니다. 진단비는 확정 진단 · 최초 1회 · 면책(암 보통 90일) · 감액 기간, 수술비는 약관상 수술 정의(절단 · 절제 등), 입원비는 입원 목적과 지급 시작일을 약관으로 확인하세요. 고객에게는 “받을 수 있다”가 아니라 “청구를 검토해 볼 수 있다”고 안내합니다. 청구 기한은 진료일부터 3년(상법 662조).</div></section>`:'';
+  const genText=gen?(()=>{const L=[`${S.info.name&&!S.example?S.info.name+' 님 ':''}보험금 청구 검토 안내 (기준일 ${CL.base})`,'가입하신 보험에 해당 보장이 있는지 확인 후 청구를 검토해 볼 수 있는 진료입니다.',''];
+    gen.cats.forEach(([k,lab,rows])=>{if(!rows.length)return;L.push('■ '+lab);rows.forEach(x=>L.push(`- ${x.date} ${x.hosp} (${x.what}) → 서류: ${[...x.docs].join(', ')}`))});
+    if(gen.sil.length){L.push('■ 치료비(실손의료비)');gen.sil.forEach(x=>L.push(`- ${x.hosp} ${x.first}${x.last!==x.first?' ~ '+x.last:''} ${x.n}건`));L.push('  서류: '+CLSILDOC)}
+    if(gen.dent.length){L.push('■ 치아');gen.dent.forEach(x=>L.push(`- ${x.date} ${x.hosp}`));L.push('  서류: '+CLDENTDOC)}
+    L.push('','공통 서류: 보험금 청구서, 신분증 사본, 통장 사본','청구 기한: 진료일부터 3년. 지급 여부와 금액은 약관과 보험사 심사에 따라 정해집니다.');return L.join('\n')})():'';
   out.innerHTML=`<section class="panel">
     <div class="tiles">
       <div class="tile"><div class="k">알릴의무 해당 (일반심사)</div><div class="v num">${dyes}개 질문</div></div>
-      <div class="tile"><div class="k">청구 검토 (기한 안)</div><div class="v num">${live.length}건${sum?` · ${won(sum)}원`:''}</div></div>
-      <div class="tile ${urgent.length?'hot':''}"><div class="k">가장 급한 청구 기한</div><div class="v num">${first?`${first.deadline}`:'없음'}</div>${first?`<div class="note">${first.left}일 남음 · ${esc(first.company)}</div>`:''}</div>
+      <div class="tile"><div class="k">${hasCons?'청구 검토 (기한 안)':'병원 · 진료'}</div><div class="v num">${hasCons?`${new Set(live.map(r=>r.company+r.date+r.hosp)).size}건${sum?` · ${won(sum)}원`:''}`:`${hosp.length}곳`}</div>${hasCons?'':`<div class="note">3년 안 본인부담 ${w(hosp.reduce((s,x)=>s+x.pay3,0))}</div>`}</div>
+      <div class="tile ${urgent.length?'hot':''}"><div class="k">가장 급한 청구 기한</div><div class="v num">${first?`${first.deadline}`:(hasCons?'없음':'보장분석 필요')}</div>${first?`<div class="note">${first.left}일 남음 · ${esc(first.company)}</div>`:''}</div>
     </div>
-    <p class="note">기준일 ${CL.base} · ${clRange()} · 심평원 자료는 건강보험 급여 진료만 있고(비급여 없음) 보통 약 3개월 늦게 반영됩니다.${CL.details.length?'':' 세부진료 PDF가 없어 수술은 찾지 못했습니다.'}${CL.rx.length?'':' 처방조제 PDF가 없어 투약은 판단하지 못했습니다.'}</p>
+    <p class="note">기준일 ${CL.base} · ${clRange()} · ${hasCons?`청구 검토 계약: ${CL.cons.length?'올린 보장분석':'「보장분석 리모델링」 탭'} ${cons.length}건 · `:''}심평원 자료는 건강보험 급여 진료만 있고(비급여 없음) 보통 약 3개월 늦게 반영됩니다.${CL.details.length?'':' 세부진료 PDF가 없어 수술은 찾지 못했습니다.'}${CL.rx.length?'':' 처방조제 PDF가 없어 투약은 판단하지 못했습니다.'}</p>
   </section>
   <section class="panel">
-    <div class="row"><h2>① 계약 전 알릴의무</h2><button type="button" id="clCopy" ${copyTxt?'':'disabled'}>‘해당’ 항목 복사 (청약서 옮겨 적기용)</button></div>
-    ${easyNew.length?`<div class="warnbox">신규 ${easyNew.map(p=>esc(no(pidx(p.id))+' '+p.co+' '+p.nm)).join(', ')}은(는) 간편심사입니다. 아래 「간편 3·${CL.n}·5」 결과를 보고, N년은 제안서의 질문 기간에 맞춰 바꿔 주세요.</div>`:''}
-    ${qTable(dis.std,'일반심사 (표준체)','표준 질문 기준')}
-    ${qTable(dis.simple,`간편심사 3·${CL.n}·5`,'중대질병 범위는 상품마다 다름')}
-    ${qTable(dis.yb,'유병력자 실손','질문 구성은 판매사 청약서로 확인')}
+    <div class="row"><h2>① 계약 전 알릴의무</h2><button type="button" id="clCopy" ${copyAll?'':'disabled'}>‘해당 · 확인’ 전체 복사</button></div>
+    ${easyNew.length?`<div class="warnbox">신규 ${easyNew.map(p=>esc(no(pidx(p.id))+' '+p.co+' '+p.nm)).join(', ')}은(는) 간편심사입니다. 「간편 3·${CL.n}·5」 결과를 보고, N년은 제안서의 질문 기간에 맞춰 바꿔 주세요.</div>`:''}
+    ${dTabs}
+    <div class="row d-sub"><span class="note">${esc(DSETS.find(d=>d[0]===tab)[2])} · 줄마다 「복사」로 그 질문만 옮길 수 있습니다</span><button type="button" class="ghost sm" id="clCopyTab" ${cur.some(q=>q.level!=='no')?'':'disabled'}>이 심사 ‘해당 · 확인’ 복사</button></div>
+    ${dBody}
     ${recent.length?`<div class="qblk"><h3>최근 2년 안에 가입한 기존 계약 <small>그 가입일 기준으로 다시 본 결과</small></h3>${recent.map(x=>`<div class="warnbox"><b>${esc(no(pidx(x.p.id))+' '+x.p.co+' '+x.p.nm)}</b> (${esc(x.p.start)} 가입${x.easy?' · 간편':''}) — 아래 기록을 청약서에 알렸는지 확인해 보세요. 빠졌다면 보험사에 추가로 알리는 방법을 상담하세요.<br>${x.qs.map(q=>`· ${esc(q.q)}: ${esc(q.hits.slice(0,2).map(h=>h.text).join(' / '))}${q.hits.length>2?` 외 ${q.hits.length-2}건`:''}`).join('<br>')}</div>`).join('')}<p class="note">위반이라고 단정하지 않습니다. 상품마다 질문 문구가 다르고 이미 알렸을 수 있습니다. 계약 해지는 계약일부터 3년 안에만 가능합니다(상법 651조).</p></div>`:''}
     <div class="callout">심평원 기록(급여 진료, 약 3개월 늦게 반영)을 기준으로 한 참고 정리입니다. 실제 질문 문구는 상품마다 다르니 청약서 질문을 보고 <b>고객이 직접</b> 답하게 해 주세요. 애매하면 알리고 심사를 받는 것이 안전합니다. 설계사에게 말한 것만으로는 고지로 인정되지 않습니다(대법원 98다32564). 「이건 안 적어도 돼요」 같은 안내는 고지 방해(보험업법 97조)입니다.</div>
-    <textarea id="clCopyTxt" class="sr" readonly aria-hidden="true">${esc(copyTxt)}</textarea>
   </section>
-  <section class="panel">
-    <div class="row"><h2>② 청구 검토 — 회사별</h2>${exp?`<button type="button" class="ghost" id="clExp">${CL.showExp?'기한 지난 건 숨기기':`기한 지난 ${exp}건 보기`}</button>`:''}</div>
-    ${(()=>{const ns=S.pol.filter(p=>isOld(p)&&!p.start);return ns.length?`<div class="warnbox">가입일이 없는 계약(${ns.map(p=>no(pidx(p.id))).join(' ')})은 모든 진료를 후보로 보고, 실손은 4세대로 가정합니다. 3단계에서 가입일을 넣어 주세요.</div>`:''})()}
-    ${cc.cons.length?'':'<div class="warnbox">3단계에 기존 계약, 5단계에 그 계약의 담보(금액)가 있어야 회사별로 찾을 수 있습니다. 지금은 맞춰 볼 담보가 없습니다.</div>'}
-    ${Object.entries(byCo).map(([co,rs])=>{const v=rs.filter(r=>CL.showExp||!r.expired);if(!v.length)return'';const p=S.pol.find(x=>x.id===rs[0].contractId);
-      return `<div class="qblk"><h3>${esc(co)} <small>${esc(rs[0].product)}${p?' · '+esc(p.start)+' 가입 · '+esc(p.act):''} · ${v.length}건</small></h3>
-      <div class="tbl"><table class="qt"><thead><tr><th>진료일</th><th>병원 · 내용</th><th>청구 검토 담보</th><th class="r">예상 금액</th><th>청구 기한</th><th>서류 · 확인할 점</th></tr></thead><tbody>${v.sort((a,b)=>a.date<b.date?1:-1).map(row).join('')}</tbody></table></div></div>`}).join('')||(cc.cons.length?'<p class="note">기한(진료일 + 3년) 안에서 맞는 진료기록을 찾지 못했습니다.</p>':'')}
-    <div class="callout">모든 금액은 <b>예상치</b>입니다. 실손은 급여 본인부담 기준이라 비급여는 빠져 있고, 여러 실손은 비례보상입니다. 이미 받은 보험금인지, 면책·감액 기간인지, 약관 지급 조건에 맞는지 확인하세요. 같은 사고 · 같은 계약에서 받을 담보는 한꺼번에 청구하세요(청구 기한 3년, 상법 662조). 고객에게는 “받을 수 있다”가 아니라 “청구를 검토해 볼 수 있다”고 안내합니다.</div>
-  </section>
-  ${Object.keys(hosp).length?`<section class="panel"><h2>③ 병원별로 뗄 서류</h2>
-    <div class="tbl"><table class="qt"><thead><tr><th>병원</th><th>진료일</th><th>청구 검토 담보</th><th>떼야 할 서류</th><th>낼 곳</th></tr></thead><tbody>
-    ${Object.entries(hosp).sort((a,b)=>a[1].left-b[1].left).map(([h,x])=>{const d=x.d.sort();return `<tr><td><b>${esc(h||'(병원 미확인)')}</b></td><td class="num">${d[0]}${d.length>1?` ~ ${d[d.length-1]}<small class="memo">${d.length}건</small>`:''}</td><td>${[...x.cov].map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</td><td><small>${esc([...x.docs].join(' · '))}</small></td><td>${[...x.co].map(c=>`<span class="chip new">${esc(c)}</span>`).join('')}</td></tr>`}).join('')}
-    </tbody></table></div><p class="note">공통 서류: 보험금 청구서 · 신분증 · 통장 사본. 여러 회사에 낼 때는 원본 · 사본 인정 기준을 회사별로 확인하세요. 실손은 실손24 전자청구도 됩니다.</p></section>`:''}
+  ${hasCons?`<section class="panel">
+    <div class="row"><h2>② 회사별 청구 — 어디에 무엇을</h2><span class="btns">${summ.length?'<button type="button" id="clCoAll">전체 청구 목록 복사</button>':''}${exp?`<button type="button" class="ghost" id="clExp">${CL.showExp?'기한 지난 건 숨기기':`기한 지난 ${exp}건 보기`}</button>`:''}</span></div>
+    ${CL.cons.length?'':(()=>{const ns=S.pol.filter(p=>isOld(p)&&!p.start);return ns.length?`<div class="warnbox">가입일이 없는 계약(${ns.map(p=>no(pidx(p.id))).join(' ')})은 모든 진료를 후보로 보고, 실손은 4세대로 가정합니다. 3단계에서 가입일을 넣어 주세요.</div>`:''})()}
+    ${summ.length?`<div class="tbl"><table class="qt co-t"><thead><tr><th>보험사</th><th>청구할 담보</th><th class="r">건수</th><th class="r">예상 금액</th><th>가장 빠른 기한</th></tr></thead><tbody>${summ.map(x=>`<tr><td><b>${esc(x.co)}</b></td><td>${x.cov.map(c=>`<span class="chip">${esc(c)}</span>`).join(' ')}</td><td class="r num">${x.n}</td><td class="r num"><b>${x.amt?won(x.amt)+'원':'확인'}</b></td><td class="num ${x.left<=90?'hot':''}">${esc(x.dl)}</td></tr>`).join('')}
+      <tr class="tot"><td><b>합계</b></td><td></td><td class="r num">${summ.reduce((s,x)=>s+x.n,0)}</td><td class="r num"><b>${won(summ.reduce((s,x)=>s+x.amt,0))}원</b></td><td></td></tr></tbody></table></div>
+      <div class="co-list">${Object.entries(byCo).map(([co,rs])=>coCard(co,rs)).join('')}</div>`:`<p class="note">기한(진료일 + 3년) 안에서 계약 담보와 맞는 진료기록을 찾지 못했습니다.${exp?' 기한 지난 건은 위 버튼으로 볼 수 있습니다.':''}</p>${CL.showExp&&Object.keys(byCo).length?`<div class="co-list">${Object.entries(byCo).map(([co,rs])=>coCard(co,rs)).join('')}</div>`:''}`}
+    <div class="callout">모든 금액은 <b>예상치</b>입니다. 실손은 급여 본인부담 기준이라 비급여는 빠져 있고, 여러 실손은 비례보상입니다. 이미 받은 보험금인지, 면책 · 감액 기간인지, 약관 지급 조건에 맞는지 확인하세요. 같은 사고 · 같은 계약에서 받을 담보는 한꺼번에 청구하세요(청구 기한 3년, 상법 662조). 청구 팩스 번호는 바뀔 수 있어 보내기 전 확인하세요.</div>
+  </section>`:`<section class="panel"><div class="row"><h2>② 병원별 진료 · 금액</h2><span class="note">보장분석 없이 진료기록만으로 정리</span></div>${hospTable}</section>${genHTML}`}
+  ${hasCons?`<section class="panel"><details><summary><b>병원별 진료 · 금액 전체 보기</b> <span class="note">${hosp.length}곳</span></summary>${hospTable}</details></section>`:''}
   <section class="panel" id="genSec"></section>`;
   drawGen();
-  $('#clCopy')&&($('#clCopy').onclick=async()=>{try{await navigator.clipboard.writeText(copyTxt);toast('복사했습니다')}catch(e){const t=$('#clCopyTxt');t.classList.remove('sr');t.select();toast('선택된 글을 Ctrl+C로 복사하세요')}});
+  out.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{CL.dtab=b.dataset.dt;drawClaim()});
+  out.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>copyText(qLine(tab,cur[+b.dataset.qc]),'이 질문을 복사했습니다'));
+  $('#clCopy')&&($('#clCopy').onclick=()=>copyText(copyAll,'알릴의무 ‘해당 · 확인’을 모두 복사했습니다'));
+  $('#clCopyTab')&&($('#clCopyTab').onclick=()=>copyText(cur.filter(q=>q.level!=='no').map(q=>qLine(tab,q)).join('\n\n'),dsName(tab)+' 결과를 복사했습니다'));
+  out.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copyText(b.dataset.cp,b.dataset.cp+' 복사했습니다'));
+  out.querySelectorAll('[data-coc]').forEach(b=>b.onclick=()=>copyText(coText(b.dataset.coc),b.dataset.coc+' 청구 목록을 복사했습니다'));
+  $('#clCoAll')&&($('#clCoAll').onclick=()=>copyText(summ.map(x=>coText(x.co)).join('\n\n')+'\n\n공통 서류: 보험금 청구서, 신분증 사본, 통장 사본 · 금액은 예상치이며 약관 · 심사로 정해집니다.','회사별 청구 목록을 복사했습니다'));
+  $('#clGenCopy')&&($('#clGenCopy').onclick=()=>copyText(genText,'청구 안내 문구를 복사했습니다 · 보내기 전에 확인하세요'));
   $('#clExp')&&($('#clExp').onclick=()=>{CL.showExp=!CL.showExp;drawClaim()});
 }
 
