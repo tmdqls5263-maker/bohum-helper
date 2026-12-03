@@ -13,19 +13,21 @@
   --shadow:0 1px 2px rgba(34,48,63,.05),0 8px 24px -14px rgba(34,48,63,.18); --gold:#9A7414;
   /* PC 인쇄물과 같은 색: 표 머리 남색 · 파랑 = 새로 생김/늘어남 · 빨강 = 없어짐/줄어듦 */
   --th-bg:#3B5A7E; --th-ink:#FFFFFF; --plus:#3A6FC4; --plus-bg:#EAF1FB; --minus:#D0604F; --minus-bg:#FCEFEC; --on-sec:#FFFFFF;
+  /* 업무 메뉴 색: 홈 남색 · 보장분석 청록 · 청구 주황 · 바로가기 보라 · 도구 금색 */
+  --c-home:#3B5A7E; --c-rem:#2F7F8C; --c-clm:#C0673A; --c-lnk:#7A62A8; --c-tool:#9A7414;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141B24; --paper:#1C2531; --ink:#E4E9F0; --muted:#9AA6B5; --line:#2E3A48; --soft:#243040;
   --navy:#8FB0D6; --teal:#7DBBC6; --yellow:#4A3F22; --yellow-ink:#F0D58C; --yellow-bg:#2A2618;
   --up:#6CC79B; --up-bg:#1D3329; --down:#EE8B76; --down-bg:#3A231F; --warn:#E8B062; --warn-bg:#36291A;
   --s-dis:#7DBBC6; --s-inj:#E8AE7A; --s-care:#B8A6D6; --s-dem:#DDA0B8; --s-etc:#A3ACB8; --shadow:0 1px 2px rgba(0,0,0,.3); --gold:#E2BC4E;
-  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; color-scheme:dark}}
+  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; --c-home:#5B7FA8; --c-rem:#3C8F9B; --c-clm:#C8754A; --c-lnk:#8C74BA; --c-tool:#A88420; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141B24; --paper:#1C2531; --ink:#E4E9F0; --muted:#9AA6B5; --line:#2E3A48; --soft:#243040;
   --navy:#8FB0D6; --teal:#7DBBC6; --yellow:#4A3F22; --yellow-ink:#F0D58C; --yellow-bg:#2A2618;
   --up:#6CC79B; --up-bg:#1D3329; --down:#EE8B76; --down-bg:#3A231F; --warn:#E8B062; --warn-bg:#36291A;
   --s-dis:#7DBBC6; --s-inj:#E8AE7A; --s-care:#B8A6D6; --s-dem:#DDA0B8; --s-etc:#A3ACB8; --shadow:0 1px 2px rgba(0,0,0,.3); --gold:#E2BC4E;
-  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; color-scheme:dark}
+  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; --c-home:#5B7FA8; --c-rem:#3C8F9B; --c-clm:#C8754A; --c-lnk:#8C74BA; --c-tool:#A88420; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.65;word-break:keep-all;overflow-wrap:break-word;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 56px}
@@ -327,6 +329,40 @@ a.one-erp img{height:32px;width:auto;display:block}
 .m-mobile .stepnav a{flex:1 1 0;justify-content:center;text-align:center;min-width:0;min-height:50px;padding:8px 10px;font-size:.98rem}
 .m-mobile .stepnav a.next{margin-left:0}
 .m-mobile .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+/* ───── 업무 메뉴: 아이콘 · 구역 색 · 지금 위치는 색으로 채움 (2026-12-03) ───── */
+nav.tooltabs a{position:relative;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;border-left:4px solid var(--tc)}
+nav.tooltabs a .ti{grid-row:span 2;font-style:normal;font-size:1.3rem;line-height:1;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--tc) 14%,var(--paper))}
+nav.tooltabs a .ts{display:none}
+nav.tooltabs a:hover{border-color:var(--tc)}
+nav.tooltabs a[aria-current="page"]{background:var(--tc);border-color:var(--tc);box-shadow:0 8px 18px -10px var(--tc)}
+nav.tooltabs a[aria-current="page"] b,nav.tooltabs a[aria-current="page"] small{color:#fff}
+nav.tooltabs a[aria-current="page"] .ti{background:rgba(255,255,255,.22)}
+/* 휴대폰: 앱처럼 화면 아래 메뉴바 (아이콘 + 짧은 이름) */
+.m-mobile nav.tooltabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible;scroll-snap-type:none;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(20,30,45,.12);
+  padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+.m-mobile nav.tooltabs a{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:1px;border:0;border-radius:10px;padding:5px 2px;background:transparent;box-shadow:none;min-width:0}
+.m-mobile nav.tooltabs a b,.m-mobile nav.tooltabs a small{display:none}
+.m-mobile nav.tooltabs a .ts{display:block;font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.m-mobile nav.tooltabs a .ti{grid-row:auto;width:34px;height:28px;font-size:1.2rem;background:transparent}
+.m-mobile nav.tooltabs a[aria-current="page"]{background:color-mix(in srgb,var(--tc) 15%,var(--paper));box-shadow:none}
+.m-mobile nav.tooltabs a[aria-current="page"] .ts{color:var(--tc)}
+.m-mobile nav.tooltabs a[aria-current="page"] .ti{background:transparent}
+.m-mobile .stepnav{bottom:calc(60px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 8px rgba(20,30,45,.06)}
+.m-mobile body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.m-mobile .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+.m-mobile .sub{display:none}
+/* 패널 제목 앞 색 막대: 어디가 제목인지 눈에 잘 띄게 */
+.panel>.row:first-child>h2::before,.panel>h2::before,.cust-card>.row:first-child>h2::before{content:"";display:inline-block;width:5px;height:1em;border-radius:3px;background:var(--teal);margin-right:8px;vertical-align:-2px}
+/* 홈 빠른 시작 타일: 구역 색 */
+.quick a{border-left:4px solid var(--tc,var(--line))}
+.quick a i{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;margin-bottom:6px;background:color-mix(in srgb,var(--tc,var(--navy)) 14%,var(--paper))}
+.quick a:hover{border-color:var(--tc,var(--navy));background:color-mix(in srgb,var(--tc,var(--navy)) 6%,var(--paper))}
+/* 글자 크기 (이 기기에서 기억) */
+body[data-fs="1"] .wrap{zoom:1.1} body[data-fs="2"] .wrap{zoom:1.22}
+.fsz button{min-width:44px}
+/* 맨 위로 */
+#toTop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:8;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--navy);color:var(--paper);border-color:var(--navy);box-shadow:var(--shadow)}
+.m-mobile #toTop{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 /* 표 → 카드 */
 .m-mobile .tbl.mcw{overflow:visible}
 .m-mobile table.mc,.m-mobile table.mc tbody{display:block}
@@ -391,6 +427,7 @@ a.one-erp img{height:32px;width:auto;display:block}
       <span class="modebar" role="group" aria-label="업무 종류">
         <button type="button" data-mode="리모델링">리모델링 전·후</button><button type="button" data-mode="현황">현재 현황 안내</button>
       </span>
+      <span class="seg fsz" role="group" aria-label="글자 크기"><button type="button" class="on" data-fs="0" aria-label="글자 보통">가</button><button type="button" class="on" data-fs="1" aria-label="글자 크게">가+</button><button type="button" class="on" data-fs="2" aria-label="글자 아주 크게">가++</button></span>
       <button id="viewTog" type="button" title="이 기기에서만 기억합니다">모바일 화면으로 보기</button>
       <button id="btnNew" type="button">새 고객 시작</button>
       <button id="btnReset" type="button">예시 불러오기</button>
@@ -398,11 +435,11 @@ a.one-erp img{height:32px;width:auto;display:block}
   </header>
 
   <nav class="tooltabs" aria-label="업무">
-    <a href="#home" id="tabHome"><b>홈</b></a>
-    <a href="#info" id="tabRemodel"><b>보장분석 리모델링</b><small>계약 · 보험료 · 담보 비교 · 엑셀</small></a>
-    <a href="#claims" id="tabClaims"><b>청구 · 알릴의무</b><small>심평원 진료기록 · 숨은 보험금 · 실손 세대비교</small></a>
-    <a href="#links" id="tabLinks"><b>설계사 바로가기</b><small>보험사 전산 · 청구서 · 콜센터 · 팩스</small></a>
-    <a href="#tools" id="tabTools"><b>업무 도구</b><small>PDF 합치기 · 개인정보 가리기 · 계산기</small></a>
+    <a href="#home" id="tabHome" style="--tc:var(--c-home)"><i class="ti" aria-hidden="true">🏠</i><b>홈</b><span class="ts">홈</span></a>
+    <a href="#info" id="tabRemodel" style="--tc:var(--c-rem)"><i class="ti" aria-hidden="true">📊</i><b>보장분석 리모델링</b><small>계약 · 보험료 · 담보 비교 · 엑셀</small><span class="ts">보장분석</span></a>
+    <a href="#claims" id="tabClaims" style="--tc:var(--c-clm)"><i class="ti" aria-hidden="true">🏥</i><b>청구 · 알릴의무</b><small>심평원 진료기록 · 숨은 보험금 · 실손 세대비교</small><span class="ts">청구</span></a>
+    <a href="#links" id="tabLinks" style="--tc:var(--c-lnk)"><i class="ti" aria-hidden="true">🔗</i><b>설계사 바로가기</b><small>보험사 전산 · 청구서 · 콜센터 · 팩스</small><span class="ts">바로가기</span></a>
+    <a href="#tools" id="tabTools" style="--tc:var(--c-tool)"><i class="ti" aria-hidden="true">🧰</i><b>업무 도구</b><small>PDF 합치기 · 개인정보 가리기 · 계산기</small><span class="ts">도구</span></a>
   </nav>
   <nav class="steps" aria-label="작업 단계">
     <a href="#info"><b>1</b><span>고객정보</span></a><i class="sep"></i>
@@ -428,6 +465,7 @@ a.one-erp img{height:32px;width:auto;display:block}
   <p class="note">금액 단위: 보험료 원, 보장 만원. 처음 화면의 고객·보험사·상품은 가상의 예시입니다. 자동 읽기 결과는 원본과 꼭 대조하고, 실제 판단은 상품설명서·약관으로 확인하세요. 입력한 내용은 이 브라우저에만 저장됩니다.</p>
 </div>
 <div class="toast" id="toast" hidden></div>
+<button type="button" id="toTop" hidden aria-label="맨 위로">↑</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -2918,7 +2956,7 @@ function vLinks(){
   const a=(u,t,c='')=>u?`<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
   const num=(k,v)=>`<span class="k">${k}</span>${v?`<b>${/팩스/.test(k)?esc(v):`<a class="tel" href="tel:${esc(v)}">${esc(v)}</a>`}</b><button type="button" data-copy="${esc(v)}">복사</button>`:'<span class="note">콜센터에 확인</span><span></span>'}`;
   const card=r=>{const [g,n,,erp,doc,dis,home,tel0,fax0]=r,o=own[n]||{},E=o.erp||erp,fx=INSFIX[n]||{},tel=tel0||fx.tel||'',fax=fax0||fx.fax||'',help=INSHELP[n]||'';
-    return `<div class="lk${fav.includes(n)?' fav':''}${mine.has(n)?' mine':''}"><h3>${esc(n)}${mine.has(n)?'<span class="chip new">지금 고객 계약</span>':''}<button type="button" class="star" data-fav="${esc(n)}" aria-pressed="${fav.includes(n)}" aria-label="${esc(n)} 즐겨찾기">${fav.includes(n)?'★':'☆'}</button></h3>
+    return `<div class="lk${fav.includes(n)?' fav':''}${mine.has(n)?' mine':''}" style="border-left:4px solid var(${g==='손해'?'--c-rem':g==='생명'?'--c-lnk':'--c-tool'})"><h3>${esc(n)}${mine.has(n)?'<span class="chip new">지금 고객 계약</span>':''}<button type="button" class="star" data-fav="${esc(n)}" aria-pressed="${fav.includes(n)}" aria-label="${esc(n)} 즐겨찾기">${fav.includes(n)?'★':'☆'}</button></h3>
       <div class="go">${a(E,'전산 접속','erp')}${a(doc,'청구서류 · 청구서')}${a(dis,'약관 · 공시실')}${a(home,'홈페이지')}${!E?'<span class="note">전산 주소는 「고치기」로 넣어 주세요</span>':''}</div>
       <div class="no">${num('고객센터',o.tel||tel)}${num('청구 팩스',o.fax||fax)}${help?num('전산 헬프',help):''}</div>
       <details><summary>고치기 · 내 주소</summary><div class="stack" style="margin-top:6px">
@@ -2950,8 +2988,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v36 · 2026.12.03';
-const UPDATES=[['2026.12.03','홈에 할 일 · 백업 알림 · 업무 도구에 청구 서류(담보별) · 고객 권리(청약철회 · 3개월 취소 · 위법계약해지) 한눈에'],
+const APPVER='v39 · 2026.12.03';
+const UPDATES=[['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
+['2026.12.03','홈에 할 일 · 백업 알림 · 업무 도구에 청구 서류(담보별) · 고객 권리(청약철회 · 3개월 취소 · 위법계약해지) 한눈에'],
 ['2026.12.03','홈 화면 · 서명 넣기 · QR코드 · 계산기 3종(노후 부족분 · 예적금 세후 이자 · 대출 상환) · 카톡 안내 문구 틀 · 전화번호 누르면 걸기'],
  ['2026.12.03','업무 도구 탭: PDF 합치기 · 사진→PDF · 사진 줄이기 · 개인정보 가리기 · 계산기 5종'],
  ['2026.12.02','설계사 바로가기(보험사 39곳 전산 · 청구서 · 콜센터 · 팩스 · 전산 헬프) · 상급종합병원 찾기 · ONE 회사 전산'],
@@ -2987,15 +3026,15 @@ function vHome(){
     </section></div>
   <section class="panel" style="margin-top:14px"><h2>무엇을 할까요?</h2>
     <div class="quick">
-      <a href="#info" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
-      <a href="#info" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
-      <a href="#claims"><i>🏥</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
-      <a href="#links"><i>🔗</i><b>보험사 전산 · 청구서</b>39곳 전산 · 콜센터 · 팩스</a>
-      <a href="#tools" data-tj="tDoc"><i>📎</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
-      <a href="#tools" data-tj="tMask"><i>⬛</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
-      <a href="#tools" data-tj="tDocs"><i>🧾</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
-      <a href="#tools" data-tj="tCalc"><i>🧮</i><b>계산기</b>보험나이 · 해지/유지 · 실손 전환 · 노후</a>
-      <a href="#tools" data-tj="tMsg"><i>💬</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
+      <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
+      <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
+      <a href="#claims" style="--tc:var(--c-clm)"><i>🏥</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
+      <a href="#links" style="--tc:var(--c-lnk)"><i>🔗</i><b>보험사 전산 · 청구서</b>39곳 전산 · 콜센터 · 팩스</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDoc"><i>📎</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMask"><i>⬛</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDocs"><i>🧾</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tCalc"><i>🧮</i><b>계산기</b>보험나이 · 해지/유지 · 실손 전환 · 노후</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMsg"><i>💬</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
     </div></section>
   ${bkNudge()}
   <div class="home-hero" style="margin-top:14px">
@@ -3354,6 +3393,11 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.data
 $('#btnReset').onclick=()=>{S=structuredClone(EXAMPLE);openCov=-1;pending=null;clReset();render();toast('예시 자료를 불러왔습니다')};
 $('#btnNew').onclick=()=>{S=BLANK();openCov=-1;pending=null;files=[];clReset();location.hash='#info';render();toast('빈 화면에서 시작합니다 · 이전 고객은 「저장된 고객」에 있습니다')};
 addEventListener('hashchange',()=>{render();scrollTo({top:0})});
+/* 글자 크기 · 맨 위로 (이 기기에서 기억, 표시는 body에 — html 속성을 바꾸면 claude.ai 안에서 멈춤) */
+function applyFs(v){v=String(v||0);if(document.body.dataset.fs!==v)document.body.dataset.fs=v;document.querySelectorAll('[data-fs]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.fs===v)})}
+document.querySelectorAll('button[data-fs]').forEach(b=>b.onclick=()=>{lkSet('bohum-fs',b.dataset.fs);applyFs(b.dataset.fs);toast(['글자를 보통으로','글자를 크게','글자를 아주 크게'][+b.dataset.fs]+' 봅니다')});
+applyFs(lkGet('bohum-fs','0'));
+{const tt=$('#toTop');tt.onclick=()=>scrollTo({top:0,behavior:'smooth'});addEventListener('scroll',()=>{const s=scrollY>700;if(tt.hidden===s)tt.hidden=!s},{passive:true})}
 /* PC · 모바일 화면: 기본은 화면 폭으로 자동(760px 미만 = 모바일). 버튼으로 바꾸면 이 기기에서만 기억 */
 let viewPref=(()=>{try{return localStorage.getItem('bohum-view')||'auto'}catch(e){return 'auto'}})();
 const autoMobile=()=>innerWidth<760;
