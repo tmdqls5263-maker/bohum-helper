@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>천진사업단 설계사 도우미</title><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#3B5A7E"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="설계사 도우미"><meta name="description" content="천진사업단 설계사 도우미 · 보장분석 · 청구 · 보험사 바로가기 · 업무 도구"><meta property="og:type" content="website"><meta property="og:title" content="천진사업단 설계사 도우미"><meta property="og:description" content="보장분석 · 청구 · 보험사 바로가기 · 업무 도구"><meta property="og:url" content="https://tmdqls5263-maker.github.io/bohum-helper/"><meta property="og:image" content="https://tmdqls5263-maker.github.io/bohum-helper/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>천진사업단 설계사 도우미</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Nanum+Gothic:wght@400;700;800&display=swap">
 <style>
 /* 레이아웃: 상단 단계 탭(자료 올리기→고객→계약→보험료→담보→신규 안내→엑셀) + 오른쪽 점검 칸. 보험분석 엑셀의 부드러운 남색·청록·노랑 팔레트 */
 :root{
@@ -541,6 +541,64 @@ nav.tooltabs a b{font-size:.98rem}
 .m-mobile .edit-grid{grid-template-columns:minmax(0,1fr)}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:var(--paper);padding:8px 16px;border-radius:999px;font-weight:700;font-size:.9rem;z-index:20;max-width:calc(100% - 32px);text-align:center}
 @media (prefers-reduced-motion:no-preference){.tile .v,.fill,.prog i{transition:all .25s ease}}
+/* ───── v53 디자인 다듬기: 글꼴 Noto Sans KR(화면) · 인쇄 미리보기는 나눔고딕 그대로 · 차분한 남색 + 맑은 회색 바탕 ───── */
+:root{--bg:#F1F4F8;--paper:#FFFFFF;--ink:#1B2734;--muted:#657284;--line:#E0E6ED;--soft:#EEF2F7;--navy:#2F4E73;--teal:#4F95A1;
+  --brand:#2B4A6F;--brand2:#3B5A7E;--accent:#E3A13B;--radius:14px;
+  --f-body:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;--f-head:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;--f-print:"Nanum Gothic","나눔고딕","Malgun Gothic",sans-serif;
+  --shadow:0 1px 2px rgba(20,36,56,.04),0 6px 22px -14px rgba(20,36,56,.16)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#11171F;--paper:#19212C;--ink:#E6EBF1;--muted:#97A3B3;--line:#2A3542;--soft:#212B37;--navy:#93B4DA;--brand:#335A84;--brand2:#3D6894;--accent:#E8B45E;--shadow:0 1px 2px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#11171F;--paper:#19212C;--ink:#E6EBF1;--muted:#97A3B3;--line:#2A3542;--soft:#212B37;--navy:#93B4DA;--brand:#335A84;--brand2:#3D6894;--accent:#E8B45E;--shadow:0 1px 2px rgba(0,0,0,.35)}
+body{font-size:15px;line-height:1.62;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.025em;font-weight:700}
+h2{font-size:1.14rem;color:var(--ink)} h3{color:var(--ink)}
+b,strong{font-weight:700}
+.xlwrap,.mapwrap,.gdoc,.gprev,.ch-wrap{font-family:var(--f-print)}
+.panel{border-radius:var(--radius);border-color:var(--line);padding:18px 20px;box-shadow:var(--shadow);align-content:start}
+.home-hero{align-items:start}
+.panel>.row:first-child{border-bottom-color:var(--soft)}
+button,input,select,textarea{border-radius:10px}
+button{font-weight:600}
+button.primary,.btnlike.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover:not(:disabled){color:#fff}
+nav.steps a[aria-current="page"],.et-h,.stepnav a.next{color:#fff}
+.stepnav a.next{background:var(--brand);border-color:var(--brand)}
+button.primary:hover:not(:disabled){background:var(--brand2)}
+.note{color:var(--muted)}
+/* 머리: 흰 띠 한 장 */
+header.top{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px!important;box-shadow:var(--shadow)}
+header.top h1{font-weight:800;letter-spacing:-.03em}
+.org{color:var(--accent)}
+/* 업무 탭: 지금 위치는 남색 채움 */
+nav.tooltabs a{border-radius:12px;background:var(--paper);box-shadow:var(--shadow)}
+nav.tooltabs a b{font-weight:700}
+nav.steps{border-radius:var(--radius)}
+nav.steps a[aria-current="page"]{background:var(--brand)}
+/* 홈 보험사 표: 남색 머리 띠 + 접기 */
+.erp-board,html.m-mobile .erp-board{padding-top:0!important;overflow:hidden}
+.erp-board>.row:first-child{margin:0 -20px;padding:14px 20px;background:linear-gradient(120deg,var(--brand),var(--brand2));border:0}
+.erp-board>.row:first-child h2{color:#fff;display:flex;align-items:center;gap:10px}
+.panel.erp-board>.row:first-child>h2::before{display:none}
+.erp-board>.row:first-child .eb-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);font-size:1.05rem}
+.erp-board>.row:first-child a.note,.erp-board>.row:first-child .note{color:rgba(255,255,255,.85)}
+.erp-board .eb-n{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff}
+.erp-board .eb-fold{min-height:32px;padding:2px 12px;font-size:.82rem;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff}
+.erp-board .eb-fold:hover:not(:disabled){background:rgba(255,255,255,.24);border-color:#fff}
+.erp-board.folded>:not(.row:first-child){display:none}
+.et{border-radius:12px}
+.et-h{background:var(--brand);font-size:.79rem;letter-spacing:0}
+.et-r{min-height:42px}
+.et-n b{font-weight:700}
+/* 홈 알림 띠 */
+.h-notice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;border-radius:var(--radius);background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--accent);box-shadow:var(--shadow);font-size:.92rem}
+.h-notice button{margin-left:auto;min-height:34px;padding:4px 12px;font-size:.85rem}
+/* 업무 바로 시작: 타일 + 사이트 칩 한 상자 */
+.quick a{border-left-width:0;border-radius:12px;box-shadow:none;background:var(--paper)}
+.quick a:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.quick a i{border-radius:10px}
+.h-sec{display:flex;align-items:baseline;gap:10px;margin:18px 2px 8px}
+.h-sec h2{font-size:1.02rem;color:var(--ink)}
+.h-sec h2::before{display:none}
+@media (prefers-reduced-motion:reduce){.quick a:hover{transform:none}}
 </style>
 
 <div class="wrap">
@@ -3331,8 +3389,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v52 · 2026.12.03';
-const UPDATES=[['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v53 · 2026.12.03';
+const UPDATES=[['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3401,7 +3459,8 @@ function vHome(){
   const a=ageInfo(),i=S.info,rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),has=!S.example&&(i.name||S.pol.length);
   const recent=Object.entries(loadList()).sort((x,y)=>(y[1].t||0)-(x[1].t||0)).slice(0,5),sang=homeSang(),fav=lkGet('bohum-lkfav',[]);
   const today=new Date(),wd='일월화수목금토'[today.getDay()];
-  $('#view').innerHTML=`<section class="panel erp-board"><div class="row"><h2>보험사 전산 · 고객센터 · 인콜 · 청구 팩스</h2><a href="#links" class="note" style="margin-left:auto">★즐겨찾기 · 주소 고치기 →</a></div>
+  const fold=lkGet('bohum-erpfold',false);
+  $('#view').innerHTML=`${bkNudge()}<section class="panel erp-board${fold?' folded':''}"><div class="row"><h2><span class="eb-ic" aria-hidden="true">🏢</span>보험사 전산 · 고객센터 · 인콜 · 청구 팩스 <span class="eb-n">${INS.length}곳</span></h2><a href="#links" class="note" style="margin-left:auto">★즐겨찾기 · 주소 고치기 →</a><button type="button" class="eb-fold" id="ebFold" aria-expanded="${!fold}">${fold?'펼치기 ▾':'접기 ▴'}</button></div>
     <div class="row et-bar"><span class="seg" role="group" aria-label="보험사 종류">${[['all','전체',INS.length],['손해','손해',0],['생명','생명',0],['공제','공제',0]].map(([k,t,n])=>`<button type="button" data-erpg="${k}" aria-pressed="${erpG===k}">${t} ${n||INS.filter(r=>r[0]===k).length}</button>`).join('')}</span><input type="search" id="hlQ" value="${esc(hlQ)}" placeholder="보험사 이름으로 찾기 (예: 삼성, DB)" aria-label="보험사 찾기"></div>
     <div class="et" id="erpB">${erpBoard()}</div>
     <p class="note">회사 이름을 누르면 설계사 전산이 새 탭으로 열립니다(「홈」은 전산 주소가 없어 홈페이지). 전화번호는 누르면 걸리고, 팩스 번호는 누르면 복사됩니다. 번호는 바뀔 수 있으니 처음 쓸 때 한 번 확인하세요.</p></section>
@@ -3414,10 +3473,12 @@ function vHome(){
       :`<p>${recent.length?'지금 열어 둔 고객이 없습니다. 아래 「최근 고객」에서 열거나 새 고객을 시작하세요.':'아직 고객이 없습니다. 고객정보를 넣고 보장분석 PDF를 올리면 시작합니다.'}</p><div class="btns"><button type="button" class="primary" id="hNew">새 고객 시작</button><button type="button" id="hEx">예시로 둘러보기</button></div>`}
       ${recent.length?`<h3 style="margin-top:6px">최근 고객</h3><div class="dt-list" style="margin:0">${recent.map(([id,x])=>`<div><span class="chip">${esc(x.mode==='현황'?'현황':'리모델링')}</span><span class="nm">${esc(x.name)} <span class="note">${esc(x.date||'')} · 계약 ${x.n||0}건</span></span><span class="bt">${id===S.cid?'<span class="note">지금</span>':`<button type="button" data-hopen="${id}">열기</button>`}</span></div>`).join('')}</div>`:''}
     </section>
-    <section class="panel" id="todoBox">${todoHTML()}</section></div>
-  <section class="panel" style="margin-top:14px"><div class="h-sites" style="border:0;padding:0"><span class="note">자주 쓰는 사이트</span>${LKCOMMON.slice(0,8).map(([,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}<a href="#links" class="more">전체 · 상급종합병원 · 메모 →</a></div>
-    </section>
-  <section class="panel" style="margin-top:14px"><h2>무엇을 할까요?</h2>
+    <section class="panel"><div class="row"><h2>다가오는 상령일</h2><span class="note">저장된 고객 · 60일 안</span></div>
+      ${sang.length?`<div class="dt-list" style="margin:0">${sang.map(x=>`<div><span class="dday">D-${x.d}</span><span class="nm">${esc(x.name)} <span class="note">${x.sang}부터 보험나이 ${x.ins+1}세</span></span><span class="bt">${x.id===S.cid?'':`<button type="button" data-hopen="${x.id}">열기</button>`}</span></div>`).join('')}</div>
+        <p class="note">상령일이 지나면 보험나이가 한 살 올라 보험료가 달라질 수 있습니다. 고객에게는 사실만 안내하고 가입을 서두르게 하는 표현(절판 · 마감 강조)은 쓰지 마세요.</p>`
+      :'<p class="note">60일 안에 상령일이 오는 저장 고객이 없습니다. 고객정보에 생년월일을 넣어 두면 여기에 모입니다.</p>'}
+    </section></div>
+  <section class="panel" style="margin-top:14px"><div class="row"><h2>업무 바로 시작</h2><span class="note">누르면 그 화면으로</span></div>
     <div class="quick">
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
@@ -3427,16 +3488,12 @@ function vHome(){
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDocs"><i>🧾</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tCalc"><i>🧮</i><b>계산기</b>보험나이 · 해지/유지 · 실손 전환 · 노후</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMsg"><i>💬</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
-    </div></section>
-  ${bkNudge()}
+    </div>
+    <div class="h-sites"><span class="note">자주 쓰는 사이트</span>${LKCOMMON.slice(0,8).map(([,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}<a href="#links" class="more">전체 · 상급종합병원 · 메모 →</a></div></section>
   <div class="home-dash">
   <section class="panel" id="calBox">${calHTML()}</section>
   <div class="dash-side">
-    <section class="panel"><div class="row"><h2>다가오는 상령일</h2><span class="note">저장된 고객 · 60일 안</span></div>
-      ${sang.length?`<div class="dt-list" style="margin:0">${sang.map(x=>`<div><span class="dday">D-${x.d}</span><span class="nm">${esc(x.name)} <span class="note">${x.sang}부터 보험나이 ${x.ins+1}세</span></span><span class="bt">${x.id===S.cid?'':`<button type="button" data-hopen="${x.id}">열기</button>`}</span></div>`).join('')}</div>
-        <p class="note">상령일이 지나면 보험나이가 한 살 올라 보험료가 달라질 수 있습니다. 고객에게는 사실만 안내하고 가입을 서두르게 하는 표현(절판 · 마감 강조)은 쓰지 마세요.</p>`
-      :'<p class="note">60일 안에 상령일이 오는 저장 고객이 없습니다. 고객정보에 생년월일을 넣어 두면 여기에 모입니다.</p>'}
-    </section></div></div>
+    <section class="panel" id="todoBox">${todoHTML()}</section></div></div>
   <section class="panel h-help" style="margin-top:14px"><details><summary><b>사용법 · 업데이트 내역</b> <span class="note">${APPVER}</span></summary>
     <div class="g-three" style="margin-top:10px">
       <div><b>① 보장분석 리모델링</b><br>고객정보 → 자료 올리기(PDF) → 계약 유지/해지 → 보험료 → 담보 비교 → 신규가입 안내 → 엑셀 저장. 입력은 이 브라우저에 자동 저장됩니다.</div>
@@ -3447,6 +3504,7 @@ function vHome(){
   const v=$('#view');
   const bindHl=()=>{v.querySelectorAll('#erpB [data-copy]').forEach(b=>b.onclick=()=>{const t=b.dataset.copy;(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast(t+' 복사했습니다'),()=>toast('번호를 길게 눌러 복사하세요'))})};bindHl();
   $('#hlQ').oninput=e=>{hlQ=e.target.value;$('#erpB').innerHTML=erpBoard();bindHl()};
+  $('#ebFold').onclick=()=>{const f=!$('.erp-board').classList.contains('folded');lkSet('bohum-erpfold',f);$('.erp-board').classList.toggle('folded',f);$('#ebFold').textContent=f?'펼치기 ▾':'접기 ▴';$('#ebFold').setAttribute('aria-expanded',!f)};
   v.querySelectorAll('[data-erpg]').forEach(b=>b.onclick=()=>{erpG=b.dataset.erpg;v.querySelectorAll('[data-erpg]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#erpB').innerHTML=erpBoard();bindHl()});
   v.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;clReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
   v.querySelectorAll('[data-hmode]').forEach(a=>a.onclick=()=>{if(!S.example&&S.mode!==a.dataset.hmode&&!S.pol.length){S.mode=a.dataset.hmode}});
@@ -3460,7 +3518,7 @@ let TJ='';
 /* 백업 알림: 저장 고객이 있고 14일 넘게 백업 안 했을 때 */
 function bkNudge(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null;
   if(!n||(days!=null&&days<14))return '';
-  return `<div class="warnbox row" style="margin-top:14px"><span><b>백업 ${days==null?'한 번도 안 함':days+'일 지남'}</b> · 저장된 고객 ${n}명은 이 브라우저에만 있습니다. 기록 삭제 · PC 교체 때 사라질 수 있어요.</span><button type="button" id="bkGo">백업하러 가기</button></div>`}
+  return `<div class="h-notice" style="margin-bottom:14px"><span>💾 <b>백업 ${days==null?'한 번도 안 함':days+'일 지남'}</b> · 저장된 고객 ${n}명은 이 브라우저에만 있습니다. 기록 삭제 · PC 교체 때 사라질 수 있어요.</span><button type="button" id="bkGo">백업하러 가기</button></div>`}
 /* 할 일: 이 기기에만 저장 */
 function todoHTML(){const L=lkGet('bohum-todo',[]),t=ymd(new Date());
   const sorted=L.map((x,i)=>({...x,i})).sort((a,b)=>(a.done-b.done)||((a.due||'9')>(b.due||'9')?1:-1));
