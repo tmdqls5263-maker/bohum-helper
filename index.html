@@ -331,6 +331,9 @@ a.one-erp img{height:32px;width:auto;display:block}
 .lk .no button{min-height:30px;padding:2px 9px;font-size:.78rem}
 .lk .ed{display:flex;gap:6px} .lk .ed input{min-height:34px;font-size:.85rem}
 .lk-sec{margin:6px 0 0;font-size:1rem;color:var(--navy)}
+.po-set{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.po-set label{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-weight:700;font-size:.92rem;cursor:pointer}
+.po-set input{width:18px;height:18px;min-height:0}
 /* v50 내 주소 고치기: 보험사마다 한 줄(☆ · 전산 주소 · 고객센터 · 팩스) */
 .lk-eds{display:grid;gap:4px;max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .lk-ed{display:grid;grid-template-columns:minmax(110px,1fr) 34px minmax(160px,2.2fr) minmax(110px,1fr) minmax(110px,1fr);gap:6px;align-items:center;min-width:0}
@@ -2423,6 +2426,11 @@ function vExcel(){
     <div class="row"><h2>엑셀 만들기 · 미리보기</h2><div class="btns"><button type="button" id="xlReset" ${nEd?'':'disabled'}>고친 칸 되돌리기${nEd?` (${nEd})`:''}</button><button type="button" class="primary" id="mkXlsx">엑셀 저장</button></div></div>
     <p class="note">PC에서 만들던 보험분석 엑셀과 같은 구조입니다. <b>1~3번 시트(고객정보 · 보험목록 · 보장분석, 노란 탭)는 입력용</b>이고, 인쇄 시트(인쇄_0~4)가 수식으로 연결돼 있어 엑셀에서 입력 시트를 고치면 인쇄 시트가 자동으로 바뀝니다(나이 · 보험나이 · 상령일, 보험료 합계, 담보 금액, 신규가입 안내 보험료, 보장 한눈에 금액). 계약 · 담보를 새로 넣거나 빼는 것은 이 화면에서 하고 엑셀을 다시 저장하세요. 연락처 · 주민번호(뒷자리는 가려서 인쇄) · 주소는 엑셀 1번 시트에 직접 넣으세요.</p>
     <p class="note">아래 미리보기는 <b>칸을 눌러 바로 고칠 수 있고</b>, 고친 칸(노란 테두리)은 저장하는 엑셀에 그대로 들어갑니다. 빨간 점선은 쪽 나눔입니다. 합계·증감은 엑셀을 열면 다시 계산됩니다. 계약·담보 자체를 바꾸려면 3·5단계에서 고치는 편이 좋습니다(줄 위치가 바뀌면 여기서 고친 칸이 엉뚱한 줄에 남을 수 있음).</p>
+    ${rem?`<div class="po-set" role="group" aria-label="인쇄 설정"><b>인쇄 설정</b>
+      <label><input type="checkbox" data-po="m" ${S.po?.m!==false?'checked':''}> 보험료: 매월 차액</label>
+      <label><input type="checkbox" data-po="y" ${S.po?.y!==false?'checked':''}> 보험료: 연(매년) 차액</label>
+      <label><input type="checkbox" data-po="d" ${S.po?.d!==false?'checked':''}> 보장비교: 증감 칸</label>
+      <span class="note">체크를 빼면 인쇄_1 · 인쇄_2에서 빠집니다 · 이 고객에 저장</span></div>`:''}
     <div class="btns" role="tablist">${sheets.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===xlTab}" class="${i===xlTab?'primary':''}" data-xt="${i}">${esc(s.name)}</button>`).join('')}</div>
     <div class="xlwrap" id="xlwrap">${xlHTML(sheets[xlTab],xlTab)}</div>
     <p class="note">파일 이름: ${esc(nm)}_보험분석.xlsx · Excel로 열어 주세요(한셀은 열리지 않을 수 있음). 주민번호·연락처·주소는 들어가지 않습니다.</p>
@@ -2431,6 +2439,7 @@ function vExcel(){
   $('#mkXlsx').onclick=makeXlsx; if(rem)$('#mkGuide').onclick=saveGuide;
   $('#xlReset').onclick=()=>{S.xo={};save();vExcel();toast('고친 칸을 모두 되돌렸습니다')};
   document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{xlTab=+b.dataset.xt;vExcel()});
+  document.querySelectorAll('[data-po]').forEach(b=>b.onchange=()=>{S.po={...(S.po||{}),[b.dataset.po]:b.checked};save();vExcel()});
   const wrap=$('#xlwrap'),tb=wrap.firstElementChild,z=Math.min(1,(wrap.clientWidth-20)/tb.offsetWidth);tb.style.zoom=z;
   wrap.querySelectorAll('td[contenteditable]').forEach(td=>{
     td.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();td.blur()}if(e.key==='Escape'){td.textContent=td.dataset.t;td.blur()}};
@@ -2686,8 +2695,13 @@ function xPrem(){
   }else{
     put(4,0,1,{v:'현재 월보험료',s:LB},LB);put(4,2,2,{v:'해지 보험료',s:LB},LB);put(4,3,3,{v:'신규 보험료',s:LB},LB);put(4,4,5,{v:'컨설팅 후 월보험료',s:LB},LB);setH(sh,4,24);
     put(5,0,1,{f:`${SI('유지')}+${SI('해지')}`,v:nowv,s:s1},s1);put(5,2,2,{f:SI('해지'),v:canv,s:s2},s2);put(5,3,3,{f:SI('신규'),v:newv,s:s3},s3);put(5,4,5,{f:'A5-C5+D5',v:aftv,s:s4},s4);setH(sh,5,45.75);
-    const dl=aftv-nowv,msg=dl<0?`▼ 매월 ${nfmt(-dl)}원 절감  (연 ${nfmt(-dl*12)}원)`:dl>0?`▲ 매월 ${nfmt(dl)}원 증가  (연 ${nfmt(dl*12)}원)`:'변동 없음';
-    put(6,0,5,{f:'IF(E5<A5,"▼ 매월 "&TEXT(A5-E5,"#,##0")&"원 절감  (연 "&TEXT((A5-E5)*12,"#,##0")&"원)",IF(E5>A5,"▲ 매월 "&TEXT(E5-A5,"#,##0")&"원 증가  (연 "&TEXT((E5-A5)*12,"#,##0")&"원)","변동 없음"))',v:msg,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,6,36);
+    /* 인쇄 설정(엑셀 화면 체크): 매월 · 매년 차액을 넣고 뺌 */
+    const pm=S.po?.m!==false,py=S.po?.y!==false,dl=aftv-nowv;
+    const lj=(d,w)=>pm?`매월 ${nfmt(d)}원 ${w}`+(py?`  (연 ${nfmt(d*12)}원)`:''):`매년 ${nfmt(d*12)}원 ${w}`;
+    const lf=(d,w)=>pm?`"매월 "&TEXT(${d},"#,##0")&"원 ${w}"`+(py?`&"  (연 "&TEXT((${d})*12,"#,##0")&"원)"`:''):`"매년 "&TEXT((${d})*12,"#,##0")&"원 ${w}"`;
+    if(pm||py){const msg=dl<0?'▼ '+lj(-dl,'절감'):dl>0?'▲ '+lj(dl,'증가'):'변동 없음';
+      put(6,0,5,{f:`IF(E5<A5,"▼ "&${lf('A5-E5','절감')},IF(E5>A5,"▲ "&${lf('E5-A5','증가')},"변동 없음"))`,v:msg,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,6,36)}
+    else setH(sh,6,7.5);
   }
   if(HR){
     const now=oldP.reduce((a,p)=>a+nOf(p.remain),0),cut=S.pol.filter(p=>p.act==='해지').reduce((a,p)=>a+nOf(p.remain),0);
@@ -2733,7 +2747,9 @@ function xCov(){
   band(sh,1,5,ST?'현재 보장 현황':'컨설팅 전 · 후 보장 비교',{sz:22,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},43.5);
   band(sh,2,5,(S.info.name||'')+' 님   |   단위: 만원   |   '+(ST?'지금 가입되어 있는 보장과 가입한 보험':'파랑 = 새로 생긴 보장 · 빨강 = 없어진 보장'),{sz:12,color:'FFFFFF',fill:XT,h:'center',wrap:1},27.75);setH(sh,3,7.5);
   const bx={l:'DDE3EA',r:'DDE3EA',t:'DDE3EA',b:'DDE3EA'},HD={sz:13,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1,bd:bx};
-  (ST?['구분','분류','담보','가입금액','가입 보험','']:['구분','분류','담보','현재','컨설팅 후','증감']).forEach((t,k)=>setC(sh,4,k,{v:t,s:HD}));if(ST)sh.merges.push('E4:F4');setH(sh,4,27.75);
+  const SD=!ST&&S.po?.d!==false;/* 인쇄 설정: 증감 칸 넣고 뺌(빼면 담보 칸을 넓힘) */
+  if(!ST&&!SD){sh.widths[2]=45;sh.widths[5]=1.5}
+  (ST?['구분','분류','담보','가입금액','가입 보험','']:['구분','분류','담보','현재','컨설팅 후',SD?'증감':'']).forEach((t,k)=>setC(sh,4,k,{v:t,s:HD}));if(ST)sh.merges.push('E4:F4');setH(sh,4,27.75);
   const NF='#,##0;\\-#,##0;\\-',NS='\\+#,##0;\\-#,##0;\\-';let r=5,last=4;
   np.forEach((pg,pi)=>{let used=0,prevG=null;
     pg.forEach(({c,a,b,g})=>{const newSec=!prevG||prevG.sec!==g.sec,newCat=!prevG||prevG.key!==g.key;prevG=g;setH(sh,r,28.5);
@@ -2746,10 +2762,10 @@ function xCov(){
       else{setC(sh,r,3,{v:av,...af,s:{sz:13,color:'000000',h:'right',nf:NF}});
         if(typeof bv==='string'){/* 금액 대신 글자(현물급부 등): 숫자 1 + 표시형식 → 빨강(없어짐) 표시를 피함 */
           const tf='"'+bv.replace(/"/g,'')+'"';setC(sh,r,4,{v:1,s:{sz:13,b:1,color:'000000',h:'right',nf:tf}});
-          setC(sh,r,5,a.s||a.txt?{v:'',s:{sz:13,color:'000000',h:'right',nf:NS}}:{v:0,s:{sz:13,color:'000000',h:'right',nf:tf}})}
+          setC(sh,r,5,a.s||a.txt||!SD?{v:'',s:{sz:13,color:'000000',h:'right',nf:NS}}:{v:0,s:{sz:13,color:'000000',h:'right',nf:tf}})}
         else{setC(sh,r,4,{v:bv,...lk(`보장분석!${CL}${q}`),s:{sz:13,b:1,color:'000000',h:'right',nf:NF}});
           const dv=typeof av==='number'&&typeof bv==='number'?bv-av:'';
-          setC(sh,r,5,{f:`IF(OR(ISTEXT(D${r}),ISTEXT(E${r}),AND(D${r}="",E${r}="")),"",N(E${r})-N(D${r}))`,v:dv,s:{sz:13,color:'000000',h:'right',nf:NS}})}}
+          if(!SD)setC(sh,r,5,{v:'',s:{sz:13}});else setC(sh,r,5,{f:`IF(OR(ISTEXT(D${r}),ISTEXT(E${r}),AND(D${r}="",E${r}="")),"",N(E${r})-N(D${r}))`,v:dv,s:{sz:13,color:'000000',h:'right',nf:NS}})}}
       r++;used++;last=r-1});
     if(pi<np.length-1){for(;used<cap(pi);used++){setH(sh,r,28.5);r++}sh.breaks.push(r-1)}});
   if(!np.length){setC(sh,5,2,{v:'(입력된 담보가 없습니다)',s:{sz:13,color:XG,h:'left'}});last=5}
@@ -3295,8 +3311,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v50 · 2026.12.03';
-const UPDATES=[['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v51 · 2026.12.03';
+const UPDATES=[['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
