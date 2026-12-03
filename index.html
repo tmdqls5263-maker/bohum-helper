@@ -1430,8 +1430,9 @@ function vUpload(){
     <div class="warnbox"><b>개인정보:</b> 올린 쪽은 Claude에게 보내져 읽힙니다(claude.ai 안에서는 내 Claude 계정, 웹사이트에서는 내 API 키). 주민번호·연락처·주소는 결과에 넣지 않도록 지시하지만, 가능하면 그 부분을 가린 파일을 올려 주세요.</div>
     <details class="aikey" id="aiBox" ${window.claude?'':'open'}><summary>🔑 웹사이트 · 다른 PC에서 자동 읽기 — 내 API 키 <span class="note" id="aiStat"></span></summary>
       <p class="note">claude.ai 도우미 밖(웹사이트 링크 · 다른 PC)에서는 각자 Anthropic API 키(개인 사용 열쇠)로 읽습니다. 키는 <b>이 브라우저에만</b> 저장되고 사이트에 올라가지 않습니다. 쓴 만큼 요금이 나옵니다. 여럿이 함께 쓰는 PC라면 다 쓴 뒤 「키 지우기」를 눌러 주세요.</p>
-      <div class="row"><input type="password" id="aiKey" placeholder="sk-ant- 로 시작하는 API 키 붙여넣기" autocomplete="off" aria-label="API 키"><select id="aiMod" aria-label="AI 모델"><option value="claude-opus-5-5">Opus 5.5 (정확 · 기본)</option><option value="claude-sonnet-5-5">Sonnet 5.5 (요금 절반)</option></select><button type="button" id="aiSave">저장</button><button type="button" class="ghost" id="aiDel">키 지우기</button></div>
-      <p class="note">키 만들기: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → API Keys</a> (결제 카드 등록 · 크레딧 충전 필요)</p></details>
+      <div class="row"><input type="password" id="aiKey" placeholder="sk-ant- 로 시작하는 API 키 붙여넣기" autocomplete="off" aria-label="API 키"><select id="aiMod" aria-label="AI 모델"><option value="auto">자동 절약 (글자 PDF=Haiku · 스캔=Sonnet, 추천)</option><option value="claude-sonnet-5-5">항상 Sonnet 5.5</option><option value="claude-opus-5-5">항상 Opus 5.5 (가장 비쌈)</option></select><button type="button" id="aiSave">저장</button><button type="button" class="ghost" id="aiDel">키 지우기</button></div>
+      <p class="note">키는 팀장님께 받은 <b>내 이름 키</b>를 넣으세요. 금액은 대략 환산(1달러≈${KRW.toLocaleString()}원)이며 실제 청구는 Anthropic 관리 화면 기준입니다.</p></details>
+    <p class="note">💡 절약 팁: KB 보장분석은 요약표(보통 3~5쪽)와 끝의 실효 · 해지 계약 쪽을 「안 읽을 쪽」에 적으면 그만큼 요금이 줄어듭니다(금액은 담보 상세 쪽 기준으로 씀). <label><input type="checkbox" id="reuse" checked> 같은 파일은 저장된 결과 쓰기(무료)</label></p>
     <div class="row"><div class="btns"><button type="button" class="primary" id="btnRead" ${files.length?'':'disabled'}>자동으로 읽기</button><button type="button" id="btnStop" hidden>멈추기</button></div><span class="note" id="readState"></span></div>
     <div class="prog" id="prog" hidden><i></i></div>
     <div class="log" id="log"></div>
@@ -1444,7 +1445,7 @@ function vUpload(){
   $('#fileIn').onchange=e=>addFiles(e.target.files);
   $('#btnRead').onclick=readAll;
   $('#btnStop').onclick=()=>ctl?.abort();
-  const aiShow=()=>{const k=apiKey();$('#aiStat').textContent=k?`· 저장됨(…${k.slice(-4)})`:'· 없음';$('#aiMod').value=apiModel()};aiShow();
+  const aiShow=()=>{const k=apiKey(),c=costMonth();$('#aiStat').textContent=(k?`· 저장됨(…${k.slice(-4)})`:'· 없음')+(c.n?` · 이번 달 이 PC 약 ${usdWon(c.usd)}원`:'');$('#aiMod').value=apiModel()};aiShow();
   $('#aiSave').onclick=()=>{const k=$('#aiKey').value.trim();if(k&&!/^sk-ant-/.test(k)){toast('sk-ant- 로 시작하는 키를 넣어 주세요');return}
     try{if(k)localStorage.setItem(AIKEY,k);localStorage.setItem(AIMOD,$('#aiMod').value)}catch(e){toast('이 브라우저에는 저장할 수 없습니다');return}
     $('#aiKey').value='';aiShow();toast(apiKey()?'저장했습니다':'키를 넣어 주세요')};
@@ -1456,22 +1457,28 @@ function drawFiles(){
   const el=$('#fileList');if(!el)return;
   el.innerHTML=files.map((x,i)=>`<div class="file"><span>${esc(x.f.name)} <span class="note">${(x.f.size/1048576).toFixed(1)}MB</span></span>
     <select id="fk${i}" data-i="${i}" aria-label="자료 종류"><option value="자동">종류 자동 판별</option><option value="보장분석" ${x.kind==='보장분석'?'selected':''}>보장분석(기존 계약)</option><option value="제안서" ${x.kind==='제안서'?'selected':''}>가입제안서(신규)</option></select>
+    <input id="fs${i}" data-i="${i}" value="${esc(x.skip||'')}" placeholder="안 읽을 쪽 예: 3-5, 19" aria-label="안 읽을 쪽" style="width:11em">
     <button type="button" class="ghost" data-rm="${i}">빼기</button></div>`).join('');
   el.querySelectorAll('select').forEach(s=>s.onchange=()=>files[s.dataset.i].kind=s.value);
+  el.querySelectorAll('input[id^="fs"]').forEach(s=>s.oninput=()=>files[s.dataset.i].skip=s.value);
   el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.rm,1);drawFiles()});
   const b=$('#btnRead');if(b)b.disabled=!files.length;
 }
 const log=m=>{const l=$('#log');if(l){const d=document.createElement('div');d.textContent=m;l.append(d);l.scrollTop=l.scrollHeight}};
 const setProg=r=>{const p=$('#prog');if(p){p.hidden=false;p.firstElementChild.style.width=Math.round(r*100)+'%'}};
 
-async function pdfPages(file,maxPages){
+/* "3-5, 19" → {3,4,5,19} : 안 읽을 쪽(요약표 · 실효/해지 쪽 등) */
+function skipSet(s){const o=new Set();String(s||'').split(/[,\s]+/).forEach(p=>{const m=p.match(/^(\d+)(?:[-~](\d+))?$/);if(m){const a=+m[1],b=+(m[2]||m[1]);for(let k=Math.min(a,b);k<=Math.max(a,b)&&k<a+500;k++)o.add(k)}});return o}
+async function pdfPages(file,maxPages,skip){
   if(file.type.startsWith('image/'))return[{blob:file,page:1}];
   if(!window.pdfjsLib)throw new Error('PDF 읽기 도구를 불러오지 못했습니다. 새로고침해 주세요.');
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
   const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
   const n=Math.min(doc.numPages,maxPages),out=[];
   if(doc.numPages>maxPages)log(`${file.name}: ${doc.numPages}쪽 중 앞 ${maxPages}쪽만 읽습니다.`);
+  if(skip?.size)log(`${file.name}: ${[...skip].filter(k=>k<=n).join(', ')}쪽은 읽지 않습니다(절약).`);
   for(let i=1;i<=n;i++){
+    if(skip?.has(i))continue;
     const page=await doc.getPage(i);
     const tc=await page.getTextContent();
     const text=tc.items.map(t=>t.str).join(' ').replace(/\s+/g,' ').trim();
@@ -1532,7 +1539,12 @@ ${texts?'\n[글자로 뽑은 쪽]\n'+texts:''}${texts?'':'\n자료는 첨부 이
 /* AI 읽기: claude.ai 안에서는 Claude(sample), 웹사이트 · 다른 PC에서는 각자 API 키 */
 const AIKEY='bohum-apikey',AIMOD='bohum-apimodel';
 function apiKey(){try{return localStorage.getItem(AIKEY)||''}catch(e){return ''}}
-function apiModel(){try{return localStorage.getItem(AIMOD)||'claude-opus-5-5'}catch(e){return 'claude-opus-5-5'}}
+function apiModel(){try{return localStorage.getItem(AIMOD)||'auto'}catch(e){return 'auto'}}
+/* 100만 토큰당 달러(입력, 출력, 캐시읽기) · 원화는 대략 환산 */
+const PRICE={'claude-opus-5-5':[4,20,.2],'claude-sonnet-5-5':[2,10,.1],'claude-haiku-5-5':[.1,.5,.01]},KRW=1450,AICOST='bohum-aicost';
+const usdWon=d=>Math.round(d*KRW).toLocaleString('ko-KR');
+function costAdd(d){const m=new Date().toISOString().slice(0,7);let c=lkGet(AICOST,{});if(c.m!==m)c={m,usd:0,n:0};c.usd+=d;c.n++;lkSet(AICOST,c);return c}
+function costMonth(){const c=lkGet(AICOST,{});return c.m===new Date().toISOString().slice(0,7)?c:{usd:0,n:0}}
 const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 function pickJSON(t){const s=t.indexOf('{'),e=t.lastIndexOf('}');if(s<0||e<s)throw new Error('AI 답에서 결과를 찾지 못했습니다');return JSON.parse(t.slice(s,e+1))}
 async function apiCall(prompt,opt={}){
@@ -1540,7 +1552,10 @@ async function apiCall(prompt,opt={}){
   const content=[];
   for(const b of opt.images||[])content.push({type:'image',source:{type:'base64',media_type:/png|webp|gif/.test(b.type||'')?b.type:'image/jpeg',data:await toB64(b)}});
   content.push({type:'text',text:prompt});
-  const send=async fb=>{const body={model:apiModel(),max_tokens:32000,output_config:{effort:'medium'},messages:[{role:'user',content}]};
+  /* 절약: 자동이면 글자 자료는 Haiku, 스캔 그림은 Sonnet. 옮겨 적기라 생각 깊이는 low */
+  const pick=apiModel(),model=pick==='auto'?(opt.images?.length?'claude-sonnet-5-5':'claude-haiku-5-5'):pick;
+  const send=async fb=>{const body={model,max_tokens:32000,output_config:{effort:'low'},messages:[{role:'user',content}]};
+    fb=fb&&!/haiku/.test(model);
     const hd={'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
     if(fb){body.fallbacks='default';hd['anthropic-beta']='server-side-fallback-2026-07-01'}
     try{return await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:hd,body:JSON.stringify(body),signal:opt.signal})}
@@ -1550,9 +1565,18 @@ async function apiCall(prompt,opt={}){
   if(!res.ok){const m=j?.error?.message||'';throw new Error(res.status===401?'API 키가 맞지 않습니다(키를 다시 저장해 주세요)':res.status===429?'사용량이 많습니다. 잠시 뒤 다시 해 주세요':/credit|balance/i.test(m)?'API 크레딧(충전 잔액)이 부족합니다':`API 오류 ${res.status} ${m}`)}
   if(j.stop_reason==='refusal')throw new Error('AI가 이 자료 읽기를 거절했습니다');
   const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+  const u=j.usage||{},pr=PRICE[j.model]||PRICE[model]||PRICE['claude-sonnet-5-5'];
+  const usd=((u.input_tokens||0)+(u.cache_creation_input_tokens||0)*1.25)*pr[0]/1e6+(u.cache_read_input_tokens||0)*pr[2]/1e6+(u.output_tokens||0)*pr[1]/1e6;
+  const cm=costAdd(usd);log(`💰 ${String(j.model||model).replace('claude-','')} · 이번 약 ${usdWon(usd)}원 · 이번 달 이 PC 약 ${usdWon(cm.usd)}원(${cm.n}회)`);
   if(j.stop_reason==='max_tokens')log('결과가 길어 끝부분이 잘렸을 수 있습니다. 파일을 나눠 올려 주세요.');
   opt.onText?.({text:t});return t}
 const apiSample={limits:async()=>({images:{maxCount:12}}),json:async(p,o)=>pickJSON(await apiCall(p,o))};
+/* 읽은 결과 보관(이 브라우저에만, 최근 30개 파일). 주민번호 · 연락처는 원래 결과에 넣지 않음 */
+const AICACHE='bohum-aicache';
+async function fileKey(f,extra){let h='';try{const d=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());h=[...new Uint8Array(d)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){h=f.name+'_'+f.size+'_'+f.lastModified}return h+'|'+extra}
+function aiCacheGet(k){const c=lkGet(AICACHE,[]);const e=c.find(x=>x.k===k);return e?e.r:null}
+function aiCacheSet(k,r){let c=lkGet(AICACHE,[]).filter(x=>x.k!==k);c.unshift({k,r,t:Date.now()});c=c.slice(0,30);
+  for(;c.length;c.pop()){try{localStorage.setItem(AICACHE,JSON.stringify(c));return}catch(e){}}}
 async function getAI(){let s=null;try{s=await window.claude?.use?.('sample')}catch(e){}return s||(apiKey()?apiSample:null)}
 
 async function readAll(){
@@ -1564,9 +1588,12 @@ async function readAll(){
   const results=[];
   try{
     for(let fi=0;fi<files.length;fi++){
-      const {f,kind}=files[fi];
+      const {f,kind,skip}=files[fi];
+      /* 절약: 같은 파일 · 같은 설정이면 저장해 둔 결과를 다시 씀(요금 0원) */
+      const ck=await fileKey(f,[kind,skipSet(skip).size?[...skipSet(skip)].join(','):'',apiModel()].join('|')),hit=$('#reuse')?.checked!==false&&aiCacheGet(ck);
+      if(hit){results.push(...hit);log(`${f.name}: 전에 읽은 결과를 다시 씁니다(요금 없음). 새로 읽으려면 「저장된 결과 쓰기」를 끄세요.`);continue}
       log(`${f.name} 쪽 나누는 중…`);
-      const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40);
+      const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40,skipSet(skip));
       const imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
       if(imgs.length&&!maxImg){log(`${f.name}: 스캔본(그림) 쪽 ${imgs.length}개는 이 화면에서 읽을 수 없어 건너뜁니다.`)}
       const per=Math.max(1,Math.min(maxImg||1,12));
@@ -1586,6 +1613,7 @@ async function readAll(){
         else log(`${info}: 읽은 내용이 없습니다.`);
       }
       if(kind!=='보장분석'){const col=await coverColor(f);if(col){results.slice(r0).forEach(r=>r.coverColor=col);if(results.length>r0)log(`${f.name}: 제안서 표지 색 ${col} → 신규가입 안내 카드 색`)}}
+      if(results.length>r0)aiCacheSet(ck,results.slice(r0));
     }
     setProg(1);
     pending=mergeResults(results);
@@ -3025,8 +3053,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v40 · 2026.12.03';
-const UPDATES=[['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
+const APPVER='v41 · 2026.12.03';
+const UPDATES=[['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
+['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
 ['2026.12.03','홈에 할 일 · 백업 알림 · 업무 도구에 청구 서류(담보별) · 고객 권리(청약철회 · 3개월 취소 · 위법계약해지) 한눈에'],
 ['2026.12.03','홈 화면 · 서명 넣기 · QR코드 · 계산기 3종(노후 부족분 · 예적금 세후 이자 · 대출 상환) · 카톡 안내 문구 틀 · 전화번호 누르면 걸기'],
