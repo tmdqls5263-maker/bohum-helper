@@ -621,6 +621,15 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 .k-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:6px}
 .k-grid>div{padding:8px 10px;border:1px solid var(--line);border-radius:10px;line-height:1.55;font-size:.85rem}
 .k-grid>div>b:first-child{display:block;margin-bottom:2px}
+/* v59 보험사 표: 내 전산코드 · 메모 */
+.et-h,.et-r{grid-template-columns:minmax(160px,1.3fr) minmax(96px,.8fr) minmax(130px,1.3fr) repeat(4,minmax(92px,.9fr)) minmax(70px,.6fr)}
+.et-in{width:100%;min-width:0;min-height:30px;padding:3px 8px;font-size:.82rem;font-weight:500;border:1px dashed var(--line);border-radius:8px;background:transparent;text-align:left}
+.et-in:hover{border-style:solid}.et-in:focus{border-style:solid;border-color:var(--brand2);background:var(--paper);outline:none}
+.et-in:not(:placeholder-shown){border-color:transparent;font-weight:700}
+.et-my .et-in{font-family:ui-monospace,Consolas,monospace;letter-spacing:.02em}
+@media (min-width:768px){html:not(.m-mobile) .et{overflow-x:auto}html:not(.m-mobile) .et-h,html:not(.m-mobile) .et-r,html:not(.m-mobile) .et-g{min-width:1080px}}
+@media (max-width:767px){.et-r .et-mm{grid-column:1/-1}}
+.m-mobile .et-r .et-mm{grid-column:1/-1}
 #syPill.warn{border-color:var(--accent);border-width:2px}
 #syPill.off{opacity:.8;font-weight:500}
 .sy-help{margin:8px 0;font-size:.9rem;line-height:1.6}.sy-help summary{cursor:pointer;font-weight:700;padding:4px 0}.sy-help ul{padding-left:1.2em;margin:4px 0}.sy-help li{margin:3px 0}
@@ -1488,7 +1497,7 @@ const BLANK=()=>({mode:S?.mode||'리모델링',example:false,info:{name:'',sex:'
    같은 PC를 여럿이 써도 서로의 고객이 보이지 않음. claude.ai 안에서는 이름 없이 그대로 */
 const IS_SITE0=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 const UID=(()=>{try{if(!IS_SITE0||!sessionStorage.getItem('bohum-tok'))return '';return String(JSON.parse(localStorage.getItem('bohum-team')||'{}').user||'')}catch(e){return ''}})();
-const PERU=['bohum-remodel-v2','bohum-remodel-list','bohum-todo','bohum-lkfav','bohum-lkown','bohum-lkmemo','bohum-lastbk','bohum-erpfold','bohum-aicost','bohum-aicache'];
+const PERU=['bohum-remodel-v2','bohum-remodel-list','bohum-todo','bohum-lkfav','bohum-lkown','bohum-lkmemo','bohum-inscode','bohum-lastbk','bohum-erpfold','bohum-aicost','bohum-aicache'];
 const NS=k=>UID&&PERU.includes(k)?k+'@'+UID:k;
 /* 이 브라우저에서 처음 로그인한 사람이 예전(이름 없이 저장된) 기록을 한 번만 이어받음 */
 try{if(UID&&!localStorage.getItem('bohum-legacy-owner')){PERU.forEach(k=>{const v=localStorage.getItem(k);if(v!=null&&localStorage.getItem(k+'@'+UID)==null)localStorage.setItem(k+'@'+UID,v)});localStorage.setItem('bohum-legacy-owner',UID)}}catch(e){}
@@ -1949,6 +1958,10 @@ async function syModal(mode,box,note){if(!SYNC_OK()){toast('웹사이트에서 �
     SY.applying=true;try{SYNCK.forEach(k=>{const v=bak.d[k];v==null?localStorage.removeItem(NS(k)):localStorage.setItem(NS(k),v)})}finally{SY.applying=false}sySet('dirty',true);localStorage.removeItem('bohum-sync-bak@'+UID);try{sessionStorage.setItem('bohum-sync-msg','직전 상태로 되돌렸습니다(곧 서버에도 올림)')}catch(e){}location.reload()};
   $('#syOff').onclick=async e=>{const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 서버 금고를 지웁니다';return}
     try{await syPost('del');sySet('on',false);sySet('at',null);sySet('dirty',false);syForget();close();toast('동기화를 끄고 서버 금고를 지웠습니다. 이 PC 기록은 그대로입니다')}catch(err){m.textContent=String(err.message||err)}}}
+/* 보험사 표: 내 전산코드 · 메모 (아이디별 저장 · 금고에 포함) */
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches?.('[data-ic],[data-im]'))return;const D=lkGet('bohum-inscode',{}),n=t.dataset.ic??t.dataset.im,o=D[n]||{};
+  if(t.dataset.ic!=null)o.c=t.value.trim().slice(0,40);else{o.m=t.value.slice(0,200);t.title=o.m}if(!o.c&&!o.m)delete D[n];else D[n]=o;lkSet('bohum-inscode',D)});
+document.addEventListener('focusin',e=>{if(e.target.matches?.('[data-ic]'))setTimeout(()=>e.target.select(),0)});
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-sync]')){e.preventDefault();syModal()}else if(e.target.closest?.('[data-bk]')){e.preventDefault();doBackup()}});
 document.addEventListener('visibilitychange',()=>{if(!SYNC_OK()||!syGet('on',false))return;
   if(document.hidden){if(syGet('dirty',false)){clearTimeout(SY.timer);syPush()}}
@@ -3611,8 +3624,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v58 · 2026.12.03';
-const UPDATES=[['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v59 · 2026.12.03';
+const UPDATES=[['2026.12.03','v59 보험사 전산 표에 회사마다 「내 전산코드」 · 「메모」 칸(적는 즉시 로그인한 이름별 저장 · 금고에 포함)'],['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3665,7 +3678,7 @@ function hlHTML(){const q=hlQ.trim().toLowerCase();if(!q)return '<p class="note"
     return `<div><b>${esc(n)}</b><span class="btns">${E?`<a class="btnlike" href="${esc(E)}" target="_blank" rel="noopener noreferrer">전산 ↗</a>`:''}${doc?`<a class="btnlike" href="${esc(doc)}" target="_blank" rel="noopener noreferrer">청구서 ↗</a>`:''}${dis?`<a class="btnlike" href="${esc(dis)}" target="_blank" rel="noopener noreferrer">약관 ↗</a>`:''}</span>
       <div class="nos">${tel?`<span>고객센터 <a class="tel" href="tel:${esc(tel)}"><b>${esc(tel)}</b></a></span>`:''}${fax?`<span>청구 팩스 <b>${esc(fax)}</b> <button type="button" class="ghost" data-copy="${esc(fax)}">복사</button></span>`:'<span>청구 팩스 · 콜센터에 확인</span>'}${INSHELP[n]?`<span>전산 헬프 <a class="tel" href="tel:${esc(INSHELP[n])}"><b>${esc(INSHELP[n])}</b></a></span>`:''}</div></div>`}).join('')}
 /* 홈 첫 화면: 원수사 전산 바둑판(누르면 그 회사 설계사 전산 새 탭). 전산 주소가 없으면 홈페이지 */
-function erpBoard(){const q=hlQ.trim().toLowerCase(),own=lkGet('bohum-lkown',{}),fav=lkGet('bohum-lkfav',[]);
+function erpBoard(){const q=hlQ.trim().toLowerCase(),own=lkGet('bohum-lkown',{}),fav=lkGet('bohum-lkfav',[]),my=lkGet('bohum-inscode',{});
   const G=[['손해','손해보험','var(--teal)'],['생명','생명보험','var(--navy)'],['공제','공제 · 우체국','var(--gold)']];
   const lk=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
   const rows=G.filter(([g])=>erpG==='all'||erpG===g).map(([g,t,c])=>{const L=INS.filter(r=>r[0]===g&&(!q||(r[1]+' '+r[2]).toLowerCase().includes(q)));if(!L.length)return '';
@@ -3674,12 +3687,14 @@ function erpBoard(){const q=hlQ.trim().toLowerCase(),own=lkGet('bohum-lkown',{})
       const logo=INSLOGO[n]?`<img src="${INSLOGO[n]}" alt="" loading="lazy">`:`<i>${esc((sn.match(/^[A-Za-z]+/)||[sn.slice(0,2)])[0].slice(0,3))}</i>`;
       return `<div class="et-r" style="--gc:${c}">
         <a class="et-n" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(n)} ${E?'설계사 전산':'홈페이지'}(새 탭)">${logo}<b>${esc(sn)}</b>${fav.includes(n)?'<s>★</s>':''}<em>${E?'전산 ↗':'홈 ↗'}</em></a>
+        <span class="et-c et-my" data-k="내 전산코드"><input class="et-in" data-ic="${esc(n)}" value="${esc(my[n]?.c||'')}" maxlength="40" placeholder="코드" aria-label="${esc(sn)} 내 전산코드" title="내 전산 아이디 · 코드(비밀번호는 적지 마세요). 누르면 전체 선택" autocomplete="off" spellcheck="false"></span>
+        <span class="et-c et-mm" data-k="메모"><input class="et-in" data-im="${esc(n)}" value="${esc(my[n]?.m||'')}" maxlength="200" placeholder="메모" aria-label="${esc(sn)} 메모" title="${esc(my[n]?.m||'이 회사 메모(지점 · 담당 · 수수료 등)')}" autocomplete="off"></span>
         <span class="et-c" data-k="고객센터">${tel?`<a href="tel:${esc(tel)}">${esc(tel)}</a>`:'-'}</span>
         <span class="et-c" data-k="인콜 모니터링">${INCALL[n]?`<a href="tel:${esc(INCALL[n])}"${n==='하나생명'?' title="아웃콜 모니터링"':''}>${esc(INCALL[n])}</a>`:'-'}</span>
         <span class="et-c" data-k="전산 헬프">${hp?`<a href="tel:${esc(hp)}">${esc(hp)}</a>`:'-'}</span>
         <span class="et-c" data-k="청구 팩스">${fax?`<button type="button" class="et-fax" data-copy="${esc(fax)}" title="눌러서 복사">${esc(fax)}</button>`:'-'}</span>
         <span class="et-l">${lk(r[4],'청구서')}${lk(r[5],'약관')}</span></div>`}).join('')}`}).join('');
-  return rows?`<div class="et-h"><span>보험사 (누르면 전산)</span><span>고객센터</span><span>인콜 모니터링</span><span>전산 헬프</span><span>청구 팩스</span><span>서류</span></div>${rows}`:'<p class="note">찾는 보험사가 없습니다.</p>'}
+  return rows?`<div class="et-h"><span>보험사 (누르면 전산)</span><span>내 전산코드</span><span>메모</span><span>고객센터</span><span>인콜 모니터링</span><span>전산 헬프</span><span>청구 팩스</span><span>서류</span></div>${rows}`:'<p class="note">찾는 보험사가 없습니다.</p>'}
 let erpG='all';
 function vHome(){
   const a=ageInfo(),i=S.info,rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),has=!S.example&&(i.name||S.pol.length);
@@ -3689,7 +3704,7 @@ function vHome(){
   $('#view').innerHTML=`${bkNudge()}<section class="panel erp-board${fold?' folded':''}"><div class="row"><h2><span class="eb-ic" aria-hidden="true">🏢</span>보험사 전산 · 고객센터 · 인콜 · 청구 팩스 <span class="eb-n">${INS.length}곳</span></h2><a href="#links" class="note" style="margin-left:auto">★즐겨찾기 · 주소 고치기 →</a><button type="button" class="eb-fold" id="ebFold" aria-expanded="${!fold}">${fold?'펼치기 ▾':'접기 ▴'}</button></div>
     <div class="row et-bar"><span class="seg" role="group" aria-label="보험사 종류">${[['all','전체',INS.length],['손해','손해',0],['생명','생명',0],['공제','공제',0]].map(([k,t,n])=>`<button type="button" data-erpg="${k}" aria-pressed="${erpG===k}">${t} ${n||INS.filter(r=>r[0]===k).length}</button>`).join('')}</span><input type="search" id="hlQ" value="${esc(hlQ)}" placeholder="보험사 이름으로 찾기 (예: 삼성, DB)" aria-label="보험사 찾기"></div>
     <div class="et" id="erpB">${erpBoard()}</div>
-    <p class="note">회사 이름을 누르면 설계사 전산이 새 탭으로 열립니다(「홈」은 전산 주소가 없어 홈페이지). 전화번호는 누르면 걸리고, 팩스 번호는 누르면 복사됩니다. 번호는 바뀔 수 있으니 처음 쓸 때 한 번 확인하세요.</p></section>
+    <p class="note">회사 이름을 누르면 설계사 전산이 새 탭으로 열립니다(「홈」은 전산 주소가 없어 홈페이지). 전화번호는 누르면 걸리고, 팩스 번호는 누르면 복사됩니다. 번호는 바뀔 수 있으니 처음 쓸 때 한 번 확인하세요. <b>내 전산코드 · 메모</b>는 적는 즉시 로그인한 이름별로 저장됩니다(☁️ 금고를 켜면 다른 PC에서도 보임). 비밀번호는 적지 마세요.</p></section>
   <div class="home-hero" style="margin-top:14px">
     <section class="panel cust-card"><div class="row"><h2>지금 고객</h2><span class="note">${today.getMonth()+1}월 ${today.getDate()}일 (${wd})</span>${teamCfg().pass?`<span class="note" style="margin-left:auto">👤 ${esc(teamCfg().user)} <button type="button" class="ghost" id="hOut">로그아웃</button> <button type="button" class="ghost" id="hAdm">팀원 관리</button></span>`:''}</div>
       ${has?`<div class="big">${esc(i.name||'(이름 없음)')} <span class="chip">${S.mode==='현황'?'현재 현황 안내':'리모델링'}</span></div>
