@@ -1643,7 +1643,7 @@ function vUpload(){
       <div class="row"><input type="password" id="aiKey" placeholder="sk-ant- 로 시작하는 API 키 붙여넣기" autocomplete="off" aria-label="API 키"><select id="aiMod" aria-label="AI 모델"><option value="auto">자동 절약 (글자 PDF=Haiku · 스캔=Sonnet, 추천)</option><option value="claude-sonnet-5-5">항상 Sonnet 5.5</option><option value="claude-opus-5-5">항상 Opus 5.5 (가장 비쌈)</option></select><button type="button" id="aiSave">저장</button><button type="button" class="ghost" id="aiDel">키 지우기</button></div>
       <p class="note">팀 비밀번호가 있으면 팀 서버를 먼저 씁니다. 개인 키는 팀 서버 없이 쓸 때만 넣으세요.</p></details>
       <p class="note">금액은 대략 환산(1달러≈${KRW.toLocaleString()}원)이며 실제 청구는 Anthropic 관리 화면 기준입니다.</p></details>
-    <p class="note">💡 절약 팁: KB 보장분석은 요약표(보통 3~5쪽)와 끝의 실효 · 해지 계약 쪽을 「안 읽을 쪽」에 적으면 그만큼 요금이 줄어듭니다(금액은 담보 상세 쪽 기준으로 씀). <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="reuse" checked style="width:18px;height:18px;min-height:0;flex:none;margin:0"> 같은 파일은 저장된 결과 쓰기(무료)</label></p>
+    <p class="note">💡 절약 팁: KB 보장분석은 요약표(보통 3~5쪽)와 끝의 실효 · 해지 계약 쪽을 「안 읽을 쪽」에 적으면 그만큼 요금이 줄어듭니다(금액은 담보 상세 쪽 기준으로 씀). <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="reuse" checked style="width:18px;height:18px;min-height:0;flex:none;margin:0"> 같은 파일은 저장된 결과 쓰기(무료)</label> <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="autoSkip" checked style="width:18px;height:18px;min-height:0;flex:none;margin:0"> 필요 없는 쪽 자동 건너뛰기(스캔본 · 요약표 · 실효/해지 · 표지)</label></p>
     <div class="row"><div class="btns"><button type="button" class="primary" id="btnRead" ${files.length?'':'disabled'}>자동으로 읽기</button><button type="button" id="btnStop" hidden>멈추기</button></div><span class="note" id="readState"></span></div>
     <div class="prog" id="prog" hidden><i></i></div>
     <div class="log" id="log"></div>
@@ -1705,7 +1705,9 @@ async function pdfPages(file,maxPages,skip){
     const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
     const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
     await page.render({canvasContext:ctx,viewport:vp}).promise;
-    out.push({blob:await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)),page:i});
+    /* 작은 그림(쪽 종류 고르기용, 아주 싼 Haiku로 봄) */
+    const tw=560,th=Math.round(cv.height*tw/cv.width),tv=document.createElement('canvas');tv.width=tw;tv.height=th;tv.getContext('2d').drawImage(cv,0,0,tw,th);
+    out.push({blob:await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)),thumb:await new Promise(r=>tv.toBlob(r,'image/jpeg',.7)),page:i});
   }
   return{pages:out,total:doc.numPages};
 }
@@ -1745,12 +1747,13 @@ function buildPrompt(kind,name,pageInfo,texts){
 - notes: 인쇄용 컨설턴트 메모. 상담 판단에 꼭 필요한 사실만 최대 3개, 각 30자 이내(예: 상령일, 신규 면책기간 동안 기존 유지, 해지 순서).
 - checks: 설계사가 확인할 일(계약자≠피보험자, 고지 기간·병력 고지, 직업 표기 차이, 약관 확인, 증권으로 전체 담보 확인 등). 짧게.
 
-형식(이것만):
+형식(이것만. 짧게 쓰기: 줄바꿈·띄어쓰기 없이 한 줄, 값이 없는 칸(빈 글자 "" · 0 · 빈 [] · 빈 guide)은 아예 빼고 쓴다):
 {"docType":"보장분석|가입제안서","customer":{"name":"","sex":"","birth":"YYYY-MM-DD(생년월일이 보이면. 주민번호 뒷자리는 절대 적지 않음)","age":"만 나이 숫자","job":"","drive":""},
  "policies":[{"isNew":false,"co":"보험사","nm":"상품명","term":"20년납 90세만기","start":"YYYY-MM-DD","end":"YYYY-MM-DD","prem":0,"remain":0,"tags":[],
-   "coverages":[{"sec":"질병","cat":"암","name":"일반암 진단비","amt":3000,"parent":""}],
+   "coverages":[["질병","암","일반암 진단비",3000],["질병","주요치료비","비급여 암수술",1000,"리셋월렛Ⅱ 통합한도(흥국화재)"]],
    "guide":{"period":"","renew":"","refund":"","start":"","reduce":"","waiver":"","limits":"","caution":""}}],
  "notes":[],"checks":[]}
+coverages 한 줄 = [sec, cat, name, amt] (통합한도 하위 항목만 5번째에 parent).
 ${texts?'\n[글자로 뽑은 쪽]\n'+texts:''}${texts?'':'\n자료는 첨부 이미지(쪽 순서대로)다.'}`;
 }
 
@@ -1832,9 +1835,9 @@ async function apiCall(prompt,opt={}){
   for(const b of opt.images||[])content.push({type:'image',source:{type:'base64',media_type:/png|webp|gif/.test(b.type||'')?b.type:'image/jpeg',data:await toB64(b)}});
   content.push({type:'text',text:prompt});
   /* 절약: 자동이면 글자 자료는 Haiku, 스캔 그림은 Sonnet. 옮겨 적기라 생각 깊이는 low */
-  const pick=apiModel();let model=pick==='auto'?(opt.images?.length?'claude-sonnet-5-5':'claude-haiku-5-5'):pick;
+  const pick=apiModel();let model=opt.model||(pick==='auto'?(opt.images?.length?'claude-sonnet-5-5':'claude-haiku-5-5'):pick);
   if(team&&model==='claude-opus-5-5')model='claude-sonnet-5-5';
-  const send=async fb=>{const body={model,max_tokens:32000,output_config:{effort:'low'},messages:[{role:'user',content}]};
+  const send=async fb=>{const body={model,max_tokens:opt.maxTokens||32000,output_config:{effort:'low'},messages:[{role:'user',content}]};
     fb=fb&&!/haiku/.test(model);if(fb)body.fallbacks='default';
     const hd=team?{'content-type':'application/json','x-team-pass':tc.pass,'x-team-user':encodeURIComponent(tc.user||''),'x-model':model}
       :{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
@@ -1860,6 +1863,22 @@ function aiCacheSet(k,r){let c=lkGet(AICACHE,[]).filter(x=>x.k!==k);c.unshift({k
   for(;c.length;c.pop()){try{localStorage.setItem(NS(AICACHE),JSON.stringify(c));return}catch(e){}}}
 async function getAI(){let s=null;try{s=await window.claude?.use?.('sample')}catch(e){}return s||(aiReady()?apiSample:null)}
 
+/* 절약 2: 스캔본 쪽을 작은 그림으로 Haiku에 먼저 보여 주고, 금액 읽기에 필요 없는 쪽(요약표 · 실효/해지 · 표지/동의/광고)은 비싼 Sonnet에 보내지 않음.
+   애매하면 읽음. 상세 쪽이 하나도 없으면 요약표도 읽음. 실패하면 전부 읽음 */
+async function triagePages(name,imgs,sig){
+  try{const lab=[];
+    for(let i=0;i<imgs.length;i+=20){const g=imgs.slice(i,i+20);
+      const t=await apiCall(`보험 서류의 쪽들을 작게 줄인 그림 ${g.length}장이다(순서대로). 각 쪽의 종류를 하나씩 골라라.
+list=계약 리스트(여러 계약의 보험사·상품·보험료 표) / detail=한 상품의 담보 상세(담보명·가입금액) / sum=보장분석 리포트의 요약·종합표(여러 계약 금액을 합친 표, 그래프, 점수) / lapse=실효·해지·만기된 계약 목록 / prop=가입제안서의 보장내용·보험료·조건·유의사항·해약환급금·납입면제 쪽 / etc=표지·목차·빈 쪽·개인정보 동의·회사 안내·광고 예시
+조금이라도 애매하면 detail. JSON 한 줄만: {"p":["list","detail",...]}`,{images:g.map(p=>p.thumb||p.blob),model:'claude-haiku-5-5',maxTokens:600,signal:sig});
+      const a=pickJSON(t).p;if(!Array.isArray(a)||a.length!==g.length)throw new Error('쪽 수가 맞지 않음');lab.push(...a)}
+    const hasDetail=lab.some(x=>x==='detail'||x==='prop');
+    const drop=new Set(['lapse','etc'].concat(hasDetail?['sum']:[]));
+    const keep=imgs.filter((p,i)=>!drop.has(lab[i])),gone=imgs.filter((p,i)=>drop.has(lab[i]));
+    if(!keep.length)return imgs;
+    if(gone.length){const nm={sum:'요약표',lapse:'실효·해지',etc:'표지·안내'};log(`✂️ ${name}: ${gone.map(p=>p.page+'쪽('+nm[lab[imgs.indexOf(p)]]+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄고 다시 읽으세요.`)}
+    return keep}
+  catch(e){if(e?.name==='AbortError')throw e;log(`${name}: 쪽 고르기를 못 해서 전부 읽습니다.`);return imgs}}
 async function readAll(){
   const sample=await getAI();
   if(!sample){toast('자동 읽기를 하려면 팀 비밀번호가 필요합니다');log('이 화면(웹사이트 · 다른 PC)에서는 위 「🔑 팀 비밀번호」를 저장하면 자동 읽기가 됩니다. 키 없이 쓰려면 3단계 「기존 계약 추가」 · 5단계 「담보 추가」로 직접 넣거나, 고객 백업 파일을 불러와 쓰세요.');const b=$('#aiBox');if(b)b.open=true;return}
@@ -1871,11 +1890,13 @@ async function readAll(){
     for(let fi=0;fi<files.length;fi++){
       const {f,kind,skip}=files[fi];
       /* 절약: 같은 파일 · 같은 설정이면 저장해 둔 결과를 다시 씀(요금 0원) */
-      const ck=await fileKey(f,[kind,skipSet(skip).size?[...skipSet(skip)].join(','):'',apiModel()].join('|')),hit=$('#reuse')?.checked!==false&&aiCacheGet(ck);
+      const autoSkip=$('#autoSkip')?.checked!==false;
+      const ck=await fileKey(f,[kind,skipSet(skip).size?[...skipSet(skip)].join(','):'',apiModel()+(autoSkip?'':'|all')].join('|')),hit=$('#reuse')?.checked!==false&&aiCacheGet(ck);
       if(hit){results.push(...hit);log(`${f.name}: 전에 읽은 결과를 다시 씁니다(요금 없음). 새로 읽으려면 「저장된 결과 쓰기」를 끄세요.`);continue}
       log(`${f.name} 쪽 나누는 중…`);
       const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40,skipSet(skip));
-      const imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
+      let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
+      if(sample===apiSample&&maxImg&&autoSkip&&imgs.length>=4){$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig)}
       if(imgs.length&&!maxImg){log(`${f.name}: 스캔본(그림) 쪽 ${imgs.length}개는 이 화면에서 읽을 수 없어 건너뜁니다.`)}
       const per=Math.max(1,Math.min(maxImg||1,12));
       const chunks=[];
@@ -1921,7 +1942,8 @@ function mergeResults(rs){
       if(!q.prem&&+p.prem)q.prem=+p.prem; if(!q.remain&&+p.remain)q.remain=+p.remain;
       (p.tags||[]).forEach(t=>{if(!q.tags.includes(t))q.tags.push(String(t))});
       for(const [k,v] of Object.entries(p.guide||{}))if(v&&!q.guide[k])q.guide[k]=String(v);
-      for(const c of p.coverages||[]){if(!c||!c.name)continue;const sec=SECS.some(s=>s[0]===c.sec)?c.sec:'기타',par=String(c.parent||'').trim(),nm=String(c.name).replace(/^\s*└\s*/,'');
+      for(let c of p.coverages||[]){if(Array.isArray(c))c={sec:c[0],cat:c[1],name:c[2],amt:c[3],parent:c[4]||''};/* 짧은 형식 [sec,cat,name,amt,parent] */
+        if(!c||!c.name)continue;const sec=SECS.some(s=>s[0]===c.sec)?c.sec:'기타',par=String(c.parent||'').trim(),nm=String(c.name).replace(/^\s*└\s*/,'');
         const ex=q.coverages.find(x=>x.sec===sec&&norm(x.name)===norm(nm)&&norm(x.parent)===norm(par));if(ex){if(!ex.amt)ex.amt=c.amt}else q.coverages.push({sec,cat:c.cat||'기타',name:nm,amt:c.amt,parent:par})}
     }
   }
@@ -3406,8 +3428,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v54 · 2026.12.03';
-const UPDATES=[['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v55 · 2026.12.03';
+const UPDATES=[['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
