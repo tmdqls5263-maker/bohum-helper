@@ -609,7 +609,8 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 .mcw,.tbl{border-radius:12px}
 .po-set{border-radius:12px}
 /* v56 금고 동기화 */
-#syPill{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,420px);min-height:34px;padding:6px 14px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:.82rem;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#syPill{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:60;min-width:36px;min-height:32px;padding:4px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:.8rem;font-weight:600;white-space:nowrap;cursor:pointer;opacity:.9}
+#syPill:hover{opacity:1}
 #syPill.warn{border-color:var(--accent);border-width:2px}
 #syPill.off{opacity:.8;font-weight:500}
 .sy-help{margin:8px 0;font-size:.9rem;line-height:1.6}.sy-help summary{cursor:pointer;font-weight:700;padding:4px 0}.sy-help ul{padding-left:1.2em;margin:4px 0}.sy-help li{margin:3px 0}
@@ -1845,15 +1846,15 @@ async function syCheck(auto){if(!SYNC_OK())return;SY.lastChk=Date.now();let box;
 const syAgo=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
 function syShow(){if(!SYNC_OK())return;let p=document.getElementById('syPill');
   if(!p){p=document.createElement('button');p.type='button';p.id='syPill';p.onclick=syPillClick;document.body.appendChild(p)}
-  const on=syGet('on',false);let t,c='';
-  if(SY.busy){t='☁️ 금고에 올리는 중…'}
-  else if(SY.newer){t='⬇ '+(SY.msg||'다른 PC 새 기록 · 눌러서 받기');c='warn'}
-  else if(!on){t='☁️ 금고 동기화 꺼짐 · 다른 PC에서도 쓰려면 켜기';c='off'}
-  else if(!SY.key){t='🔒 금고 잠김 · 눌러서 열기';c='warn'}
-  else if(SY.msg&&/실패|끝나/.test(SY.msg)){t='⚠ '+SY.msg;c='warn'}
-  else if(syGet('dirty',false)){t='☁️ 바뀐 내용 · 1분 안에 금고에 올림'}
-  else t='☁️ 금고 맞춤 완료 · '+(syAgo(syGet('last',0))||'최신');
-  p.textContent=t;p.className=c;p.title='금고(암호화 동기화) 열기'}
+  const on=syGet('on',false);let t,c='',tip;/* 작게: 짧은 글자만, 자세한 말은 마우스를 올리면 */
+  if(SY.busy){t='☁️ 올리는 중';tip='금고에 올리는 중…'}
+  else if(SY.newer){t='⬇ 새 기록';tip=SY.msg||'다른 PC 새 기록 · 눌러서 받기';c='warn'}
+  else if(!on){t='☁️';tip='금고 동기화 꺼짐 · 눌러서 켜기(다른 PC에서도 쓰기)';c='off'}
+  else if(!SY.key){t='🔒 잠김';tip='금고 잠김 · 눌러서 열기';c='warn'}
+  else if(SY.msg&&/실패|끝나/.test(SY.msg)){t='⚠ 동기화';tip=SY.msg;c='warn'}
+  else if(syGet('dirty',false)){t='☁️ …';tip='바뀐 내용 · 1분 안에 금고에 올림'}
+  else{t='☁️ ✓';tip='금고 맞춤 완료 · '+(syAgo(syGet('last',0))||'최신')}
+  p.textContent=t;p.className=c;p.title=tip+' (눌러서 금고 설정)';p.setAttribute('aria-label',tip)}
 function syPillClick(){if(SY.newer&&SY.key){const m=syGet('dirty',false);syApply(SY.key,SY.newer,m).catch(e=>{toast(e.message)});return}syModal()}
 /* 설명 · 설정 창 */
 const SY_HELP=`<details class="sy-help"><summary>금고 동기화가 무엇인가요? (꼭 읽어 주세요)</summary>
@@ -3588,8 +3589,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v56 · 2026.12.03';
-const UPDATES=[['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v57 · 2026.12.03';
+const UPDATES=[['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3720,7 +3721,6 @@ function vHome(){
 let TJ='';
 /* 백업 알림: 저장 고객이 있고 14일 넘게 백업 안 했을 때 */
 function bkNudge(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null,syOn=IS_SITE0&&UID&&syGet('on',false);
-  if(IS_SITE0&&UID&&!syOn&&n)return `<div class="h-notice" style="margin-bottom:14px"><span>☁️ <b>금고 동기화</b> · 저장된 고객 ${n}명을 나만 아는 비밀번호로 잠가 서버에 맡기면, <b>다른 PC에서도 같은 이름으로 로그인해 그대로</b> 쓸 수 있습니다(서버 · 팀장도 내용을 못 봄).</span><button type="button" data-sync>금고 켜기 · 설명 보기</button></div>`;
   if(!n||(days!=null&&days<(syOn?30:14)))return '';
   return `<div class="h-notice" style="margin-bottom:14px"><span>💾 <b>백업 ${days==null?'한 번도 안 함':days+'일 지남'}</b> · 저장된 고객 ${n}명은 이 브라우저에만 있습니다. 기록 삭제 · PC 교체 때 사라질 수 있어요.</span><button type="button" id="bkGo">백업하러 가기</button></div>`}
 /* 할 일: 이 기기에만 저장 */
