@@ -331,6 +331,15 @@ a.one-erp img{height:32px;width:auto;display:block}
 .lk .no button{min-height:30px;padding:2px 9px;font-size:.78rem}
 .lk .ed{display:flex;gap:6px} .lk .ed input{min-height:34px;font-size:.85rem}
 .lk-sec{margin:6px 0 0;font-size:1rem;color:var(--navy)}
+/* v50 내 주소 고치기: 보험사마다 한 줄(☆ · 전산 주소 · 고객센터 · 팩스) */
+.lk-eds{display:grid;gap:4px;max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.lk-ed{display:grid;grid-template-columns:minmax(110px,1fr) 34px minmax(160px,2.2fr) minmax(110px,1fr) minmax(110px,1fr);gap:6px;align-items:center;min-width:0}
+.lk-ed b{font-size:.9rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-ed input{min-height:34px;font-size:.85rem;min-width:0;width:100%}
+.lk-ed .star{border:0;background:transparent;min-height:32px;padding:0;font-size:1.15rem;color:var(--muted)}
+.lk-ed .star[aria-pressed="true"]{color:var(--yellow-ink)}
+@media (max-width:760px){.lk-ed{grid-template-columns:1fr 34px;padding:6px 0;border-bottom:1px solid var(--line)}.lk-ed input{grid-column:1/-1}}
+html.m-mobile .lk-ed{grid-template-columns:1fr 34px}html.m-mobile .lk-ed input{grid-column:1/-1}
 /* ───── 모바일 화면(html.m-mobile): 폭 760px 미만이면 자동, 위쪽 버튼으로 PC/모바일 바꾸기 ───── */
 .m-only{display:none!important}
 .m-mobile .m-only{display:inline-flex!important}
@@ -550,7 +559,6 @@ nav.tooltabs a b{font-size:.98rem}
     <a href="#home" id="tabHome" style="--tc:var(--c-home)"><i class="ti" aria-hidden="true">🏠</i><b>홈</b><span class="ts">홈</span></a>
     <a href="#info" id="tabRemodel" style="--tc:var(--c-rem)"><i class="ti" aria-hidden="true">📊</i><b>보장분석 리모델링</b><small>계약 · 보험료 · 담보 비교 · 엑셀</small><span class="ts">보장분석</span></a>
     <a href="#claims" id="tabClaims" style="--tc:var(--c-clm)"><i class="ti" aria-hidden="true">🏥</i><b>청구 · 알릴의무</b><small>심평원 진료기록 · 숨은 보험금 · 실손 세대비교</small><span class="ts">청구</span></a>
-    <a href="#links" id="tabLinks" style="--tc:var(--c-lnk)"><i class="ti" aria-hidden="true">🔗</i><b>설계사 바로가기</b><small>보험사 전산 · 청구서 · 콜센터 · 팩스</small><span class="ts">바로가기</span></a>
     <a href="#tools" id="tabTools" style="--tc:var(--c-tool)"><i class="ti" aria-hidden="true">🧰</i><b>업무 도구</b><small>PDF 합치기 · 개인정보 가리기 · 계산기</small><span class="ts">도구</span></a>
   </nav>
   <nav class="steps" aria-label="작업 단계">
@@ -1479,7 +1487,7 @@ function render(){
   if(!inCl&&id)lastStep=id;
   {const ar=inCl?id:'remodel';if(document.body.dataset.area!==ar)document.body.dataset.area=ar}
   $('#tabRemodel').setAttribute('href','#'+lastStep);
-  [['#tabHome',id==='home'],['#tabRemodel',!inCl],['#tabClaims',id==='claims'],['#tabLinks',id==='links'],['#tabTools',id==='tools']].forEach(([s,on])=>{if(on)$(s).setAttribute('aria-current','page');else $(s).removeAttribute('aria-current')});
+  [['#tabHome',id==='home'||id==='links'],['#tabRemodel',!inCl],['#tabClaims',id==='claims'],['#tabTools',id==='tools']].forEach(([s,on])=>{if(on)$(s).setAttribute('aria-current','page');else $(s).removeAttribute('aria-current')});
   $('nav.steps').hidden=inCl;$('#stepnav').hidden=inCl;$('.grid>aside').hidden=['home','links','tools'].includes(id);
   document.querySelectorAll('nav.steps a').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
@@ -3250,6 +3258,11 @@ function vLinks(){
     .sort((a,b)=>(fav.includes(b[1])-fav.includes(a[1]))||(mine.has(b[1])-mine.has(a[1])));
   const a=(u,t,c='')=>u?`<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
   const num=(k,v)=>`<span class="k">${k}</span>${v?`<b>${/팩스/.test(k)?esc(v):`<a class="tel" href="tel:${esc(v)}">${esc(v)}</a>`}</b><button type="button" data-copy="${esc(v)}">복사</button>`:'<span class="note">콜센터에 확인</span><span></span>'}`;
+  const edRow=r=>{const [,n,,erp,,,,tel0,fax0]=r,o=own[n]||{},fx=INSFIX[n]||{};
+    return `<div class="lk-ed"><b>${esc(n)}</b><button type="button" class="star" data-fav="${esc(n)}" aria-pressed="${fav.includes(n)}" aria-label="${esc(n)} 즐겨찾기">${fav.includes(n)?'★':'☆'}</button>
+      <input data-own="${esc(n)}" data-k="erp" value="${esc(o.erp||'')}" placeholder="${esc(erp?'기본 전산 주소 사용':'전산 주소 https://…')}" aria-label="${esc(n)} 전산 주소">
+      <input data-own="${esc(n)}" data-k="tel" value="${esc(o.tel||'')}" placeholder="${esc(tel0||fx.tel||'고객센터')}" aria-label="${esc(n)} 고객센터">
+      <input data-own="${esc(n)}" data-k="fax" value="${esc(o.fax||'')}" placeholder="${esc(fax0||fx.fax||'청구 팩스')}" aria-label="${esc(n)} 청구 팩스"></div>`};
   const card=r=>{const [g,n,,erp,doc,dis,home,tel0,fax0]=r,o=own[n]||{},E=o.erp||erp,fx=INSFIX[n]||{},tel=tel0||fx.tel||'',fax=fax0||fx.fax||'',help=INSHELP[n]||'';
     return `<div class="lk${fav.includes(n)?' fav':''}${mine.has(n)?' mine':''}" style="border-left:4px solid var(${g==='손해'?'--c-rem':g==='생명'?'--c-lnk':'--c-tool'})"><h3>${esc(n)}${mine.has(n)?'<span class="chip new">지금 고객 계약</span>':''}<button type="button" class="star" data-fav="${esc(n)}" aria-pressed="${fav.includes(n)}" aria-label="${esc(n)} 즐겨찾기">${fav.includes(n)?'★':'☆'}</button></h3>
       <div class="go">${a(E,'전산 접속','erp')}${a(doc,'청구서류 · 청구서')}${a(dis,'약관 · 공시실')}${a(home,'홈페이지')}${!E?'<span class="note">전산 주소는 「고치기」로 넣어 주세요</span>':''}</div>
@@ -3260,12 +3273,11 @@ function vLinks(){
         <span class="note">이 기기에만 저장 · 비워 두면 기본값</span></div></details></div>`};
   const sec=g=>{const L=list.filter(r=>r[0]===g);return L.length?`<h3 class="lk-sec">${g==='공제'?'공제':g+'보험'} <span class="note">${L.length}곳</span></h3><div class="lk-grid">${L.map(card).join('')}</div>`:''};
   $('#view').innerHTML=`<section class="panel">
-    <div class="row"><h2>설계사 바로가기</h2><span class="note">기준 ${LKDATE}</span></div>
+    <div class="row"><h2>보험사 ★즐겨찾기 · 내 주소 고치기</h2><a href="#home" class="note" style="margin-left:auto">← 홈 보험사 표</a></div>
     <div class="lk-top"><input type="search" id="lkQ" value="${esc(lkQ)}" placeholder="보험사 찾기 (예: 삼성, 메리츠, 라이나)" aria-label="보험사 찾기">
       <span class="seg" role="group" aria-label="구분">${['전체','손해','생명','공제'].concat(mine.size?['고객']:[]).map(g=>`<button type="button" class="on" data-lkg="${g}" aria-pressed="${lkG===g}">${g==='고객'?'지금 고객 '+mine.size:g}</button>`).join('')}</span></div>
-    <p class="note">「전산 접속」은 각 보험사 설계사 전산(로그인은 직접), 「청구서류 · 청구서」는 보험사 공식 청구 안내 쪽입니다. 청구서는 그 쪽에서 PDF를 받아 인쇄하세요(이 도우미 안에서는 인쇄 창을 열 수 없습니다). ☆를 누르면 맨 위에 고정됩니다.</p>
-    <div class="callout"><b>팩스 · 번호 주의</b> 설계사용 공개 모음 4곳을 대조해 두 곳 이상 같은 번호만 넣었습니다. 보험사가 바꿀 수 있으니 진단서 · 영수증처럼 민감한 서류를 보내기 전에 콜센터나 청구 안내 쪽에서 번호를 한 번 더 확인하세요. 다르게 나온 곳은 비워 두었습니다.</div>
-    ${list.length?['손해','생명','공제'].map(sec).join(''):'<p class="note">찾는 보험사가 없습니다.</p>'}
+    <p class="note">☆를 누르면 홈 표 맨 위에 고정됩니다. 칸을 비워 두면 기본값을 쓰고, 적으면 이 기기에서만 내 주소 · 번호로 바뀝니다(전산 주소는 https:// 로 시작). 기준 ${LKDATE}</p>
+    ${list.length?`<div class="lk-eds">${list.map(edRow).join('')}</div>`:'<p class="note">찾는 보험사가 없습니다.</p>'}
   </section>
   <section class="panel" style="margin-top:14px"><h2>공통 바로가기</h2>
     ${[...new Set(LKCOMMON.map(x=>x[0]))].map(gr=>`<div class="lk"><h3 style="font-size:.95rem">${esc(gr)}</h3><div class="go">${LKCOMMON.filter(x=>x[0]===gr).map(([,t,u])=>a(u,esc(t))).join('')}</div></div>`).join('')}
@@ -3283,8 +3295,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v49 · 2026.12.03';
-const UPDATES=[['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v50 · 2026.12.03';
+const UPDATES=[['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3353,7 +3365,7 @@ function vHome(){
   const a=ageInfo(),i=S.info,rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),has=!S.example&&(i.name||S.pol.length);
   const recent=Object.entries(loadList()).sort((x,y)=>(y[1].t||0)-(x[1].t||0)).slice(0,5),sang=homeSang(),fav=lkGet('bohum-lkfav',[]);
   const today=new Date(),wd='일월화수목금토'[today.getDay()];
-  $('#view').innerHTML=`<section class="panel erp-board"><div class="row"><h2>보험사 전산 · 고객센터 · 인콜 · 청구 팩스</h2><a href="#links" class="note" style="margin-left:auto">주소 바꾸기 · ★즐겨찾기 →</a></div>
+  $('#view').innerHTML=`<section class="panel erp-board"><div class="row"><h2>보험사 전산 · 고객센터 · 인콜 · 청구 팩스</h2><a href="#links" class="note" style="margin-left:auto">★즐겨찾기 · 주소 고치기 →</a></div>
     <div class="row et-bar"><span class="seg" role="group" aria-label="보험사 종류">${[['all','전체',INS.length],['손해','손해',0],['생명','생명',0],['공제','공제',0]].map(([k,t,n])=>`<button type="button" data-erpg="${k}" aria-pressed="${erpG===k}">${t} ${n||INS.filter(r=>r[0]===k).length}</button>`).join('')}</span><input type="search" id="hlQ" value="${esc(hlQ)}" placeholder="보험사 이름으로 찾기 (예: 삼성, DB)" aria-label="보험사 찾기"></div>
     <div class="et" id="erpB">${erpBoard()}</div>
     <p class="note">회사 이름을 누르면 설계사 전산이 새 탭으로 열립니다(「홈」은 전산 주소가 없어 홈페이지). 전화번호는 누르면 걸리고, 팩스 번호는 누르면 복사됩니다. 번호는 바뀔 수 있으니 처음 쓸 때 한 번 확인하세요.</p></section>
@@ -3367,14 +3379,13 @@ function vHome(){
       ${recent.length?`<h3 style="margin-top:6px">최근 고객</h3><div class="dt-list" style="margin:0">${recent.map(([id,x])=>`<div><span class="chip">${esc(x.mode==='현황'?'현황':'리모델링')}</span><span class="nm">${esc(x.name)} <span class="note">${esc(x.date||'')} · 계약 ${x.n||0}건</span></span><span class="bt">${id===S.cid?'<span class="note">지금</span>':`<button type="button" data-hopen="${id}">열기</button>`}</span></div>`).join('')}</div>`:''}
     </section>
     <section class="panel" id="todoBox">${todoHTML()}</section></div>
-  <section class="panel" style="margin-top:14px"><div class="h-sites" style="border:0;padding:0"><span class="note">자주 쓰는 사이트</span>${LKCOMMON.slice(0,8).map(([,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}<a href="#links" class="more">전체 →</a></div>
+  <section class="panel" style="margin-top:14px"><div class="h-sites" style="border:0;padding:0"><span class="note">자주 쓰는 사이트</span>${LKCOMMON.slice(0,8).map(([,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}<a href="#links" class="more">전체 · 상급종합병원 · 메모 →</a></div>
     </section>
   <section class="panel" style="margin-top:14px"><h2>무엇을 할까요?</h2>
     <div class="quick">
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
       <a href="#claims" style="--tc:var(--c-clm)"><i>🏥</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
-      <a href="#links" style="--tc:var(--c-lnk)"><i>🔗</i><b>보험사 전산 · 청구서</b>39곳 전산 · 콜센터 · 팩스</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDoc"><i>📎</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMask"><i>⬛</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDocs"><i>🧾</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
@@ -3394,7 +3405,7 @@ function vHome(){
     <div class="g-three" style="margin-top:10px">
       <div><b>① 보장분석 리모델링</b><br>고객정보 → 자료 올리기(PDF) → 계약 유지/해지 → 보험료 → 담보 비교 → 신규가입 안내 → 엑셀 저장. 입력은 이 브라우저에 자동 저장됩니다.</div>
       <div><b>② 청구 · 알릴의무</b><br>고객 동의를 받은 심평원 「내 진료정보 열람」 PDF를 올리면 알릴의무 · 청구 가능 건 · 실손 세대비교를 정리합니다. 파일은 저장하지 않습니다.</div>
-      <div><b>③ 바로가기 · 도구</b><br>보험사 전산 · 청구서 · 번호, PDF 합치기 · 가리기 · 서명, 계산기, 카톡 문구. 모두 이 화면 안에서 처리합니다.</div></div>
+      <div><b>③ 보험사 표 · 도구</b><br>홈 맨 위 표에서 보험사 전산 · 번호, 업무 도구에서 PDF 합치기 · 가리기 · 서명, 계산기, 카톡 문구. 모두 이 화면 안에서 처리합니다.</div></div>
     <ul style="margin:10px 0 0;padding-left:18px;font-size:.9rem">${UPDATES.map(([d,t])=>`<li><b>${d}</b> ${esc(t)}</li>`).join('')}</ul>
     <p class="note" style="margin-top:8px">다른 PC로 옮길 때는 1단계 「저장된 고객」의 <b>백업 파일 저장</b> → 다른 PC에서 <b>백업 불러오기</b>.</p></details></section>`;
   const v=$('#view');
