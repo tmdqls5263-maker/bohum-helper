@@ -608,6 +608,13 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 .pol-t input,.pol-t select{border-radius:8px}
 .mcw,.tbl{border-radius:12px}
 .po-set{border-radius:12px}
+/* v56 금고 동기화 */
+#syPill{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;max-width:min(92vw,420px);min-height:34px;padding:6px 14px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:.82rem;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#syPill.warn{border-color:var(--accent);border-width:2px}
+#syPill.off{opacity:.8;font-weight:500}
+.sy-help{margin:8px 0;font-size:.9rem;line-height:1.6}.sy-help summary{cursor:pointer;font-weight:700;padding:4px 0}.sy-help ul{padding-left:1.2em;margin:4px 0}.sy-help li{margin:3px 0}
+#syBox .lg-card{max-height:calc(100vh - 32px);overflow:auto}
+@media print{#syPill,#syBox{display:none!important}}
 </style>
 
 <div class="wrap">
@@ -1607,7 +1614,7 @@ function custPanel(){
   const L=Object.entries(loadList()).sort((a,b)=>b[1].t-a[1].t);
   return `<section class="panel">
     <div class="row"><h2>저장된 고객 <span class="note">${L.length}명</span></h2>
-      <div class="btns"><button type="button" id="bkSave" ${L.length?'':'disabled'}>백업 파일 저장</button><label class="btnlike" for="bkIn">백업 불러오기</label><input type="file" id="bkIn" accept="application/json,.json" hidden></div></div>
+      <div class="btns"><button type="button" id="bkSave" ${L.length?'':'disabled'}>백업 파일 저장</button><label class="btnlike" for="bkIn">백업 불러오기</label><input type="file" id="bkIn" accept="application/json,.json" hidden>${IS_SITE0&&UID?'<button type="button" data-sync>☁️ 다른 PC와 맞추기(금고)</button>':''}</div></div>
     ${L.length?`<div class="tbl"><table><thead><tr><th>고객</th><th>업무</th><th>상담일</th><th>담당</th><th class="r">계약</th><th>마지막 수정</th><th></th></tr></thead><tbody>
       ${L.map(([id,x])=>`<tr${id===S.cid?' class="is-new"':''}><td><b>${esc(x.name)}</b>${id===S.cid?' <span class="chip new">지금 고객</span>':''}</td><td>${esc(x.mode)}</td><td class="num">${esc(x.date)}</td><td>${esc(x.agent)}</td><td class="r num">${x.n}건</td>
         <td class="note num">${new Date(x.t).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})}</td>
@@ -1772,9 +1779,162 @@ function teamCfg(){const t=lkGet(TKEY,{});return{url:t.url||TEAMSRV,pass:tokGet(
 const IS_SITE=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 async function teamPost(path,data,extra={}){const r=await fetch(teamCfg().url.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json',...extra},body:JSON.stringify(data||{})});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('팀 서버 오류 '+r.status));e.type=j?.error?.type;throw e}return j}
+/* ───────── 금고(암호화 동기화) · v56 ─────────
+   고객 · 할 일 · 일정 · 즐겨찾기 · 메모를 그 사람만 아는 '동기화 비밀번호'로 이 브라우저 안에서 잠가(AES-256-GCM)
+   팀 서버에 맡긴다. 서버 · 팀장은 비밀번호를 모르므로 내용을 볼 수 없다(서버에는 알아볼 수 없는 글자 덩어리만).
+   다른 PC에서 같은 이름으로 로그인 → 동기화 비밀번호 → 그대로 열림. 비밀번호를 잊으면 누구도 못 엶(백업 파일 병행) */
+const SYNCK=PERU.filter(k=>!['bohum-aicache','bohum-erpfold'].includes(k));
+const SY={key:null,busy:false,timer:0,first:0,applying:false,newer:null,lastChk:0,msg:''};
+const syK=n=>'bohum-sync-'+n+'@'+UID;
+const syGet=(n,d)=>{try{const v=localStorage.getItem(syK(n));return v==null?d:JSON.parse(v)}catch(e){return d}};
+const sySet=(n,v)=>{try{v==null?localStorage.removeItem(syK(n)):localStorage.setItem(syK(n),JSON.stringify(v))}catch(e){}};
+const SYNC_OK=()=>IS_SITE0&&!!UID&&!!tokGet();
+const b64e=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function syDerive(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64d(salt),iterations:310000},k,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function syGz(u8,pack){if(typeof CompressionStream==='undefined')return null;const s=new Blob([u8]).stream().pipeThrough(pack?new CompressionStream('gzip'):new DecompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}
+const sySnap=()=>{const d={};SYNCK.forEach(k=>{const v=localStorage.getItem(NS(k));if(v!=null)d[k]=v});return d};
+async function syLock(key,salt){let u8=new TextEncoder().encode(JSON.stringify({v:1,t:Date.now(),d:sySnap()}));const z=await syGz(u8,true);if(z)u8=z;
+  const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,u8));
+  return{v:1,salt,iv:b64e(iv),ct:b64e(ct),gz:!!z}}
+async function syOpen(key,box){let u8;try{u8=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(box.iv)},key,b64d(box.ct)))}catch(e){const er=new Error('동기화 비밀번호가 맞지 않습니다');er.code='badpw';throw er}
+  if(box.gz)u8=await syGz(u8,false);return JSON.parse(new TextDecoder().decode(u8))}
+/* 열쇠: 「이 PC 기억」이면 localStorage, 아니면 이 창(sessionStorage)에만. 비밀번호 자체는 어디에도 저장하지 않음 */
+async function syKey(){if(SY.key)return SY.key;let ck=syGet('ck','');try{ck=ck||sessionStorage.getItem('bohum-synck@'+UID)||''}catch(e){}if(!ck)return null;
+  try{SY.key=await crypto.subtle.importKey('raw',b64d(ck),{name:'AES-GCM'},true,['encrypt','decrypt'])}catch(e){}return SY.key}
+async function syUseKey(key,remember){SY.key=key;const raw=b64e(new Uint8Array(await crypto.subtle.exportKey('raw',key)));sySet('ck',remember?raw:null);try{sessionStorage.setItem('bohum-synck@'+UID,raw)}catch(e){}}
+function syForget(){SY.key=null;sySet('ck',null);try{sessionStorage.removeItem('bohum-synck@'+UID)}catch(e){}}
+const syPost=(p,d)=>teamPost('/v1/sync/'+p,d||{},{'x-team-pass':tokGet()});
+/* 이 PC에서 바뀐 것 감지(값이 실제로 바뀐 때만) → 1분 조용하면 올림(계속 고쳐도 10분마다는 올림) */
+(()=>{if(!UID)return;const P=Storage.prototype,o=P.setItem,r=P.removeItem,W=new Set(SYNCK.map(k=>NS(k)));
+  const hit=(st,k,old,v)=>{if(st!==localStorage||SY.applying||!W.has(k)||old===v||!syGet('on',false))return;
+    if(!syGet('dirty',false))SY.first=Date.now();sySet('dirty',true);clearTimeout(SY.timer);
+    SY.timer=setTimeout(()=>syPush(),Date.now()-(SY.first||Date.now())>6e5?1000:60000);syShow()};
+  P.setItem=function(k,v){const old=this===localStorage?this.getItem(k):null;o.call(this,k,v);hit(this,k,old,String(v))};
+  P.removeItem=function(k){const old=this===localStorage?this.getItem(k):null;r.call(this,k);hit(this,k,old,null)}})();
+async function syPush(){if(!SYNC_OK()||SY.busy||!syGet('on',false))return;const key=await syKey();if(!key)return syShow();
+  SY.busy=true;syShow();
+  try{const j=await syPost('put',{box:await syLock(key,syGet('salt','')),base:syGet('at',null)});sySet('at',j.at);sySet('dirty',false);sySet('last',Date.now());SY.first=0;SY.newer=null}
+  catch(e){if(e.type==='conflict'){SY.busy=false;return syCheck(false)}else if(e.type==='team_pass'){SY.msg='로그인이 끝나 못 올렸습니다 · 다시 로그인'}else SY.msg='올리기 실패: '+(e.message||e)}
+  finally{SY.busy=false;syShow()}}
+/* 받은 기록과 이 PC 기록이 둘 다 바뀌었을 때: 고객은 같은 고객이면 나중에 고친 쪽, 할 일은 합침, 지금 고객 화면은 이 PC 것 */
+function syMerge(rem){const out={...rem},loc=k=>localStorage.getItem(NS(k)),J=(s,d)=>{try{return JSON.parse(s)??d}catch(e){return d}};
+  const L=J(rem['bohum-remodel-list'],{}),M=J(loc('bohum-remodel-list'),{});for(const[id,x]of Object.entries(M))if(!L[id]||(+x.t||0)>(+L[id].t||0))L[id]=x;if(Object.keys(L).length)out['bohum-remodel-list']=JSON.stringify(L);
+  const T=J(rem['bohum-todo'],[]),U=J(loc('bohum-todo'),[]),tk=x=>(x.t||'')+'|'+(x.due||'');U.forEach(x=>{const i=T.findIndex(y=>tk(y)===tk(x));if(i<0)T.push(x);else if(x.done)T[i].done=true});if(T.length)out['bohum-todo']=JSON.stringify(T);
+  if(loc('bohum-remodel-v2'))out['bohum-remodel-v2']=loc('bohum-remodel-v2');
+  SYNCK.forEach(k=>{if(out[k]==null&&loc(k)!=null)out[k]=loc(k)});return out}
+const syHasLocal=()=>Object.keys((()=>{try{return JSON.parse(localStorage.getItem(NS('bohum-remodel-list')))||{}}catch(e){return{}}})()).length>0||(()=>{try{return(JSON.parse(localStorage.getItem(NS('bohum-todo')))||[]).length>0}catch(e){return false}})();
+/* 서버 금고를 이 PC에 펼침(바꾸기 전 이 PC 기록은 bohum-sync-bak 에 한 벌 보관 → 「되돌리기」) */
+async function syApply(key,box,merge){const o=await syOpen(key,box),d=merge?syMerge(o.d||{}):(o.d||{});
+  try{localStorage.setItem('bohum-sync-bak@'+UID,JSON.stringify({t:Date.now(),d:sySnap()}))}catch(e){}
+  SY.applying=true;try{SYNCK.forEach(k=>{const v=d[k];v==null?localStorage.removeItem(NS(k)):localStorage.setItem(NS(k),v)})}finally{SY.applying=false}
+  sySet('on',true);sySet('salt',box.salt);sySet('at',box.at);sySet('dirty',!!merge);
+  try{sessionStorage.setItem('bohum-sync-msg',merge?'다른 PC 기록과 이 PC 기록을 합쳤습니다(곧 서버에도 올림)':'다른 PC에서 쓴 기록을 받아 왔습니다')}catch(e){}
+  location.reload()}
+/* 사이트를 열 때 · 다시 돌아왔을 때 서버 금고 확인 */
+async function syCheck(auto){if(!SYNC_OK())return;SY.lastChk=Date.now();let box;
+  try{box=(await syPost('get')).box}catch(e){SY.msg='금고 확인 실패: '+(e.message||e);return syShow()}
+  if(!box){if(syGet('on',false)){sySet('on',false);sySet('at',null);syForget();SY.msg='서버 금고가 지워져 동기화가 꺼졌습니다'}return syShow()}
+  const key=await syKey();
+  if(!key){let later=false;try{later=!!sessionStorage.getItem('bohum-sync-later')}catch(e){}if(!auto||!later)syModal('unlock',box);return syShow()}
+  if(box.at===syGet('at',null)){SY.newer=null;if(syGet('dirty',false))syPush();return syShow()}
+  try{if(auto&&!syGet('dirty',false)&&!SY.applyingNow){SY.applyingNow=1;return await syApply(key,box,false)}
+    SY.newer=box;SY.msg=syGet('dirty',false)?'다른 PC 새 기록이 있습니다 · 눌러서 합치기':'다른 PC 새 기록이 있습니다 · 눌러서 받기';syShow()}
+  catch(e){if(e.code==='badpw'){syForget();syModal('unlock',box,'다른 PC에서 동기화 비밀번호를 바꿨습니다. 새 비밀번호를 넣어 주세요.')}else{SY.msg='금고 열기 실패: '+(e.message||e);syShow()}}}
+const syAgo=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/6e4);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+function syShow(){if(!SYNC_OK())return;let p=document.getElementById('syPill');
+  if(!p){p=document.createElement('button');p.type='button';p.id='syPill';p.onclick=syPillClick;document.body.appendChild(p)}
+  const on=syGet('on',false);let t,c='';
+  if(SY.busy){t='☁️ 금고에 올리는 중…'}
+  else if(SY.newer){t='⬇ '+(SY.msg||'다른 PC 새 기록 · 눌러서 받기');c='warn'}
+  else if(!on){t='☁️ 금고 동기화 꺼짐 · 다른 PC에서도 쓰려면 켜기';c='off'}
+  else if(!SY.key){t='🔒 금고 잠김 · 눌러서 열기';c='warn'}
+  else if(SY.msg&&/실패|끝나/.test(SY.msg)){t='⚠ '+SY.msg;c='warn'}
+  else if(syGet('dirty',false)){t='☁️ 바뀐 내용 · 1분 안에 금고에 올림'}
+  else t='☁️ 금고 맞춤 완료 · '+(syAgo(syGet('last',0))||'최신');
+  p.textContent=t;p.className=c;p.title='금고(암호화 동기화) 열기'}
+function syPillClick(){if(SY.newer&&SY.key){const m=syGet('dirty',false);syApply(SY.key,SY.newer,m).catch(e=>{toast(e.message)});return}syModal()}
+/* 설명 · 설정 창 */
+const SY_HELP=`<details class="sy-help"><summary>금고 동기화가 무엇인가요? (꼭 읽어 주세요)</summary>
+  <p><b>비유:</b> 고객 자료를 <b>자물쇠 달린 금고</b>에 넣고, <b>번호는 나만</b> 압니다. 그 금고를 팀 서버(보관창고)에 맡깁니다. 창고 주인(팀장 · 서버 회사)은 보관만 할 뿐 <b>열 수 없습니다.</b> 다른 PC에서 같은 이름으로 로그인하고 금고 번호(동기화 비밀번호)를 넣으면 그대로 열립니다.</p>
+  <p><b>금고에 들어가는 것:</b> 저장된 고객(고객정보 · 계약 · 담보 · 건강/상담 메모), 지금 고객 화면, 할 일 · 일정, ★즐겨찾기 · 내 주소 · 내 메모, AI 사용 금액 기록. <b>안 들어가는 것:</b> AI로 읽은 PDF 결과 보관분(그 PC에서 다시 읽으면 됨), 청구 · 알릴의무 진료기록(원래 저장 안 함).</p>
+  <p><b>어떻게 잠그나:</b> 이 브라우저 안에서 동기화 비밀번호로 열쇠를 만들고(PBKDF2 31만 번 반복), 그 열쇠로 은행 수준 암호(AES-256)로 잠근 뒤 올립니다. 비밀번호와 열쇠는 서버로 가지 않습니다.</p>
+  <p><b>언제 올라가나:</b> 고친 뒤 1분 동안 더 고치지 않으면 자동으로 올라갑니다(계속 고쳐도 10분마다, 로그아웃할 때도). 오른쪽 아래 ☁️ 표시로 상태를 볼 수 있습니다.</p>
+  <p><b>다른 PC에서:</b> 사이트를 열고 같은 이름으로 로그인 → 「금고 열기」에 동기화 비밀번호 → 끝. 「이 PC에서 다시 묻지 않기」를 켜면 다음부터는 안 묻습니다(<b>내 PC에서만</b> 켜세요. 공용 PC는 끄기).</p>
+  <p><b>꼭 알아둘 것</b></p>
+  <ul><li><b>동기화 비밀번호를 잊으면 누구도 되살릴 수 없습니다</b>(팀장님도, 서버 회사도). 종이에 적어 안전한 곳에 두세요. 쓰던 PC 브라우저의 기록은 그대로 남아 있으니, 잊었으면 그 PC에서 「서버 금고 지우고 새로 만들기」를 하면 됩니다.</li>
+  <li>로그인 비밀번호와 <b>다르게</b> 정하세요(8자 이상).</li>
+  <li><b>두 PC에서 동시에</b> 고치면, 나중에 연 쪽에서 「합치기」가 나옵니다. 같은 고객은 <b>나중에 고친 쪽</b>이 남고, 할 일은 합쳐집니다. 한쪽에서 지운 고객이 다시 나타날 수 있으니 한 번에 한 PC에서 쓰는 것이 안전합니다.</li>
+  <li>받아 오거나 합치기 전의 이 PC 기록은 한 벌 보관되어 「직전 상태로 되돌리기」로 되돌릴 수 있습니다.</li>
+  <li>올린 직후 다른 PC에서 열면 1분쯤 늦게 보일 수 있습니다.</li>
+  <li>금고가 있어도 <b>가끔 「백업 파일 저장」</b>도 해 두세요(이중 안전).</li>
+  <li>고객 정보를 회사 밖 서버에 두는 것이 <b>회사(GA) 규정</b>에 맞는지는 확인해 주세요. 내용은 잠겨 있어 서버에서 읽을 수 없습니다.</li></ul></details>`;
+async function syModal(mode,box,note){if(!SYNC_OK()){toast('웹사이트에서 로그인해야 쓸 수 있습니다');return}
+  let g=document.getElementById('syBox');if(!g){g=document.createElement('div');g.id='syBox';g.className='adm';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-label','금고 동기화');document.body.appendChild(g)}
+  const close=()=>{g.remove();syShow()};
+  if(!mode){g.innerHTML='<div class="lg-card"><p class="note">금고 확인 중…</p></div>';try{box=(await syPost('get')).box}catch(e){g.innerHTML=`<div class="lg-card"><p>${esc(e.message||e)}</p><button type="button" id="syX">닫기</button></div>`;$('#syX').onclick=close;return}
+    const key=await syKey();mode=!box?'intro':!key?'unlock':'status'}
+  const head=t=>`<div class="row"><h2>☁️ ${t}</h2><button type="button" class="ghost" id="syX" style="margin-left:auto">닫기</button></div>`;
+  const rem=`<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="syRem" checked style="width:18px;height:18px;min-height:0;margin:0"> 이 PC에서 다시 묻지 않기 (내 PC일 때만 · 공용 PC는 끄기)</label>`;
+  if(mode==='intro'){g.innerHTML=`<form class="lg-card" style="width:min(100%,560px)">${head('금고 동기화 켜기')}
+      <p>고객 · 할 일 · 일정 · 즐겨찾기를 <b>나만 아는 동기화 비밀번호</b>로 잠가 팀 서버에 맡깁니다. 다른 PC에서 같은 이름으로 로그인하면 그대로 이어서 쓸 수 있습니다. 서버 · 팀장님도 내용을 볼 수 없습니다.</p>
+      ${SY_HELP}
+      <label class="f">동기화 비밀번호 (8자 이상 · 로그인 비밀번호와 다르게)<input id="syP" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="f">한 번 더<input id="syP2" type="password" autocomplete="new-password" required></label>${rem}
+      <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="syAgree" required style="width:18px;height:18px;min-height:0;margin:0"> 비밀번호를 잊으면 누구도 되살릴 수 없다는 것을 알고, 따로 적어 두었습니다</label>
+      <button type="submit" class="primary" id="syGo">금고 만들고 올리기</button><p class="note" id="syMsg" role="status"></p></form>`;
+    $('#syX').onclick=close;g.querySelector('form').onsubmit=async e=>{e.preventDefault();const m=$('#syMsg'),p=$('#syP').value;
+      if(p!==$('#syP2').value){m.textContent='비밀번호 두 칸이 서로 다릅니다';return}m.textContent='잠그는 중…';$('#syGo').disabled=true;
+      try{const salt=b64e(crypto.getRandomValues(new Uint8Array(16))),key=await syDerive(p,salt);await syUseKey(key,$('#syRem').checked);
+        sySet('salt',salt);sySet('on',true);sySet('at',null);await syPush();if(syGet('dirty',false)===false&&syGet('at',null)){close();toast('금고를 만들어 올렸습니다. 다른 PC에서도 같은 이름으로 로그인하면 열 수 있습니다')}else{m.textContent=SY.msg||'올리지 못했습니다';$('#syGo').disabled=false}}
+      catch(err){m.textContent=String(err.message||err);$('#syGo').disabled=false}};return}
+  if(mode==='unlock'){const loc=syHasLocal();g.innerHTML=`<form class="lg-card" style="width:min(100%,560px)">${head('금고 열기')}
+      ${note?`<p class="warnbox">${esc(note)}</p>`:''}<p>서버에 <b>${esc(UID)}</b> 님의 금고가 있습니다(마지막으로 올린 때: ${esc(new Date(box.at).toLocaleString('ko-KR'))}). 동기화 비밀번호를 넣으면 다른 PC에서 쓴 기록을 이 PC로 가져옵니다.</p>
+      ${loc?'<p class="note">이 PC에도 저장된 기록이 있어 <b>둘을 합칩니다</b>(같은 고객은 나중에 고친 쪽). 합치기 전 이 PC 기록은 한 벌 보관됩니다.</p>':''}
+      <label class="f">동기화 비밀번호<input id="syP" type="password" autocomplete="current-password" required></label>${rem}
+      <div class="btns"><button type="submit" class="primary" id="syGo">금고 열기</button><button type="button" class="ghost" id="syLater">나중에</button></div><p class="note" id="syMsg" role="status"></p>
+      <details class="sy-help"><summary>동기화 비밀번호를 잊었어요</summary><p>누구도 되살릴 수 없습니다. 예전에 쓰던 PC에 기록이 남아 있으면, <b>그 PC</b>에서 이 창을 열어 「서버 금고 지우고 새로 만들기」를 누르세요. 이 PC 기록으로 새로 시작하려면 아래 버튼을 누르세요(서버 금고 안의 기록은 사라집니다).</p><button type="button" class="ghost" id="syReset">서버 금고 지우고 이 PC 기록으로 새로 만들기</button></details>
+      ${SY_HELP}</form>`;
+    $('#syX').onclick=close;$('#syLater').onclick=()=>{try{sessionStorage.setItem('bohum-sync-later','1')}catch(e){}close()};
+    $('#syReset').onclick=async e=>{const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르면 서버 금고가 지워집니다';return}
+      try{await syPost('del');sySet('on',false);sySet('at',null);syForget();syModal('intro')}catch(err){$('#syMsg').textContent=String(err.message||err)}};
+    g.querySelector('form').onsubmit=async e=>{e.preventDefault();const m=$('#syMsg');m.textContent='여는 중…';$('#syGo').disabled=true;
+      try{const key=await syDerive($('#syP').value,box.salt);await syOpen(key,box);await syUseKey(key,$('#syRem').checked);m.textContent='받아 오는 중…';await syApply(key,box,loc)}
+      catch(err){m.textContent=err.code==='badpw'?'동기화 비밀번호가 맞지 않습니다':String(err.message||err);$('#syGo').disabled=false}};setTimeout(()=>$('#syP')?.focus(),50);return}
+  /* status */
+  const bak=(()=>{try{return JSON.parse(localStorage.getItem('bohum-sync-bak@'+UID)||'null')}catch(e){return null}})();
+  g.innerHTML=`<div class="lg-card" style="width:min(100%,560px)">${head('금고 동기화 · 켜짐')}
+    <div class="dt-list" style="margin:0"><div><span class="nm">마지막으로 올린 때</span><b>${esc(syGet('last',0)?new Date(syGet('last',0)).toLocaleString('ko-KR'):'—')}</b></div>
+      <div><span class="nm">서버 금고 기준</span><b>${esc(box?.at?new Date(box.at).toLocaleString('ko-KR'):'—')}</b></div>
+      <div><span class="nm">이 PC</span><b>${syGet('dirty',false)?'올릴 내용 있음':'맞춤 완료'}${syGet('ck','')?' · 열쇠 기억함':' · 창 닫으면 잠김'}</b></div></div>
+    <div class="btns"><button type="button" class="primary" id="syNow">지금 올리기</button>${box&&box.at!==syGet('at',null)?'<button type="button" id="syGet">다른 PC 기록 받기</button>':''}</div>
+    <details class="sy-help"><summary>동기화 비밀번호 바꾸기</summary><form id="syChg"><label class="f">새 동기화 비밀번호 (8자 이상)<input id="syN1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">한 번 더<input id="syN2" type="password" autocomplete="new-password" required></label><button type="submit">바꾸고 다시 잠그기</button><p class="note">다른 PC에서는 다음에 열 때 새 비밀번호를 한 번 묻습니다.</p></form></details>
+    <details class="sy-help"><summary>잠그기 · 끄기 · 되돌리기</summary><div class="btns" style="flex-wrap:wrap">
+      <button type="button" class="ghost" id="syLock">이 PC에서 열쇠 지우기(다음에 다시 비밀번호)</button>
+      ${bak?`<button type="button" class="ghost" id="syBak">직전 상태로 되돌리기 (${esc(new Date(bak.t).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}))} 이 PC 기록)</button>`:''}
+      <button type="button" class="ghost" id="syOff">동기화 끄고 서버 금고 지우기</button></div>
+      <p class="note">끄면 서버의 금고만 지워지고 이 PC 기록은 그대로 남습니다. 다른 PC도 다음에 열 때 동기화가 꺼집니다.</p></details>
+    ${SY_HELP}<p class="note" id="syMsg" role="status"></p></div>`;
+  $('#syX').onclick=close;const m=$('#syMsg');
+  $('#syNow').onclick=async()=>{SY.msg='';sySet('dirty',true);await syPush();if(syGet('dirty',false))m.textContent=SY.msg||'올리지 못했습니다';else{toast('금고에 올렸습니다');syModal()}};
+  if($('#syGet'))$('#syGet').onclick=()=>syApply(SY.key,box,syGet('dirty',false)).catch(e=>m.textContent=e.message);
+  $('#syChg').onsubmit=async e=>{e.preventDefault();if($('#syN1').value!==$('#syN2').value){m.textContent='두 칸이 서로 다릅니다';return}m.textContent='다시 잠그는 중…';
+    try{const salt=b64e(crypto.getRandomValues(new Uint8Array(16))),key=await syDerive($('#syN1').value,salt);await syUseKey(key,!!syGet('ck',''));sySet('salt',salt);sySet('dirty',true);await syPush();m.textContent=syGet('dirty',false)?SY.msg:'바꿨습니다. 새 비밀번호를 적어 두세요'}catch(err){m.textContent=String(err.message||err)}};
+  $('#syLock').onclick=()=>{syForget();close();toast('이 PC에서 열쇠를 지웠습니다. 다음에 금고를 열 때 비밀번호를 넣어 주세요')};
+  if($('#syBak'))$('#syBak').onclick=e=>{const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 되돌립니다';return}
+    SY.applying=true;try{SYNCK.forEach(k=>{const v=bak.d[k];v==null?localStorage.removeItem(NS(k)):localStorage.setItem(NS(k),v)})}finally{SY.applying=false}sySet('dirty',true);localStorage.removeItem('bohum-sync-bak@'+UID);try{sessionStorage.setItem('bohum-sync-msg','직전 상태로 되돌렸습니다(곧 서버에도 올림)')}catch(e){}location.reload()};
+  $('#syOff').onclick=async e=>{const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 서버 금고를 지웁니다';return}
+    try{await syPost('del');sySet('on',false);sySet('at',null);sySet('dirty',false);syForget();close();toast('동기화를 끄고 서버 금고를 지웠습니다. 이 PC 기록은 그대로입니다')}catch(err){m.textContent=String(err.message||err)}}}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-sync]');if(b){e.preventDefault();syModal()}});
+document.addEventListener('visibilitychange',()=>{if(!SYNC_OK()||!syGet('on',false))return;
+  if(document.hidden){if(syGet('dirty',false)){clearTimeout(SY.timer);syPush()}}
+  else if(Date.now()-SY.lastChk>12e4)syCheck(false)});
+setTimeout(async()=>{if(!SYNC_OK())return;await syKey();try{const m=sessionStorage.getItem('bohum-sync-msg');if(m){sessionStorage.removeItem('bohum-sync-msg');toast(m)}}catch(e){}syShow();syCheck(true)},700);
 async function doLogin(user,pass){user=String(user||'').trim().slice(0,20);if(!user||!pass)throw new Error('이름과 비밀번호를 넣어 주세요');
   const j=await teamPost('/v1/login',{name:user,pass}),t=lkGet(TKEY,{});t.user=j.name;lkSet(TKEY,t);tokSet(j.token);return j.name}
-function doLogout(){tokSet('');if(IS_SITE){location.reload();return}toast('로그아웃했습니다 · 고객 자료는 이 PC에 그대로 있습니다');render()}
+async function doLogout(){if(IS_SITE&&UID&&syGet('on',false)&&syGet('dirty',false)){toast('금고에 올리고 로그아웃합니다…');clearTimeout(SY.timer);await syPush().catch(()=>{})}
+  tokSet('');if(IS_SITE){location.reload();return}toast('로그아웃했습니다 · 고객 자료는 이 PC에 그대로 있습니다');render()}
 let lgMode='login';
 function loginGate(){if(!IS_SITE)return;const t=lkGet(TKEY,{});let g=document.getElementById('lgate');
   if(tokGet()){if(g)g.remove();return}
@@ -3428,8 +3588,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v55 · 2026.12.03';
-const UPDATES=[['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v56 · 2026.12.03';
+const UPDATES=[['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -3559,8 +3719,9 @@ function vHome(){
 }
 let TJ='';
 /* 백업 알림: 저장 고객이 있고 14일 넘게 백업 안 했을 때 */
-function bkNudge(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null;
-  if(!n||(days!=null&&days<14))return '';
+function bkNudge(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null,syOn=IS_SITE0&&UID&&syGet('on',false);
+  if(IS_SITE0&&UID&&!syOn&&n)return `<div class="h-notice" style="margin-bottom:14px"><span>☁️ <b>금고 동기화</b> · 저장된 고객 ${n}명을 나만 아는 비밀번호로 잠가 서버에 맡기면, <b>다른 PC에서도 같은 이름으로 로그인해 그대로</b> 쓸 수 있습니다(서버 · 팀장도 내용을 못 봄).</span><button type="button" data-sync>금고 켜기 · 설명 보기</button></div>`;
+  if(!n||(days!=null&&days<(syOn?30:14)))return '';
   return `<div class="h-notice" style="margin-bottom:14px"><span>💾 <b>백업 ${days==null?'한 번도 안 함':days+'일 지남'}</b> · 저장된 고객 ${n}명은 이 브라우저에만 있습니다. 기록 삭제 · PC 교체 때 사라질 수 있어요.</span><button type="button" id="bkGo">백업하러 가기</button></div>`}
 /* 할 일: 이 기기에만 저장 */
 function todoHTML(){const L=lkGet('bohum-todo',[]),t=ymd(new Date());
