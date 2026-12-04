@@ -838,7 +838,7 @@ tr.st-r-old td{color:var(--muted)}
   const SURG_EXCLUDE = /(마취|검사|진찰|처치료|주사|투약|영상|판독|관리료|입원료|식대|조제|재료)/;
   const CAST_RE = /(석고|캐스트|깁스|cast)/i;
   // 재료·처치·치과 일상처치 등은 수술 아님 (설계사 사이트 출력본의 '수술' 칸에 섞여 나옴)
-  const NOT_SURG = /(단순처치|처치\[|치석|충전|스케일링|사용한|수술팩|팩\(|흡입|붕대|스타킹|STOCKING|용SNARE|용\s*[A-Z]|재료|봉합사|PENCIL|PLATE)/i;
+  const NOT_SURG = /(단순처치|처치\[|치석|충전|스케일링|침술|부항|뜸|추나|약침|자락|전침|사용한|수술팩|팩\(|흡입|붕대|스타킹|STOCKING|용SNARE|용\s*[A-Z]|재료|봉합사|PENCIL|PLATE)/i;
   function isSurgItem(name) {
     const s = String(name || '').trim();
     if (!s || NOT_SURG.test(s)) return false;
@@ -1161,7 +1161,7 @@ tr.st-r-old td{color:var(--muted)}
     const hosp5 = visits.filter(v => v.date >= y5 && v.type === '입원');
     std.push({ q: '최근 5년 이내 입원', hits: hosp5.map(v => ({ text: fmtV(v) + (v.days ? ` (${v.days}일)` : ''), v })), level: hosp5.length ? 'yes' : 'no' });
     const surg5 = surg.filter(s => s.date >= y5);
-    std.push({ q: '최근 5년 이내 수술(제왕절개 포함)', hits: surg5.map(s => ({ text: `${s.date} ${s.hosp || ''} ${s.item}` })), level: surg5.length ? 'check' : 'no', memo: surg5.length ? '세부진료 항목명으로 추정한 수술 — 수술확인서로 최종 확인' : '' });
+    std.push({ q: '최근 5년 이내 수술(제왕절개 포함)', hits: surg5.map(s => ({ text: `${s.date} ${s.hosp || ''} ${s.item}` })), level: surg5.length ? 'check' : 'no', memo: surg5.length ? '세부진료 항목명으로 추정한 수술 — 수술확인서로 최종 확인. 치과 발치처럼 애매한 것은 보험사에 확인(금감원 사례: 검진 중 대장 용종 제거 = 수술)' : '' });
     // 7일 이상 계속 치료: 같은 상병(3자리) 외래, 14일 이내 간격으로 이어진 내원일수 합 ≥ 7
     const out5 = visits.filter(v => v.date >= y5 && v.type !== '입원' && hospClass(v.hosp) !== '약국' && v.code);
     const eps7 = chainEpisodes(out5, v => code3(v.code), v => v.date, v => v.date, 14)
@@ -1176,8 +1176,11 @@ tr.st-r-old td{color:var(--muted)}
       level: (eps7.length || cum7.length) ? 'check' : 'no',
       memo: '뜻: 같은 병으로 치료 시작부터 끝날 때까지 실제 병원에 간 날 수(같은 날 여러 곳 = 1일, 한의원 포함, 입원은 위 질문). 「이어서 내원」= 2주 안 간격으로 이어 다닌 치료 → 해당 가능성 높음. 「5년 합산」= 띄엄띄엄 다닌 날의 합 → 판례상 "계속"이 아닐 수 있으나(서울중앙지법 2015나20475) 보험사가 합산으로 볼 수 있어 애매하면 알리고 심사받기' });
     // 30일 이상 투약: 같은 약(성분) 처방이 이어진 총 투약일수 ≥ 30
-    const rx5 = rx.filter(r => r.date >= y5 && (r.ingredient || r.drug));
     const ingKey = r => (r.ingredient || ingredientOf(r.drug) || '').replace(/\s/g, '');
+    // 같은 날 같은 약은 한 번만(병원 처방 줄 + 약국 조제 줄이 둘 다 나와 이중으로 세지 않게) — 투약일수 큰 쪽
+    const rxBy = {};
+    rx.filter(r => r.date >= y5 && (r.ingredient || r.drug)).forEach(r => { const k = r.date + '|' + ingKey(r); if (!rxBy[k] || num(r.days) > num(rxBy[k].days)) rxBy[k] = r; });
+    const rx5 = Object.values(rxBy);
     const hasDays = rx5.some(r => num(r.days) > 0);
     if (hasDays) {
       const eps30 = chainEpisodes(rx5, ingKey, r => r.date, r => addDays(r.date, num(r.days) || 1), 7)
@@ -1223,7 +1226,7 @@ tr.st-r-old td{color:var(--muted)}
 
     // 치아보험 (흔한 질문 형태 — 상품마다 다름, 사전 179행 [상품별])
     const c3 = v => String(v.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const isDent = v => /치과/.test(v.hosp || '') || anyRange(v.code, [['K00', 'K14']]) || /^S0(25|32)/.test(c3(v));
+    const isDent = v => /치과/.test(v.hosp || '') || anyRange(v.code, [['K00', 'K08']]) || /^S0(25|32)/.test(c3(v));
     const DITEM = /발치|치주|치은|치근|근관|발수|레진|아말감|크라운|임플란트|틀니|의치|브릿지|보철|치아|충전/;
     const dv = visits.filter(isDent), dd = (data.details || []).filter(d => d.date && d.date <= base && (/치과/.test(d.hosp || '') ? DITEM.test(d.item || '') || /치석|스케일링/.test(d.item || '') : /발치|치주|치은|근관|임플란트|틀니|의치|브릿지|레진|아말감|크라운/.test(d.item || '')));
     const dH = (vs, ds) => { // 같은 날·같은 치과는 한 줄로
@@ -1484,7 +1487,7 @@ tr.st-r-old td{color:var(--muted)}
   const HEAD = {
     date: /(진료\s*시작일|진료일|진료\s*개시일|조제일|처방일|진료일자|조제일자|요양개시일)/,
     hosp: /(병[·.]?의원|요양기관|의료기관|기관명|약국명|병원명|처방기관|조제기관)/,
-    dept: /(진료과|진료과목)/,
+    dept: /(진료과|진료과목|진단과)/,
     type: /(입원\s*[\/·]?\s*외래|입원외래|입내원|구분)/,
     code: /(주상병\s*코드|상병\s*코드|질병\s*코드|주상병$|상병기호)/,
     disease: /(주상병명|상병명|질병명)/,
@@ -1495,6 +1498,7 @@ tr.st-r-old td{color:var(--muted)}
     drug: /(약품명|의약품명|약\s*이름|제품명)/,
     ingredient: /(성분명|주성분)/,
     rxDays: /(총\s*투약\s*일수|투약\s*일수|처방\s*일수|투여\s*일수)/,
+    sec: /^진료\s*내역$/, // 세부진료 2026 양식: 진료내역(분류) · 코드명(항목) 칸이 따로
     item: /(코드명|항목명|진료\s*내역|명칭|행위명|진료\s*항목|수술명|검사명|처치명)/,
   };
   const SECTION_RE = /^[^\w가-힣]*\s*(수술|검사|처치|투약|주사|영상|기타)\s*$/;
@@ -1503,7 +1507,11 @@ tr.st-r-old td{color:var(--muted)}
   const CODE_RE = /\b([A-Z]\d{2}(?:\.?\d{1,2})?)\b/;
 
   function detectKind(text) {
-    if (/처방\s*조제\s*정보|처방조제|조제\s*일자|약품명/.test(text)) return 'rx';
+    // 제목(파일명 · 첫 줄)으로 먼저: 세부진료 PDF 안에도 '처방조제-내복약' 같은 항목명이 있어서
+    if (/세부\s*진료\s*정보/.test(text)) return 'detail';
+    if (/처방\s*조제\s*정보/.test(text)) return 'rx';
+    if (/기본\s*진료\s*정보/.test(text)) return 'basic';
+    if (/처방조제|조제\s*일자|약품명/.test(text)) return 'rx';
     if (/세부\s*진료\s*정보|세부진료/.test(text)) return 'detail';
     if (/차량|자동차보험/.test(text)) return 'car';
     if (/기본\s*진료\s*정보|기본진료|주상병/.test(text)) return 'basic';
@@ -1519,11 +1527,13 @@ tr.st-r-old td{color:var(--muted)}
       const cols = r.cells.map(c => {
         const k = Object.keys(HEAD).find(k => !used.has(k) && HEAD[k].test(c.str));
         if (k) { used.add(k); n++; }
-        return { x: c.x, key: k || null };
+        return { x: c.x, key: k || null, str: c.str };
       });
       if (n >= 3 && (!best || n > best.n)) best = { n, cols };
     });
-    return best ? best.cols : null;
+    if (!best) return null;
+    const rh = best.cols.find(c => c.key === 'rxDays'); best.cols.rxHead = rh ? rh.str : '';
+    return best.cols;
   }
 
   function assign(cells, cols) {
@@ -1535,7 +1545,10 @@ tr.st-r-old td{color:var(--muted)}
     return out;
   }
 
-  function parseRows(rows, kindHint) {
+  // 쪽 맨 위에서 머리글과 첫 줄이 한 칸으로 붙어 나오는 경우("진료시작일2025-09-03") 머리글 글자를 떼어냄
+  const GLUED_HEAD = /^(순번|진료시작일|병·의원&약국|진단과|입원\/외래|주상병코드|주상병명|내원일수|총진료비\(건강보험적용분\)|건강보험등혜택받은금액|내가낸의료비\(진료비\)|진료내역|코드명|1회투약량|1일총투여횟수투약일수|1일투여횟수|총투약일수|처방\/조제|약품명|성분명)(?=.)/;
+  function parseRows(rows0, kindHint) {
+    const rows = rows0.map(r => r.cells.filter(c => GLUED_HEAD.test(c.str)).length >= 3 ? Object.assign({}, r, { cells: r.cells.map(c => Object.assign({}, c, { str: c.str.replace(GLUED_HEAD, '') })) }) : r);
     const allText = rows.map(r => r.cells.map(c => c.str).join(' ')).join('\n');
     const kind = kindHint || detectKind(allText);
     const cols = mapHeader(rows);
@@ -1547,6 +1560,7 @@ tr.st-r-old td{color:var(--muted)}
       const sec = line.trim().match(SECTION_RE);
       if (!date && sec) { section = sec[1]; carry = null; return; }
       if (/(오전|오후)\s*\d{1,2}:\d{2}/.test(line) && /^\d{2}\.\s*\d{1,2}\.\s*\d{1,2}\./.test(line.trim())) return; // 인쇄 머리글 "26. 9. 18. 오전 8:24"
+      if (/^\d{4}-\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2}(\s*[AP]M)?\s*$/i.test(line.trim())) return; // 인쇄 머리글 "2026-12-1 10:24 AM"
       if (!date) { // 줄바꿈된 셀 이어붙이기(병원명 등)
         if (carry && r.cells.length <= 3 && !/합계|페이지|조회|발급|출력/.test(line)) { carry._extra = (carry._extra || '') + ' ' + line; }
         return;
@@ -1557,16 +1571,28 @@ tr.st-r-old td{color:var(--muted)}
       const hosp = (m.hosp && m.hosp.trim()) || cells.find(s => HOSP_RE.test(s)) || cells.find(s => /[가-힣]{2,}(병원|의원|약국)/.test(s)) || '';
       if (kind === 'rx') {
         const smallInts = cells.filter(s => /^\d{1,3}$/.test(s)).map(Number);
-        const drug = (m.drug || cells.find(s => /(정|캡슐|시럽|주|액|산|과립|mg|밀리그램)/i.test(s) && !HOSP_RE.test(s)) || '').trim();
-        recs.push({ kind, date, hosp: hosp.trim(), drug,
-          ingredient: (m.ingredient || '').trim() || ingredientOf(drug), days: cols ? num(m.rxDays) : (smallInts.length ? smallInts[smallInts.length - 1] : 0), selfPay: num(m.selfPay) || 0 });
+        // 2026 양식: '처방/조제' 칸 글자(처방조제 · 외래)가 약품명 안에 끼어 나오고, '1일총투여횟수투약일수' 머리글이 한 칸으로 붙음
+        const rawDrug = (m.drug || cells.find(s => /(정|캡슐|시럽|주|액|산|과립|mg|밀리그램)/i.test(s) && !HOSP_RE.test(s)) || '');
+        const drug = rawDrug.replace(/처방조제/g, '').replace(/^(외래|입원)\s+/, '').replace(/\s+/g, ' ').trim()
+          || cells.filter(s => /[가-힣]/.test(s) && s !== hosp && !normDate(s) && !/^(처방조제|외래|입원|처방|조제)$/.test(s)).sort((a, b) => b.length - a.length)[0]?.replace(/처방조제/g, '') || '';
+        const ing = (m.ingredient || cells.find(s => /^[a-z][a-z0-9()\-,.\/\s]{3,}$/i.test(s)) || '').trim();
+        const merged = /횟수.*일수/.test(cols?.rxHead || '');
+        const lastInt = smallInts.length ? smallInts[smallInts.length - 1] : 0;
+        const rd = String(m.rxDays || '').trim().split(/\s+/);
+        recs.push({ kind, date, hosp: hosp.trim(), drug, ingredient: ing || ingredientOf(drug),
+          days: cols && rd.length === 1 && !merged ? num(rd[0]) : lastInt, selfPay: num(m.selfPay) || 0 });
       } else if (kind === 'detail') {
-        recs.push({ kind, date, hosp: hosp.trim(), section, item: (m.item || cells.filter(s => /[가-힣A-Z]/.test(s) && s !== hosp && !HOSP_RE.test(s) && !normDate(s)).sort((a, b) => b.length - a.length)[0] || '').trim() });
+        recs.push({ kind, date, hosp: hosp.trim(), section: (m.sec || '').trim() || section, item: (m.item || m.sec || cells.filter(s => /[가-힣A-Z]/.test(s) && s !== hosp && !HOSP_RE.test(s) && !normDate(s)).sort((a, b) => b.length - a.length)[0] || '').trim() });
       } else {
-        const codeM = (m.code || line).match(CODE_RE);
+        // 2026 양식: 양방 상병코드 앞에 'A'가 붙음(AJ459 = J45.9) · 약국 줄의 코드(C329 등)는 약국 분류라 질병코드가 아님(암으로 잘못 읽힘 방지)
+        // 코드가 병명 칸 글자 사이에 끼어 나오기도 함: "(양방)기AH8130타이성현기증" · "(한방)관BM2551절통" (A=양방 · B=한방)
+        const pharm = /^\(약국\)/.test(String(m.disease || '').trim()) || /약국$/.test(hosp.trim());
+        const pre = (String(m.code || '') + ' ' + String(m.disease || '')).match(/(?:^|[^A-Z])([AB])([A-Z]\d{2,5})(?![\d])/);
+        if (pre && m.disease) m.disease = m.disease.replace(pre[1] + pre[2], '');
+        const codeM = pharm ? null : pre ? [pre[1] + pre[2], pre[2]] : (m.code || line).match(CODE_RE);
         const type = /입원/.test(m.type || line) ? '입원' : (/약국/.test(hosp) ? '약국' : '외래');
         let selfPay = num(m.selfPay), total = num(m.total), ins = num(m.insurer);
-        if (!selfPay && money.length) {
+        if (!selfPay && money.length && !(m.selfPay != null && /^\s*0\s*$/.test(m.selfPay))) { // 본인부담 칸이 '0'이면 그대로 0
           // 총액 = 공단 + 본인 관계로 추정
           if (money.length >= 3) {
             const [a, b, c] = money.slice(-3);
@@ -1574,9 +1600,9 @@ tr.st-r-old td{color:var(--muted)}
           } else selfPay = money[money.length - 1];
         }
         const smallInts = cells.filter(s => /^\d{1,3}$/.test(s)).map(Number).filter(n => n > 0 && n <= 366);
-        const disease = (m.disease || '').trim() || (codeM ? (cells[cells.findIndex(s => s.includes(codeM[1])) + 1] || '') : '');
+        const disease = ((m.disease || '').trim() || (codeM ? (cells[cells.findIndex(s => s.includes(codeM[1])) + 1] || '') : '')).replace(/^\((양방|한방|치과|약국)\)/, (x, k) => k === '양방' ? '' : x);
         recs.push({ kind: kind === 'car' ? 'car' : 'basic', date, hosp: hosp.trim(), dept: (m.dept || '').trim(), type, code: codeM ? codeM[1].replace(/^([A-Z]\d{2})(\d)/, '$1.$2') : '',
-          disease: /^[A-Z]\d/.test(disease) ? '' : disease, days: num(m.days) || (smallInts.length ? smallInts[0] : 1), total, insurer: ins, selfPay, auto: kind === 'car' });
+          disease: /^[A-Z]\d/.test(disease) ? '' : disease, days: m.days != null && /\d/.test(m.days) ? num(m.days) : (smallInts.length ? smallInts[0] : 1), total, insurer: ins, selfPay, auto: kind === 'car' });
       }
       carry = recs[recs.length - 1];
     });
@@ -3792,8 +3818,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v69 · 2026.12.04';
-const UPDATES=[['2026.12.04','v69 청구: 암수술비 · 암입원일당 · 뇌혈관/심장 수술비 · 화상진단비 · 응급실내원비 · 치아치료비 담보를 따로 찾음(암수술비가 모든 질병수술로 잡히던 문제 수정), 유사암도 90일 면책 안내'],['2026.12.04','v68 알릴의무 문구 정리(청약서 표현 · 제왕절개 포함 · 상시복용 약 종류), 유병력자 실손 질문을 금융위 기준으로 보완(3개월 치료 · 2년 7일 이상 치료), 그 밖의 질문(장애 · 임신 · 직업 · 운전) 확인 줄 추가'],['2026.12.04','v67 알릴의무 「계속 7일 이상 치료」에 같은 병 5년 합산 7일 이상도 [5년 합산]으로 함께 표시'],['2026.12.03','v66 청구 화면: 긴 병원 · 병명 글자가 칸 밖으로 튀어나가지 않게 줄바꿈'],['2026.12.03','v65 청구: 치아 파절은 「치아파절 제외」 담보가 아니면 골절진단비 후보로 표시 · 진료기록 5년치 전부 표시하고 3년 안 / 180일 안 / 90일 안(곧 만료) / 3년 지남을 색으로 구분'],['2026.12.03','v64 청구 · 알릴의무 화면에서는 컨설턴트 점검 띠를 숨김(리모델링 계약 점검이라 청구와 관계없음)'],['2026.12.03','v63 청구 · 알릴의무: 치아보험 알릴의무 추가, 심사별 탭 · 줄마다 복사, 보장분석 PDF를 올리면 회사별 청구(담보 · 예상 금액 · 서류 · 청구 팩스), 보장분석 없으면 병원별 금액과 진단비 · 수술비 · 입원비 · 골절 · 실손 · 치아 청구 항목과 서류 정리'],['2026.12.03','v62 팀원 관리 버튼을 로그인 화면 오른쪽 아래 구석으로 옮기고 「관리자 외 클릭 금지」 표시'],['2026.12.03','v61 보안: 비밀번호 5번 틀리면 15분 잠금(관리자는 30분) · 외부 도구 파일 지문(SRI) 확인 · 허용된 곳으로만 통신(CSP)'],['2026.12.03','v60 보험사 표에서 전산 헬프 번호 뺌(표가 넓어져 메모 칸이 넉넉해짐)'],['2026.12.03','v59 보험사 전산 표에 회사마다 「내 전산코드」 · 「메모」 칸(적는 즉시 로그인한 이름별 저장 · 금고에 포함)'],['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
+const APPVER='v70 · 2026.12.04';
+const UPDATES=[['2026.12.04','v70 심평원 2026 새 양식 읽기 수정(양방 A · 한방 B 붙은 상병코드, 약국 분류코드를 암으로 잘못 읽던 문제, 세부진료를 처방조제로 알던 문제, 약 이름 · 투약일수, 쪽 위 머리글 붙은 줄), 한의원 침 · 부항을 수술로 보던 문제, 같은 날 병원 · 약국 처방 이중 계산, 실손 약국 합쳐 표시'],['2026.12.04','v69 청구: 암수술비 · 암입원일당 · 뇌혈관/심장 수술비 · 화상진단비 · 응급실내원비 · 치아치료비 담보를 따로 찾음(암수술비가 모든 질병수술로 잡히던 문제 수정), 유사암도 90일 면책 안내'],['2026.12.04','v68 알릴의무 문구 정리(청약서 표현 · 제왕절개 포함 · 상시복용 약 종류), 유병력자 실손 질문을 금융위 기준으로 보완(3개월 치료 · 2년 7일 이상 치료), 그 밖의 질문(장애 · 임신 · 직업 · 운전) 확인 줄 추가'],['2026.12.04','v67 알릴의무 「계속 7일 이상 치료」에 같은 병 5년 합산 7일 이상도 [5년 합산]으로 함께 표시'],['2026.12.03','v66 청구 화면: 긴 병원 · 병명 글자가 칸 밖으로 튀어나가지 않게 줄바꿈'],['2026.12.03','v65 청구: 치아 파절은 「치아파절 제외」 담보가 아니면 골절진단비 후보로 표시 · 진료기록 5년치 전부 표시하고 3년 안 / 180일 안 / 90일 안(곧 만료) / 3년 지남을 색으로 구분'],['2026.12.03','v64 청구 · 알릴의무 화면에서는 컨설턴트 점검 띠를 숨김(리모델링 계약 점검이라 청구와 관계없음)'],['2026.12.03','v63 청구 · 알릴의무: 치아보험 알릴의무 추가, 심사별 탭 · 줄마다 복사, 보장분석 PDF를 올리면 회사별 청구(담보 · 예상 금액 · 서류 · 청구 팩스), 보장분석 없으면 병원별 금액과 진단비 · 수술비 · 입원비 · 골절 · 실손 · 치아 청구 항목과 서류 정리'],['2026.12.03','v62 팀원 관리 버튼을 로그인 화면 오른쪽 아래 구석으로 옮기고 「관리자 외 클릭 금지」 표시'],['2026.12.03','v61 보안: 비밀번호 5번 틀리면 15분 잠금(관리자는 30분) · 외부 도구 파일 지문(SRI) 확인 · 허용된 곳으로만 통신(CSP)'],['2026.12.03','v60 보험사 표에서 전산 헬프 번호 뺌(표가 넓어져 메모 칸이 넉넉해짐)'],['2026.12.03','v59 보험사 전산 표에 회사마다 「내 전산코드」 · 「메모」 칸(적는 즉시 로그인한 이름별 저장 · 금고에 포함)'],['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
 ['2026.12.03','웹사이트 · 다른 PC에서도 자동 읽기: 1단계 「🔑 내 API 키」에 키를 저장하면 PDF 읽기 · 메모 정리 · 안내 문구 쓰기가 됩니다'],
 ['2026.12.03','메뉴에 아이콘 · 구역 색 · 휴대폰은 앱처럼 아래 메뉴바 · 글자 크기(가 / 가+ / 가++) · 맨 위로 버튼 · 이름 「천진사업단 설계사 도우미」'],
@@ -4214,9 +4240,10 @@ function clHosp(){
   CL.visits.filter(v=>v.date&&v.date<=CL.base).forEach(v=>{const x=g(v.hosp),p=E.num(v.selfPay);span(x,v.date);
     if(v.type==='입원'){x.inN++;x.inD+=E.num(v.days)||1}else x.outN+=E.num(v.days)||1;
     x.pay+=p;if(v.date>=lim)x.pay3+=p;if(v.auto)x.car++;
-    if(/치과/.test(v.hosp||'')||E.anyRange(v.code,[['K00','K14']]))x.dent=true;
+    if(/치과/.test(v.hosp||'')||E.anyRange(v.code,[['K00','K08']]))x.dent=true;
     if(v.code){const k=E.code3(v.code);x.dx[k]=x.dx[k]||{t:`${v.code} ${v.disease||''}`.trim(),n:0};x.dx[k].n++}});
-  CL.rx.filter(r=>r.date&&r.date<=CL.base).forEach(r=>{const x=g(r.hosp),p=E.num(r.selfPay);span(x,r.date);x.outN+=0;x.pay+=p;if(r.date>=lim)x.pay3+=p;x.rx=(x.rx||0)+1});
+  const rxPay=!CL.visits.some(v=>v.type==='약국'); /* 기본진료에 약국 줄이 있으면(2026 양식) 처방조제 금액은 이미 들어 있음 → 이중 합산 안 함 */
+  CL.rx.filter(r=>r.date&&r.date<=CL.base).forEach(r=>{const x=g(r.hosp),p=rxPay?E.num(r.selfPay):0;span(x,r.date);x.outN+=0;x.pay+=p;if(r.date>=lim)x.pay3+=p;x.rx=(x.rx||0)+1;(x.rxD=x.rxD||new Set()).add(r.date)});
   E.surgeries({details:CL.details}).filter(s=>s.date<=CL.base).forEach(s=>{const x=g(s.hosp);span(x,s.date);x.surg.add(`${s.date} ${s.item}`)});
   return Object.values(H).sort((a,b)=>(b.pay3-a.pay3)||(a.last<b.last?1:-1));
 }
@@ -4249,12 +4276,13 @@ function clGeneric(){
   Object.values(out['골절']).forEach(x=>{if(/^S02\.?5/.test(String(x.code||'').toUpperCase()))x.tooth=true});
   /* 치료비(실손): 병원별 — 3년 안 · 3년 지남 나눠서, 기한은 3년 안 첫 진료가 가장 먼저 끝남 */
   const lim=E.addYears(CL.base,-3),sil={};
-  const add=(k,d,pay,inpt)=>{const x=sil[k]=sil[k]||{hosp:k,n:0,inN:0,pay:0,n3:0,pay3:0,first:d,last:d,first3:''};x.n++;if(inpt)x.inN++;x.pay+=pay;if(d<x.first)x.first=d;if(d>x.last)x.last=d;if(d>=lim){x.n3++;x.pay3+=pay;if(!x.first3||d<x.first3)x.first3=d}};
-  CL.visits.filter(v=>v.date&&v.date<=CL.base&&!v.auto).forEach(v=>add(v.hosp||'(병원 미확인)',v.date,E.num(v.selfPay),v.type==='입원'));
-  CL.rx.filter(r=>r.date&&r.date<=CL.base).forEach(r=>add(r.hosp||'(약국)',r.date,E.num(r.selfPay),false));
+  /* 횟수는 '간 날' 기준(같은 날 여러 줄 · 처방 약 줄은 1회), 금액은 모두 더함 */
+  const add=(k,d,pay,inpt)=>{const x=sil[k]=sil[k]||{hosp:k,n:0,inN:0,pay:0,n3:0,pay3:0,first:d,last:d,first3:'',_d:new Set()};const nd=!x._d.has(d);x._d.add(d);if(nd)x.n++;if(inpt)x.inN++;x.pay+=pay;if(d<x.first)x.first=d;if(d>x.last)x.last=d;if(d>=lim){if(nd)x.n3++;x.pay3+=pay;if(!x.first3||d<x.first3)x.first3=d}};
+  CL.visits.filter(v=>v.date&&v.date<=CL.base&&!v.auto).forEach(v=>add(v.type==='약국'||/약국$/.test(v.hosp||'')?'약국 (처방약 · 모든 약국 합계 — 같은 날 병원과 합쳐 청구)':(v.hosp||'(병원 미확인)'),v.date,E.num(v.selfPay),v.type==='입원'));
+  if(!CL.visits.some(v=>v.type==='약국'))CL.rx.filter(r=>r.date&&r.date<=CL.base&&E.num(r.selfPay)>0).forEach(r=>add(r.hosp||'(약국)',r.date,E.num(r.selfPay),false));
   /* 치아: 치과 진료 전부 */
   const dent={};
-  CL.visits.filter(v=>v.date&&v.date<=CL.base&&(/치과/.test(v.hosp||'')||E.anyRange(v.code,[['K00','K14']])||/^S0(25|32)/.test(String(v.code||'').replace(/\W/g,'')))).forEach(v=>{const k=v.date+'|'+v.hosp;const x=dent[k]=dent[k]||{date:v.date,hosp:v.hosp,what:[]};const w=[v.code,v.disease].filter(Boolean).join(' ');if(w&&!x.what.includes(w))x.what.push(w)});
+  CL.visits.filter(v=>v.date&&v.date<=CL.base&&(/치과/.test(v.hosp||'')||E.anyRange(v.code,[['K00','K08']])||/^S0(25|32)/.test(String(v.code||'').replace(/\W/g,'')))).forEach(v=>{const k=v.date+'|'+v.hosp;const x=dent[k]=dent[k]||{date:v.date,hosp:v.hosp,what:[]};const w=[v.code,v.disease].filter(Boolean).join(' ');if(w&&!x.what.includes(w))x.what.push(w)});
   CL.details.filter(d=>d.date&&d.date<=CL.base&&/치과/.test(d.hosp||'')&&/발치|치주|치은|근관|발수|충전|레진|아말감|크라운|임플란트|틀니|의치|브릿지|보철|치석/.test(d.item||'')).forEach(d=>{const k=d.date+'|'+d.hosp;const x=dent[k]=dent[k]||{date:d.date,hosp:d.hosp,what:[]};if(!x.what.includes(d.item)&&x.what.length<6)x.what.push(d.item)});
   const byDate=(a,b)=>a.date<b.date?1:-1;
   return{cats:CLCAT.map(([k,lab])=>[k,lab,Object.values(out[k]).sort(byDate)]),sil:Object.values(sil).sort((a,b)=>(b.pay3-a.pay3)||(b.pay-a.pay)),dent:Object.values(dent).sort(byDate)};
@@ -4304,7 +4332,7 @@ function drawClaim(){
   const gen=hasCons?null:clGeneric();
   const hospTable=`<div class="tbl"><table class="qt"><thead><tr><th>병원</th><th>진료 기간</th><th class="r">입원</th><th class="r">외래 · 조제</th><th>주요 병명</th><th class="r">본인부담 합계</th><th class="r">3년 안 (청구 가능)</th></tr></thead><tbody>
     ${hosp.map(x=>{const dx=Object.values(x.dx).sort((a,b)=>b.n-a.n).slice(0,3);return `<tr><td><b>${esc(x.n)}</b>${x.dent?' <span class="chip">치과</span>':''}${x.car?' <span class="chip">차량사고</span>':''}<small class="memo">${esc(E.hospClass(x.n))}${x.surg.size?` · 수술 추정 ${x.surg.size}건`:''}</small></td>
-      <td class="num">${esc(x.first)}${x.last!==x.first?`<br>~ ${esc(x.last)}`:''}</td><td class="r num">${x.inN?`${x.inN}회 · ${x.inD}일`:'—'}</td><td class="r num">${x.outN?x.outN+'일':''}${x.rx?`${x.outN?' · ':''}조제 ${x.rx}건`:''}${!x.outN&&!x.rx?'—':''}</td>
+      <td class="num">${esc(x.first)}${x.last!==x.first?`<br>~ ${esc(x.last)}`:''}</td><td class="r num">${x.inN?`${x.inN}회 · ${x.inD}일`:'—'}</td><td class="r num">${x.outN?x.outN+'일':''}${x.rxD?`${x.outN?' · ':''}처방 ${x.rxD.size}일`:''}${!x.outN&&!x.rx?'—':''}</td>
       <td><small>${dx.map(d=>esc(d.t)+(d.n>1?` <span class="note">${d.n}회</span>`:'')).join('<br>')||'—'}</small></td><td class="r num">${w(x.pay)}</td><td class="r num"><b>${w(x.pay3)}</b></td></tr>`}).join('')}
     <tr class="tot"><td><b>합계</b> <span class="note">${hosp.length}곳</span></td><td></td><td class="r num">${hosp.reduce((s,x)=>s+x.inN,0)}회</td><td class="r num">${hosp.reduce((s,x)=>s+x.outN,0)}일</td><td></td><td class="r num">${w(hosp.reduce((s,x)=>s+x.pay,0))}</td><td class="r num"><b>${w(hosp.reduce((s,x)=>s+x.pay3,0))}</b></td></tr></tbody></table></div>
     <p class="note">본인부담은 심평원 「내가 낸 의료비」(건강보험 급여분)입니다. 비급여(도수치료 · MRI 일부 · 임플란트 등)는 빠져 있어 실제 낸 돈은 더 많을 수 있습니다.${hosp.some(x=>x.pay)?'':' 이 자료에는 금액 칸이 없습니다(설계사 사이트 재출력본) — 심평원 원본 PDF를 올리면 금액이 나옵니다.'}</p>`;
