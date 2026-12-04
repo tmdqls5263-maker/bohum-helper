@@ -1831,7 +1831,9 @@ function keepScroll(fn){const SEL='#xlwrap,.tbl,.xlwrap',y=window.scrollY,x=wind
   put();requestAnimationFrame(()=>{put();requestAnimationFrame(put)})}
 /* 줄이 빠지거나 다시 생기면 인쇄_2 · 인쇄_4 미리보기에서 직접 고친 칸이 엉뚱한 줄로 갈 수 있어 그 두 시트만 비움 */
 const setHid=(c,on)=>{if(S.xo){delete S.xo['인쇄_2_보장비교'];delete S.xo['인쇄_4_보장한눈에']}S.hid={...(S.hid||{})};if(on)S.hid[hidKey(c)]=1;else delete S.hid[hidKey(c)];S.example=false;save()};
-function covLabel(c){const i=S.cov.indexOf(c);return !isSub(c)&&isSub(S.cov[i+1])&&!/한도/.test(c[2])?c[2]+' (통합한도)':String(c[2])}
+/* v88 사용자 요청: 담보명의 (1년50%) · (1년감액) 같은 감액 표시는 화면 · 엑셀 · 인쇄에서 뺌(감액 조건은 신규가입 안내 「보장 시작 · 감액」에 따로 나옴) */
+const noRed=s=>String(s).replace(/\s*\(\s*1\s*년\s*(?:미만\s*)?(?:50\s*%|감액)\s*(?:감액|지급)?\s*\)/g,'');
+function covLabel(c){const i=S.cov.indexOf(c);return noRed(!isSub(c)&&isSub(S.cov[i+1])&&!/한도/.test(c[2])?c[2]+' (통합한도)':String(c[2]))}
 function orderedCov(){const out=[];SECS.forEach(([sec,col,hex])=>{const list=S.cov.map((c,i)=>[c,i]).filter(([c])=>c[0]===sec);if(!list.length)return;const order=[...(CATS[sec]||[])];list.forEach(([c])=>{if(!order.includes(c[1]))order.push(c[1])});list.sort((a,b)=>order.indexOf(a[0][1])-order.indexOf(b[0][1])||a[1]-b[1]);out.push({sec,col,hex,list})});return out}
 
 let lastStep='info';
@@ -2634,7 +2636,7 @@ function mapHTML(){
 let chAll=false;
 function chartData(){const rem=REMODEL(),out=[],HS=hidSet();
   orderedCov().forEach(({sec,hex,list})=>{const rows=[];list.forEach(([c])=>{if(isSub(c)||HS.has(c))return;const a=covVal(c,isOld),b=covVal(c,isAfter);
-    if(!a.s&&!b.s)return;if(rem&&!chAll&&a.s===b.s)return;rows.push({n:covName(c)===String(c[2]).replace(/^\s*└\s*/,'')?covLabel(c):covName(c),a:a.s,b:rem?b.s:a.s})});if(rows.length)out.push({sec,hex,rows})});
+    if(!a.s&&!b.s)return;if(rem&&!chAll&&a.s===b.s)return;rows.push({n:noRed(covName(c)===String(c[2]).replace(/^\s*└\s*/,'')?covLabel(c):covName(c)),a:a.s,b:rem?b.s:a.s})});if(rows.length)out.push({sec,hex,rows})});
   return out}
 function chartHTML(){const rem=REMODEL(),D=chartData(),n=D.reduce((s,g)=>s+g.rows.length,0);
   const row=r=>{const m=Math.max(r.a,r.b,1),d=r.b-r.a;return `<div class="ch-row"><div class="ch-n">${esc(r.n)}${rem&&d?`<span class="chg ${d>0?'plus':'minus'} num">${d>0?'+':'−'}${won(Math.abs(d))}</span>`:''}</div>
@@ -2687,7 +2689,7 @@ function vCov(){
       const chg=b.txt&&!a.txt&&!b.s?`<span class="chg plus">${esc(b.txt)}</span>`:d>0?`<span class="chg plus num">+${won(d)}</span>`:d<0?`<span class="chg minus num">−${won(-d)}</span>`:'<span class="chg zero">–</span>';
       const tint=!a.s&&!a.txt&&(b.s||b.txt)?' cv-new':(a.s||a.txt)&&!b.s&&!b.txt?' cv-gone':'';
       const hd=HS.has(c),own=!!(S.hid||{})[hidKey(c)],ck=`<label class="hidck" title="체크 = 인쇄 · 한눈에 보기에 표기 / 빼면 표기 안 함"><input type="checkbox" data-hid="${i}" ${hd?'':'checked'} ${hd&&!own?'disabled':''} aria-label="${esc(String(c[2]).trim())} 표기"></label>`;
-      body+=`<tr class="cv-row${hd?' cv-hid':''}" style="--sec:var(${col})" data-cv="${i}" tabindex="0" aria-expanded="${openCov===i}"><td class="cat">${esc(c[1])}</td>${/^\s*└/.test(c[2])?`<td class="cn sub" style="padding-left:22px">${ck}${esc(c[2].trim())}${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`:`<td class="cn">${ck}<b>${esc(covLabel(c))}</b>${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`}<td class="r num" data-l="${rem?'현재':'가입금액'}">${fmtAmt(a)}</td>${rem?`<td class="r num${tint}" data-l="컨설팅 후"><b>${fmtAmt(b)}</b></td><td class="r" data-l="증감">${chg}</td>`:''}<td class="src">${srcChips(c)||'<span class="note">미가입</span>'}</td></tr>`;
+      body+=`<tr class="cv-row${hd?' cv-hid':''}" style="--sec:var(${col})" data-cv="${i}" tabindex="0" aria-expanded="${openCov===i}"><td class="cat">${esc(c[1])}</td>${/^\s*└/.test(c[2])?`<td class="cn sub" style="padding-left:22px">${ck}${esc(noRed(c[2].trim()))}${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`:`<td class="cn">${ck}<b>${esc(covLabel(c))}</b>${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`}<td class="r num" data-l="${rem?'현재':'가입금액'}">${fmtAmt(a)}</td>${rem?`<td class="r num${tint}" data-l="컨설팅 후"><b>${fmtAmt(b)}</b></td><td class="r" data-l="증감">${chg}</td>`:''}<td class="src">${srcChips(c)||'<span class="note">미가입</span>'}</td></tr>`;
       if(openCov===i) body+=`<tr class="edit-row"><td colspan="${cols}"><div class="edit-grid">${S.pol.filter(p=>rem||p.act!=='신규').map(p=>`<label>${no(pidx(p.id))} ${esc(p.co)} ${esc(p.nm)}<input id="cv${i}_${p.id}" data-cv="${i}" data-p="${p.id}" value="${esc(c[3][p.id]??'')}" placeholder="만원"></label>`).join('')}</div>
         <div class="row" style="margin-top:6px"><span class="note">숫자(만원), 500+500처럼 더하기, 현물급부 같은 글자도 됩니다.</span><button type="button" class="ghost" id="delCov">이 담보 줄 지우기</button></div></td></tr>`;
     });
@@ -3424,7 +3426,7 @@ function mapKey(c){const n=String(c[2]).replace(/\s/g,''),sec=c[0],cat=c[1]||'';
 /* g(선택) = 전(지금) 기준: 컨설팅 후에 없어지는 담보도 「없어짐」으로 남긴다(줄어들거나 없어지는 보장도 모두 표시) */
 function mapData(f,g){const G={};let par=null;const HS=hidSet();
   const add=(k,it)=>(G[k]=G[k]||[]).push(it);
-  orderedCov().forEach(({list})=>list.forEach(([c])=>{if(HS.has(c))return;const raw=String(c[2]),sub=/^\s*└/.test(raw),nm=raw.replace(/^\s*└\s*/,'').trim(),v=covVal(c,f);let k;
+  orderedCov().forEach(({list})=>list.forEach(([c])=>{if(HS.has(c))return;const raw=String(c[2]),sub=/^\s*└/.test(raw),nm=noRed(raw.replace(/^\s*└\s*/,'').trim()),v=covVal(c,f);let k;
     if(!sub){k=mapKey(c);par={k,it:null,moved:false}}
     else{if(!par)return;const n=nm.replace(/\s/g,'');
       if(['circ','bv','bs','bh','ih','mi'].includes(par.k))k=par.k;
@@ -3959,8 +3961,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v87 · 2026.12.04';
-const UPDATES=[['2026.12.04','v87 인쇄_2 보장비교: 구분 · 분류 · 현재 · 컨설팅 후 · 증감 칸을 글씨가 안 나갈 만큼 좁히고 담보 칸을 넓힘(증감 켬 34→47, 끔 47→58)'],['2026.12.04','v86 인쇄 칸 글씨는 줄을 바꾸지 않고 항상 한 줄(굵게, 길면 칸에 맞춰 축소) · 보험료 표 상품명에서 「(무) · 무배당」 빼고 상품명 칸 더 넓힘'],['2026.12.04','v85 인쇄 시트 글씨가 칸 밖으로 넘치지 않게: 긴 상품명 · 담보명은 굵게 두 줄(세 줄)로, 그래도 길면 칸에 맞춰 축소 · 미리보기 화면도 똑같이 칸 안에 맞춤 · 보험료 표 상품명 칸 넓힘'],['2026.12.04','v84 인쇄_0~4 디자인 통일: 제목 띠 · 부제 띠 크기와 색을 모두 같게, 고객정보 소제목을 노랑 → 연한 남색, 신규가입 안내 색을 다른 시트와 맞춤, 보험료 표는 줄 · 글씨를 키워 A4를 채움, 모든 칸 글자가 테두리에 붙지 않게 들여씀'],['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
+const APPVER='v88 · 2026.12.04';
+const UPDATES=[['2026.12.04','v88 담보명에서 「(1년50%)」 「(1년감액)」 표시를 뺌(담보 비교 · 한눈에 보기 · 그림 요약 · 엑셀 · 인쇄 모두, 감액 조건은 신규가입 안내에 그대로)'],['2026.12.04','v87 인쇄_2 보장비교: 구분 · 분류 · 현재 · 컨설팅 후 · 증감 칸을 글씨가 안 나갈 만큼 좁히고 담보 칸을 넓힘(증감 켬 34→47, 끔 47→58)'],['2026.12.04','v86 인쇄 칸 글씨는 줄을 바꾸지 않고 항상 한 줄(굵게, 길면 칸에 맞춰 축소) · 보험료 표 상품명에서 「(무) · 무배당」 빼고 상품명 칸 더 넓힘'],['2026.12.04','v85 인쇄 시트 글씨가 칸 밖으로 넘치지 않게: 긴 상품명 · 담보명은 굵게 두 줄(세 줄)로, 그래도 길면 칸에 맞춰 축소 · 미리보기 화면도 똑같이 칸 안에 맞춤 · 보험료 표 상품명 칸 넓힘'],['2026.12.04','v84 인쇄_0~4 디자인 통일: 제목 띠 · 부제 띠 크기와 색을 모두 같게, 고객정보 소제목을 노랑 → 연한 남색, 신규가입 안내 색을 다른 시트와 맞춤, 보험료 표는 줄 · 글씨를 키워 A4를 채움, 모든 칸 글자가 테두리에 붙지 않게 들여씀'],['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
 ['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
