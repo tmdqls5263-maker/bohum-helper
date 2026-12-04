@@ -734,6 +734,16 @@ tr.st-r-old td{color:var(--muted)}
 .exq-page .ex-co{padding:10px 12px;font-size:1rem}
 .ex-note summary{cursor:pointer;color:var(--navy);font-size:.92rem}.ex-note div{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:.88rem;max-height:260px;overflow:auto;margin-top:6px}
 .ex-more{margin-top:8px;display:grid;gap:8px}.ex-more>summary{cursor:pointer;padding:6px 0}
+.cf-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;counter-reset:cf}
+.cf-steps li{counter-increment:cf;padding:5px 12px 5px 8px;border-radius:999px;background:var(--soft);font-size:.9rem;color:var(--muted)}
+.cf-steps li::before{content:counter(cf);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--ink);font-weight:800;font-size:.78rem;margin-right:6px}
+.cf-steps li.on{color:var(--ink);font-weight:700}.cf-steps li.on::before{background:var(--navy);color:#fff}
+.cf-tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;background:var(--soft);border-radius:10px;padding:10px 12px}
+.cf-fill{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,360px);align-items:start}@media (max-width:760px){.cf-fill{grid-template-columns:minmax(0,1fr)}}
+.cf-in{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.cf-pages{display:grid;gap:10px;justify-items:center;max-height:80vh;overflow:auto;background:#dfe3e8;border-radius:10px;padding:10px}
+.cf-pages canvas{width:100%;max-width:820px;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}.cf-pages canvas.setup{cursor:crosshair;outline:3px solid #e08a00}
+.cf-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cf-go button{min-height:52px;font-size:1.05rem;padding:0 22px}
 .ex-howto{background:var(--soft);border-radius:12px;padding:12px 16px;line-height:1.7}.ex-howto ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:4px}.ex-howto .ex-r{font-size:.82rem;padding:1px 8px}
 /* v96 상단 탭 5칸: 같은 너비 · 같은 높이, 제목 한 줄, 위아래 가운데 */
 body:not(.m-mobile) nav.tooltabs{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
@@ -4020,8 +4030,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v97 · 2026.12.04';
+const APPVER='v98 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v98 청구서 작성 · 팩스: 보험사 청구서에 동의 체크 · 날짜 자동, 입력 · 서명만 → 팩스 표지 + 서류 묶은 PDF → 휴대폰 공유(모바일팩스)'],
 ['2026.12.04','v97 예외질환 검색 안내를 새로 정리(이렇게 쓰세요 · 꼭 알아둘 것 · 못 찾을 때) · 치질 이름 묶음 추가'],
 ['2026.12.04','v96 상단 탭 5칸 같은 크기 · 알릴의무에 입원 기간(시작~퇴원, 며칠)과 수술 날짜 · 수술명 · 병명 표시'],
 ['2026.12.04','v95 예외질환 결과를 눈에 띄게: 가능·조건부·불가 색 배지, 조건을 줄마다 나누고 기간·불가·부담보 강조'],
@@ -4430,9 +4441,154 @@ function bindPc(){const r=()=>{$('#tPc').outerHTML=pcHTML();bindPc()},v=$('#tPc'
     const t=d.cos.map(c=>{let s=0,miss=0;rows.forEach(x=>{const y=pcCell(c,x);if(y)s+=y.s;else miss++});return{c,s,miss}}).sort((a,b)=>a.miss-b.miss||a.s-b.s);
     copyText(`[보험료 비교 안내]\n같은 보장(${rows.length}개 담보)으로 회사별 월 보험료를 비교했습니다.\n${t.map((x,j)=>`${j+1}. ${x.c.co}${x.c.nm?' '+x.c.nm:''} — 월 ${won(x.s)}원${x.miss?` (담보 ${x.miss}개 없음)`:''}`).join('\n')}\n※ 회사별 가입설계서를 바탕으로 한 비교이며, 일부는 가입금액 비례 어림값입니다. 보장 범위 · 갱신 여부 · 환급금 · 면책기간이 회사마다 다르니 보험료만으로 고르지 마시고 상품설명서 · 약관을 함께 확인해 주세요. 실제 보험료와 가입 여부는 청약 시 심사 결과에 따릅니다.`,'고객 안내 문구를 복사했습니다')}}
 
+/* ───────── 청구서 작성 · 팩스 (v98) ─────────
+   보험사 청구서 양식(빈 양식 그림 + 칸 위치)만 이 브라우저(IndexedDB)에 저장.
+   고객이 적은 값 · 서명 · 첨부 서류는 저장하지 않음(새로고침하면 사라짐). */
+const PDF_CMAP='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/';
+const CF={co:'',form:null,mode:'fill',tool:'check',dfmt:'full',size:1,label:'',vals:{},date:'',cover:{name:'',what:'',memo:'',fax:''},att:[],saved:[],busy:false};
+const CF_LABELS=['청구인 성명','피보험자 성명','계약자 성명','생년월일','휴대폰','주소','사고일(진료일)','병원명','병명','청구 내용','은행','계좌번호','예금주','관계'];
+function cfToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function cfDateText(fmt){const [y,m,d]=(CF.date||cfToday()).split('-');return fmt==='y'?y:fmt==='m'?String(+m):fmt==='d'?String(+d):fmt==='ko'?`${y}년 ${+m}월 ${+d}일`:`${y}. ${m}. ${d}`}
+function cfDB(){return new Promise((ok,no)=>{try{const r=indexedDB.open('bohum-cf',1);r.onupgradeneeded=()=>r.result.createObjectStore('forms',{keyPath:'co'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+async function cfIDB(mode,fn){const db=await cfDB();return new Promise((ok,no)=>{const t=db.transaction('forms',mode),s=t.objectStore('forms'),r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
+async function cfList(){try{CF.saved=((await cfIDB('readonly',s=>s.getAllKeys()))||[]).sort()}catch(e){CF.saved=[]}}
+async function cfPut(f){try{await cfIDB('readwrite',s=>s.put({co:f.co,pages:f.pages.map(p=>({blob:p.blob,w:p.w,h:p.h})),fields:f.fields,ts:Date.now()}));if(!CF.saved.includes(f.co)){CF.saved.push(f.co);CF.saved.sort()}}catch(e){toast('양식을 이 브라우저에 저장하지 못했습니다')}}
+async function cfImgs(pages){for(const p of pages){if(!p.im){p.im=await loadImg(new File([p.blob],'p.jpg',{type:'image/jpeg'}))}}return pages}
+async function cfOpen(co){CF.co=co;CF.form=null;CF.vals={};const ii=insInfo(co);CF.cover.fax=ii?.fax||'';
+  if(co&&CF.saved.includes(co)){try{const r=await cfIDB('readonly',s=>s.get(co));if(r){CF.form={co,pages:await cfImgs(r.pages),fields:r.fields||[]};CF.mode=CF.form.fields.length?'fill':'setup'}}catch(e){}}
+  cfRedraw()}
+/* 올린 PDF · 사진 → 쪽 그림(가로 1654px ≈ A4 200dpi) */
+async function cfLoadFile(f){const pages=[],W=1654;
+  if(isPdf(f)){try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
+    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),cMapUrl:PDF_CMAP,cMapPacked:true}).promise;
+    for(let i=1;i<=Math.min(doc.numPages,8);i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v1.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp,intent:'print'}).promise;pages.push(c)}
+    if(doc.numPages>8)toast(`${doc.numPages}쪽 중 앞 8쪽만 양식으로 씁니다`)}
+  else{const im=await loadImg(f),r=W/im.naturalWidth,c=document.createElement('canvas');c.width=W;c.height=Math.round(im.naturalHeight*r);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);pages.push(c)}
+  const out=[];for(const c of pages){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));out.push({blob:b,w:c.width,h:c.height})}return cfImgs(out)}
+function cfTick(g,x,y,s){g.save();g.strokeStyle='#0b1f66';g.lineWidth=Math.max(3,s*.16);g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x-s*.45,y);g.lineTo(x-s*.1,y+s*.38);g.lineTo(x+s*.5,y-s*.42);g.stroke();g.restore()}
+/* 한 쪽 그리기: 양식 그림 + 체크 · 날짜 · 입력값 · 서명 (setup=칸 표시) */
+function cfPaint(g,p,pi,setup){const W=p.w,H=p.h;g.drawImage(p.im,0,0,W,H);
+  const sig=SIG.drawn?(SIG.crop||(SIG.crop=sigCrop())):null;
+  (CF.form?.fields||[]).forEach((f,fi)=>{if(f.p!==pi)return;const x=f.x*W,y=f.y*H,fs=W*.022*(f.s||1);
+    g.font=`${fs}px "Nanum Gothic","Malgun Gothic",sans-serif`;g.textBaseline='middle';g.fillStyle='#0b1f66';
+    if(f.t==='check')cfTick(g,x,y-fs*.12,fs);
+    else if(f.t==='date')g.fillText(cfDateText(f.f),x,y);
+    else if(f.t==='text'){const v=CF.vals[f.l];if(v)g.fillText(v,x,y);else if(setup||CF.mode==='fill'){g.fillStyle='rgba(30,90,200,.75)';g.fillText(`[${f.l}]`,x,y)}}
+    else if(f.t==='sig'){const w=W*.15*(f.s||1);if(sig){const h=Math.min(w*sig.height/sig.width,H*.06*(f.s||1)),ww=h*sig.width/sig.height;g.drawImage(sig,x-ww/2,y-h/2,ww,h)}else{g.save();g.setLineDash([10,8]);g.strokeStyle='rgba(200,60,40,.85)';g.lineWidth=3;g.strokeRect(x-w/2,y-W*.02,w,W*.04);g.fillStyle='rgba(200,60,40,.85)';g.textAlign='center';g.fillText('서명',x,y);g.restore()}}
+    if(setup){g.save();g.fillStyle='rgba(224,138,0,.9)';g.beginPath();g.arc(x,y,6,0,7);g.fill();g.restore()}})}
+function cfPaintAll(){document.querySelectorAll('canvas[data-cfp]').forEach(cv=>{const i=+cv.dataset.cfp,p=CF.form.pages[i];cfPaint(cv.getContext('2d'),p,i,CF.mode==='setup')})}
+/* 팩스 표지 (A4 1654×2339) */
+function cfCover(total){const W=1654,H=2339,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),F=s=>`${s}px "Nanum Gothic","Malgun Gothic",sans-serif`;
+  const me=lkGet('bohum-cf-me',{});g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#111';g.textBaseline='alphabetic';
+  g.font='bold '+F(120);g.fillText('FAX',140,300);g.font='bold '+F(62);g.fillText('보험금 청구 서류',460,292);
+  g.fillRect(140,350,W-280,8);
+  const rows=[['받는 곳',(CF.co||'')+' 보험금 청구 담당자님'],['받는 팩스',CF.cover.fax||''],['보내는 사람',[me.name,me.tel].filter(Boolean).join('  ·  ')],['피보험자',CF.cover.name||''],['청구 내용',CF.cover.what||''],['보낸 날짜',cfDateText('ko')],['총 매수',`${total}쪽 (이 표지 포함)`]];
+  let y=480;rows.forEach(([k,v])=>{g.strokeStyle='#999';g.lineWidth=2;g.strokeRect(140,y-70,W-280,120);g.fillStyle='#eef1f5';g.fillRect(142,y-68,330,116);g.fillStyle='#111';g.font='bold '+F(46);g.fillText(k,180,y+8);g.font=F(50);g.fillText(String(v).slice(0,40),520,y+8);y+=120});
+  y+=60;g.font='bold '+F(46);g.fillText('전달 내용',140,y);y+=30;g.strokeRect(140,y,W-280,520);g.font=F(44);
+  const memo=(CF.cover.memo||'보험금 청구 서류를 보내 드립니다. 검토 부탁드립니다.').split('\n');let ly=y+80;memo.forEach(line=>{for(let i=0;i<line.length;i+=30){if(ly<y+500)g.fillText(line.slice(i,i+30),180,ly);ly+=66}});
+  g.font=F(36);g.fillStyle='#555';g.fillText('※ 이 팩스에는 개인정보가 들어 있습니다.',140,H-200);g.fillText('   받을 분이 아니면 보낸 사람에게 알리고 폐기해 주세요.',140,H-148);
+  return c}
+async function cfBuild(){const {PDFDocument}=await loadPdfLib(),out=await PDFDocument.create(),A4=[595.28,841.89];
+  /* 첨부 쪽수 먼저 세기 */
+  let attN=0;const attDocs=[];for(const f of CF.att){if(isPdf(f)){const d=await PDFDocument.load(await f.arrayBuffer());attDocs.push(d);attN+=d.getPageCount()}else{attDocs.push(null);attN++}}
+  const formN=CF.form?CF.form.pages.length:0,total=1+formN+attN;
+  await addImgPage(out,await toJpeg(cfCover(total),1654,.85),...A4);
+  if(CF.form)for(let i=0;i<formN;i++){const p=CF.form.pages[i],c=document.createElement('canvas');c.width=p.w;c.height=p.h;cfPaint(c.getContext('2d'),p,i,false);const ph=A4[0]*p.h/p.w;await addImgPage(out,await toJpeg(c,1654,.85),A4[0],ph)}
+  for(let i=0;i<CF.att.length;i++){const f=CF.att[i];if(attDocs[i])(await out.copyPages(attDocs[i],attDocs[i].getPageIndices())).forEach(p=>out.addPage(p));else await addImgPage(out,await toJpeg(f,2000));}
+  return{bytes:await out.save(),total}}
+function cfName(){const d=(CF.date||cfToday()).replace(/-/g,'');return `${d}_${CF.co||'보험사'}_${CF.cover.name||'고객'}_청구.pdf`.replace(/[\\/:*?"<>|]/g,'_')}
+async function cfShare(bytes,name){const f=new File([bytes],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){if(e&&e.name==='AbortError')return true}}
+  return false}
+function cfHTML(){const cos=INS.map(r=>r[1]),f=CF.form,me=lkGet('bohum-cf-me',{});
+  const labels=f?[...new Set(f.fields.filter(x=>x.t==='text').map(x=>x.l))]:[];
+  return `<section class="panel" style="margin-top:14px" id="tFax"><div class="row"><h2>📠 청구서 작성 · 팩스 보내기</h2><span class="note">보험사 청구서에 체크 · 날짜 자동 → 입력 · 서명만 → PDF → 휴대폰 모바일팩스</span></div>
+  <ol class="cf-steps"><li class="${CF.co?'on':''}">보험사 고르기</li><li class="${f?'on':''}">청구서 양식 (처음 한 번)</li><li>입력 · 서명</li><li>PDF 저장 · 휴대폰으로 보내기</li></ol>
+  <div class="row"><label class="f n" style="min-width:220px">보험사<select id="cfCo"><option value="">고르세요</option>${cos.map(c=>`<option value="${esc(c)}" ${CF.co===c?'selected':''}>${esc(c)}${CF.saved.includes(c)?' ✓':''}</option>`).join('')}</select></label>
+    <span class="note">✓ = 이 PC에 청구서 양식 저장됨 (${CF.saved.length}개사)</span></div>
+  ${!CF.co?'<p class="note">보험사를 고르면 저장된 청구서 양식이 열립니다. 양식이 없으면 보험사 홈페이지 「서식 · 청구서류」에서 받은 <b>빈 청구서 PDF</b>(또는 사진)를 한 번 올리고, 체크 · 날짜 · 입력 · 서명 칸 위치만 찍어 두면 다음부터 자동입니다.</p>'
+  :`${f?`<div class="row cf-bar"><span class="seg" role="group" aria-label="모드">${[['fill','✍ 작성하기'],['setup','⚙ 칸 위치 정하기']].map(([k,t])=>`<button type="button" class="on" data-cfm="${k}" aria-pressed="${CF.mode===k}">${t}</button>`).join('')}</span>
+      <span class="note">${f.pages.length}쪽 · 칸 ${f.fields.length}개</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="ghost sm" id="cfExp">양식 파일로 내보내기</button><button type="button" class="ghost sm" id="cfDel">이 양식 지우기</button></span></div>`
+    :`<label class="drop" id="cfDrop"><strong>${esc(CF.co)} 빈 청구서 양식(PDF · 사진)을 올리세요</strong><span class="note">처음 한 번만 · 고객 정보가 적히지 않은 빈 양식 · 앞 8쪽까지</span><input type="file" id="cfIn" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+      <p class="note">양식 없이 <b>팩스 표지 + 서류</b>만 보내도 됩니다 — 아래로 내려가세요.</p>`}
+  ${f&&CF.mode==='setup'?`<div class="cf-tools"><span class="seg" role="group" aria-label="칸 종류">${[['check','✔ 동의 체크'],['date','📅 날짜'],['text','✏ 입력칸'],['sig','✍ 서명칸'],['del','🗑 칸 지우기']].map(([k,t])=>`<button type="button" class="on" data-cft="${k}" aria-pressed="${CF.tool===k}">${t}</button>`).join('')}</span>
+      ${CF.tool==='date'?`<label class="f n">날짜 모양<select id="cfDf">${[['full','2026. 12. 04'],['ko','2026년 12월 4일'],['y','년만 (2026)'],['m','월만 (12)'],['d','일만 (4)']].map(([k,t])=>`<option value="${k}" ${CF.dfmt===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
+      ${CF.tool==='text'?`<label class="f n" style="min-width:200px">입력칸 이름<input id="cfLb" list="cfLbs" value="${esc(CF.label)}" placeholder="예: 청구인 성명"><datalist id="cfLbs">${CF_LABELS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:''}
+      ${CF.tool!=='del'?`<label class="f n">크기<select id="cfSz">${[[.8,'작게'],[1,'보통'],[1.3,'크게']].map(([k,t])=>`<option value="${k}" ${CF.size==k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
+      <p class="note" style="flex-basis:100%;margin:0">${CF.tool==='del'?'지울 칸의 주황 점 근처를 누르세요.':CF.tool==='text'?'글자가 <b>시작할 자리(왼쪽)</b>를 누르세요. 이름이 같은 칸은 한 번만 입력하면 모두 채워집니다.':CF.tool==='sig'?'서명이 들어갈 <b>가운데</b>를 누르세요.':CF.tool==='check'?'동의 □ 네모 <b>가운데</b>를 누르세요. 작성할 때 자동으로 ✔ 표시됩니다.':'날짜가 <b>시작할 자리</b>를 누르세요. 작성하는 날 날짜가 자동으로 들어갑니다.'} 바뀐 내용은 바로 저장됩니다.</p></div>`:''}
+  ${f&&CF.mode==='fill'?`<div class="cf-fill">
+      <div class="cf-in">${labels.map(l=>`<label class="f n">${esc(l)}<input data-cfv="${esc(l)}" value="${esc(CF.vals[l]||'')}" autocomplete="off"></label>`).join('')}
+        <label class="f n">작성 날짜<input type="date" id="cfDate" value="${esc(CF.date||cfToday())}"></label></div>
+      ${f.fields.some(x=>x.t==='sig')?`<div style="display:grid;gap:4px"><span class="note"><b>서명</b> · 손가락이나 마우스로 (저장되지 않음)</span><canvas class="sigpad" id="cfSig" width="920" height="320" aria-label="서명 쓰는 칸"></canvas><button type="button" class="ghost sm" id="cfSigClr" style="justify-self:start">서명 지우기</button></div>`:''}
+      ${!f.fields.length?'<p class="warnbox">아직 칸이 없습니다. 「⚙ 칸 위치 정하기」에서 체크 · 날짜 · 입력 · 서명 자리를 찍어 주세요.</p>':''}</div>`:''}
+  ${f?`<div class="cf-pages">${f.pages.map((p,i)=>`<canvas data-cfp="${i}" width="${p.w}" height="${p.h}" class="${CF.mode==='setup'?'setup':''}" aria-label="청구서 ${i+1}쪽"></canvas>`).join('')}</div>`:''}
+  <h3 style="margin:14px 0 0">팩스 표지 · 함께 보낼 서류</h3>
+  <div class="cf-in"><label class="f n">피보험자 (표지에 표시)<input id="cfCvName" value="${esc(CF.cover.name)}" autocomplete="off" placeholder="홍길동"></label>
+    <label class="f n">청구 내용<input id="cfCvWhat" value="${esc(CF.cover.what)}" placeholder="실손 · 입원일당 · 수술비"></label>
+    <label class="f n">받는 팩스<input id="cfCvFax" value="${esc(CF.cover.fax)}" inputmode="tel"></label>
+    <label class="f n">보내는 사람 (내 이름)<input id="cfMe" value="${esc(me.name||'')}" placeholder="담당 이름"></label>
+    <label class="f n">내 연락처<input id="cfMeTel" value="${esc(me.tel||'')}" inputmode="tel" placeholder="010-"></label></div>
+  <label class="f n">전달 내용 (선택)<textarea id="cfCvMemo" rows="2" placeholder="보험금 청구 서류를 보내 드립니다. 검토 부탁드립니다.">${esc(CF.cover.memo)}</textarea></label>
+  <label class="drop" id="cfAttDrop"><strong>진단서 · 영수증 · 세부내역서 · 신분증 사본 등을 넣으세요</strong><span class="note">사진 · PDF 여러 개 · 넣은 순서대로 청구서 뒤에 붙음</span><input type="file" id="cfAtt" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+  ${CF.att.length?`<div class="dt-list">${CF.att.map((x,i)=>`<div><span class="chip">${isPdf(x)?'PDF':'사진'}</span><span class="nm">${esc(x.name)}</span><span class="bt"><button type="button" class="ghost sm" data-cfa="${i}">빼기</button></span></div>`).join('')}</div>`:''}
+  <div class="cf-go"><button type="button" class="primary" id="cfSend">📱 휴대폰으로 보내기</button><button type="button" id="cfSave">PDF로 저장</button></div>
+  <div class="callout">휴대폰에서 이 사이트를 열고 「휴대폰으로 보내기」를 누르면 공유 창이 뜹니다 → <b>모바일팩스 앱</b>(U+모바일팩스 · SK 모바일팩스 등)을 고르고 받는 팩스 번호 <b>${esc(CF.cover.fax||'(위 칸)')}</b>로 보내세요. PC에서는 공유가 안 되면 PDF로 저장되니 <b>카카오톡 PC「나와의 채팅」</b>에 끌어 놓고 휴대폰에서 받으면 됩니다. 서명은 휴대폰에서 손가락으로 쓰는 게 가장 깔끔합니다.<br><span class="note">고객이 직접 확인 · 서명해야 합니다(대리 서명 금지). 입력값 · 서명 · 서류는 저장되지 않고, 보내기 전 보험사 청구 팩스 번호를 한 번 더 확인하세요.</span></div>`}
+  ${CF.saved.length?`<details class="ex-note" style="margin-top:8px"><summary>양식 관리 (팀원과 나누기)</summary><div style="white-space:normal">저장된 양식: ${CF.saved.map(esc).join(' · ')}<br>「양식 파일로 내보내기」로 만든 파일을 팀원에게 주면, 팀원은 아래에서 가져오기만 하면 칸 위치까지 그대로 씁니다(빈 양식만 들어 있음).<br><label class="btnlike" style="margin-top:6px;display:inline-block">양식 파일 가져오기<input type="file" id="cfImp" accept=".json,application/json" hidden></label></div></details>`
+  :`<p class="note" style="margin-top:8px"><label class="btnlike">팀원이 준 양식 파일 가져오기<input type="file" id="cfImp" accept=".json,application/json" hidden></label></p>`}
+  </section>`}
+function cfRedraw(){const s=$('#tFax');if(!s)return;s.outerHTML=cfHTML();bindCf()}
+function bindCf(){const f=CF.form;
+  $('#cfCo').onchange=e=>cfOpen(e.target.value);
+  document.querySelectorAll('[data-cfm]').forEach(b=>b.onclick=()=>{CF.mode=b.dataset.cfm;cfRedraw()});
+  document.querySelectorAll('[data-cft]').forEach(b=>b.onclick=()=>{CF.tool=b.dataset.cft;cfRedraw()});
+  $('#cfDf')&&($('#cfDf').onchange=e=>CF.dfmt=e.target.value);
+  $('#cfSz')&&($('#cfSz').onchange=e=>CF.size=+e.target.value);
+  $('#cfLb')&&($('#cfLb').oninput=e=>CF.label=e.target.value);
+  if($('#cfDrop'))dropBind('#cfDrop','#cfIn',async fs=>{const x=fs[0];if(!x)return;toast('양식을 여는 중…');
+    try{const pages=await cfLoadFile(x);CF.form={co:CF.co,pages,fields:[]};CF.mode='setup';CF.tool='check';await cfPut(CF.form);toast('양식을 저장했습니다 · 이제 칸 위치를 찍어 주세요')}catch(e){toast('열 수 없는 파일입니다 (비밀번호 PDF는 안 됨)')}cfRedraw()});
+  $('#cfDel')&&($('#cfDel').onclick=async e=>{const b=e.target;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='한 번 더 누르면 지워집니다';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='이 양식 지우기'}},3000);return}
+    try{await cfIDB('readwrite',s=>s.delete(CF.co))}catch(er){}CF.saved=CF.saved.filter(c=>c!==CF.co);CF.form=null;toast('양식을 지웠습니다');cfRedraw()});
+  $('#cfExp')&&($('#cfExp').onclick=async()=>{const toURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+    const o={kind:'bohum-cf-form',v:1,co:f.co,fields:f.fields,pages:await Promise.all(f.pages.map(async p=>({w:p.w,h:p.h,img:await toURL(p.blob)})))};
+    saveFile(`청구서양식_${f.co}.json`,new Blob([JSON.stringify(o)],{type:'application/json'}))});
+  $('#cfImp')&&($('#cfImp').onchange=async e=>{const x=e.target.files[0];if(!x)return;
+    try{const o=JSON.parse(await x.text());if(o.kind!=='bohum-cf-form'||!o.co||!Array.isArray(o.pages))throw 0;
+      const d2b=u=>{const m=/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(String(u||''));if(!m)throw 0;const s=atob(m[2]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:m[1]})};
+      const pages=o.pages.slice(0,8).map(p=>({w:+p.w,h:+p.h,blob:d2b(p.img)}));
+      const fields=(o.fields||[]).filter(q=>['check','date','text','sig'].includes(q.t)).map(q=>({t:q.t,p:+q.p|0,x:+q.x,y:+q.y,s:+q.s||1,f:String(q.f||''),l:String(q.l||'').slice(0,30)}));
+      await cfPut({co:String(o.co).slice(0,30),pages,fields});toast(o.co+' 양식을 가져왔습니다');await cfOpen(String(o.co).slice(0,30))}catch(er){toast('양식 파일이 아닙니다')}});
+  /* 칸 찍기 · 지우기 */
+  document.querySelectorAll('canvas[data-cfp]').forEach(cv=>{cv.onclick=async e=>{if(CF.mode!=='setup')return;const r=cv.getBoundingClientRect(),i=+cv.dataset.cfp,x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    if(CF.tool==='del'){let bi=-1,bd=1e9;f.fields.forEach((q,k)=>{if(q.p!==i)return;const d=Math.hypot((q.x-x)*r.width,(q.y-y)*r.height);if(d<bd){bd=d;bi=k}});if(bi<0||bd>40){toast('지울 칸의 주황 점을 눌러 주세요');return}f.fields.splice(bi,1)}
+    else{if(CF.tool==='text'&&!CF.label.trim()){toast('먼저 「입력칸 이름」을 적어 주세요');$('#cfLb')?.focus();return}
+      f.fields.push({t:CF.tool,p:i,x:+x.toFixed(4),y:+y.toFixed(4),s:CF.size,f:CF.tool==='date'?CF.dfmt:'',l:CF.tool==='text'?CF.label.trim().slice(0,30):''})}
+    await cfPut(f);const n=document.querySelector('.cf-bar .note');if(n)n.textContent=`${f.pages.length}쪽 · 칸 ${f.fields.length}개`;cfPaintAll()}});
+  if(f)cfPaintAll();
+  document.querySelectorAll('[data-cfv]').forEach(el=>el.oninput=()=>{CF.vals[el.dataset.cfv]=el.value;cfPaintAll()});
+  $('#cfDate')&&($('#cfDate').onchange=e=>{CF.date=e.target.value;cfPaintAll()});
+  /* 서명 칸 (업무 도구의 서명과 같은 서명) */
+  if($('#cfSig')){const pad=$('#cfSig'),sc=sigCanvas(),pg=pad.getContext('2d');pg.drawImage(sc,0,0);let last=null;
+    const pp=e=>{const r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)*pad.width/r.width,y:(e.clientY-r.top)*pad.height/r.height}};
+    pad.onpointerdown=e=>{last=pp(e);pad.setPointerCapture(e.pointerId);e.preventDefault()};
+    pad.onpointermove=e=>{if(!last)return;const q=pp(e),g=sc.getContext('2d');g.strokeStyle='#14213d';g.lineWidth=7;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(last.x,last.y);g.lineTo(q.x,q.y);g.stroke();last=q;SIG.drawn=true;SIG.crop=null;pg.clearRect(0,0,pad.width,pad.height);pg.drawImage(sc,0,0)};
+    pad.onpointerup=pad.onpointercancel=()=>{if(last){last=null;cfPaintAll()}};
+    $('#cfSigClr').onclick=()=>{sc.getContext('2d').clearRect(0,0,sc.width,sc.height);pg.clearRect(0,0,pad.width,pad.height);SIG.drawn=false;SIG.crop=null;cfPaintAll()}}
+  /* 표지 · 내 정보 */
+  [['cfCvName','name'],['cfCvWhat','what'],['cfCvFax','fax'],['cfCvMemo','memo']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.oninput=()=>CF.cover[k]=el.value});
+  [['cfMe','name'],['cfMeTel','tel']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.onchange=()=>{const m=lkGet('bohum-cf-me',{});m[k]=el.value.trim();lkSet('bohum-cf-me',m)}});
+  if($('#cfAttDrop'))dropBind('#cfAttDrop','#cfAtt',fs=>{const ok=fs.filter(x=>isPdf(x)||/^image\//.test(x.type));if(ok.length<fs.length)toast('PDF · 사진만 넣을 수 있습니다');CF.att.push(...ok);cfRedraw()});
+  document.querySelectorAll('[data-cfa]').forEach(b=>b.onclick=()=>{CF.att.splice(+b.dataset.cfa,1);cfRedraw()});
+  const go=async(share,b)=>{if(CF.busy)return;if(f&&f.fields.some(x=>x.t==='sig')&&!SIG.drawn&&!b.dataset.nosig){b.dataset.nosig='1';toast('서명이 비어 있습니다 · 그대로 만들려면 한 번 더 누르세요');return}
+    CF.busy=true;const t=b.textContent;b.disabled=true;b.textContent='만드는 중…';
+    try{const {bytes,total}=await cfBuild(),nm=cfName();
+      if(share&&await cfShare(bytes,nm))toast(`${total}쪽 PDF를 공유했습니다`);else{await saveFile(nm,bytes);if(share)toast('이 화면에서는 공유가 안 돼 PDF로 저장했습니다 · 카톡 「나와의 채팅」으로 휴대폰에 보내세요')}}
+    catch(er){toast(pdfErr(er))}CF.busy=false;b.disabled=false;b.textContent=t};
+  $('#cfSend')&&($('#cfSend').onclick=e=>go(true,e.target));
+  $('#cfSave')&&($('#cfSave').onclick=e=>go(false,e.target))}
 function vTools(){
-  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tPc','💰 보험료 비교'],['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
-  ${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
+  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tFax','📠 청구서 · 팩스'],['tPc','💰 보험료 비교'],['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
+  ${cfHTML()}${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
     <p class="note">청구서 · 진단서 · 영수증 사진을 PDF 하나로 묶거나, 보내기 전에 주민번호 · 계좌 같은 개인정보를 검게 가릴 때 씁니다. 새로고침하면 올린 파일은 지워집니다.</p>
     <div class="calc-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
     <div class="calc"><h3>PDF 합치기 · 사진 → PDF</h3>
@@ -4453,7 +4609,7 @@ function vTools(){
       <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="mkPdf">PDF로 저장</button>${MK.pages.length===1?'<button type="button" id="mkJpg">사진(JPG)으로 저장</button>':''}<button type="button" class="ghost" id="mkClr">닫기</button></span></div>
       <div class="mk-pages">${mkPagesHTML()}</div>`:''}
   </section>${clDocHTML()}${calcHTML()}${msgHTML()}${qrHTML()}`;
-  bindClDoc();bindPc();
+  bindClDoc();bindPc();bindCf();if(!CF._init){CF._init=1;cfList().then(()=>{if(CF.saved.length||CF.co)cfOpen(CF.co);else cfRedraw()})}
   if(QR.c)$('#qrBox').appendChild(QR.c);
   const v=$('#view');
   /* 합치기 */
@@ -4475,7 +4631,7 @@ function vTools(){
   /* 가리기 */
   dropBind('#mkDrop','#mkIn',async fs=>{const f=fs[0];if(!f)return;MK.name=f.name;MK.pages=[];MK.mode='box';toast('여는 중…');
     try{if(isPdf(f)){try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
-        const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),password:$('#mkPw').value||undefined}).promise;
+        const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),password:$('#mkPw').value||undefined,cMapUrl:PDF_CMAP,cMapPacked:true}).promise;
         for(let i=1;i<=Math.min(doc.numPages,30);i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
           const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:vp,intent:'print'}).promise;MK.pages.push({c,pw:v1.width,ph:v1.height,boxes:[]})}
         if(doc.numPages>30)toast(`${doc.numPages}쪽 중 앞 30쪽만 열었습니다`)}
@@ -4675,7 +4831,7 @@ function drawClaim(){
     const gs=Object.values(G).sort((a,b)=>a.date<b.date?1:-1);
     return `<div class="co-card"><div class="co-h"><div><b class="co-n">${esc(co)}</b><small>${esc(prods.join(' · ').slice(0,90))}</small></div>
       <div class="co-sum"><span>${gs.length}건 · 3년 안 예상</span><b>${tot?won(tot)+'원':'금액 확인'}</b>${totOld?`<span>3년 지난 것 ${won(totOld)}원 별도</span>`:''}</div></div>
-      <div class="co-meta">${info?.fax?`<span>청구 팩스 <b>${esc(info.fax)}</b> <button type="button" class="ghost sm" data-cp="${esc(info.fax)}">복사</button></span>`:'<span class="note">청구 팩스 · 콜센터에 확인</span>'}${info?.tel?`<span>고객센터 <a class="tel" href="tel:${esc(info.tel)}">${esc(info.tel)}</a></span>`:''}<button type="button" class="sm" data-coc="${esc(co)}">이 회사 청구 목록 복사</button></div>
+      <div class="co-meta">${info?.fax?`<span>청구 팩스 <b>${esc(info.fax)}</b> <button type="button" class="ghost sm" data-cp="${esc(info.fax)}">복사</button></span>`:'<span class="note">청구 팩스 · 콜센터에 확인</span>'}${info?.tel?`<span>고객센터 <a class="tel" href="tel:${esc(info.tel)}">${esc(info.tel)}</a></span>`:''}<button type="button" class="sm" data-coc="${esc(co)}">이 회사 청구 목록 복사</button><button type="button" class="sm primary" data-cff="${esc(info?.name||co)}">📠 청구서 작성 · 팩스</button></div>
       <div class="tbl"><table class="qt"><thead><tr><th>진료일 · 병원</th><th>청구할 담보 · 예상 금액</th><th>서류</th><th>기한</th></tr></thead><tbody>
       ${gs.map(x=>`<tr class="st-r st-r-${stCls(x.left)}"><td><b class="num">${esc(x.date)}</b> ${esc(x.hosp)}<small class="memo">${esc(x.what)}</small></td>
         <td>${x.items.map(r=>`<div class="cl-it"><span class="chip">${esc(r.cover)}</span> <b class="num">${r.amount?won(r.amount)+'원':'<span class="note">금액 확인</span>'}</b></div>`).join('')}<small class="memo">${esc([...x.memo].join(' / '))}</small></td>
@@ -4743,6 +4899,7 @@ function drawClaim(){
   $('#clCopy')&&($('#clCopy').onclick=()=>copyText(copyAll,'알릴의무 ‘해당 · 확인’을 모두 복사했습니다'));
   $('#clCopyTab')&&($('#clCopyTab').onclick=()=>copyText(cur.filter(q=>q.level!=='no').map(q=>qLine(tab,q)).join('\n\n'),dsName(tab)+' 결과를 복사했습니다'));
   out.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copyText(b.dataset.cp,b.dataset.cp+' 복사했습니다'));
+  out.querySelectorAll('[data-cff]').forEach(b=>b.onclick=()=>{CF.co=b.dataset.cff;CF.cover.fax=insInfo(CF.co)?.fax||'';CF._init=0;TJ='tFax';location.hash='#tools'});
   out.querySelectorAll('[data-coc]').forEach(b=>b.onclick=()=>copyText(coText(b.dataset.coc),b.dataset.coc+' 청구 목록을 복사했습니다'));
   $('#clCoAll')&&($('#clCoAll').onclick=()=>copyText(summ.map(x=>coText(x.co)).join('\n\n')+'\n\n공통 서류: 보험금 청구서, 신분증 사본, 통장 사본 · 금액은 예상치이며 약관 · 심사로 정해집니다.','회사별 청구 목록을 복사했습니다'));
   $('#clGenCopy')&&($('#clGenCopy').onclick=()=>copyText(genText,'청구 안내 문구를 복사했습니다 · 보내기 전에 확인하세요'));
