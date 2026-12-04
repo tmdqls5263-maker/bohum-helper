@@ -213,6 +213,14 @@ td.r,th.r{text-align:right}
 tr.is-cut td{color:var(--muted);background:var(--minus-bg)} tr.is-cut .nm input{text-decoration:line-through}
 table.prem-t tr.is-cut td:nth-child(n+3){text-decoration:line-through}
 tr.is-new td{background:var(--plus-bg)} tr.is-new td:not(:has(input,select,button)){color:var(--plus);font-weight:700}
+label.hidck{display:inline-flex;align-items:center;margin:0 8px 0 0;vertical-align:middle;cursor:pointer}
+label.hidck input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
+tr.cv-hid>td{opacity:.5} tr.cv-hid>td.cn{opacity:.75;text-decoration:line-through;text-decoration-color:var(--muted)}
+.hidtag{display:inline-block;font-size:12px;font-weight:700;color:var(--minus);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;text-decoration:none}
+.hidck-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;margin:8px 0}
+.hidck-list label{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0;cursor:pointer}
+.hidck-list label input{width:18px;height:18px;min-height:0;flex:none}
+.hidck-list h5{grid-column:1/-1;margin:8px 0 2px;font-size:14px;color:var(--navy)}
 td.cv-new{background:var(--plus-bg)} td.cv-new b{color:var(--plus)} td.cv-gone{background:var(--minus-bg)} td.cv-gone b{color:var(--minus)}
 .tile .v.minus{color:var(--minus)} .tile .v.plus{color:var(--plus)}
 .chgbox{margin:10px 0;display:grid;gap:8px} .chgp{border-top:1px dashed var(--line);padding-top:8px;min-width:0}
@@ -1788,6 +1796,13 @@ function srcChips(c){return S.pol.map((p,k)=>[p,k]).filter(([p])=>c[3][p.id]!==u
 function srcText(c,f){return S.pol.map((p,k)=>[p,k]).filter(([p])=>f(p)&&c[3][p.id]!==undefined&&c[3][p.id]!=='').map(([p,k])=>`${no(k)} ${c[3][p.id]}`).join(' + ')}
 /* 통합한도: 바로 아래에 「└」 줄이 붙은 담보가 한도 줄 */
 const isSub=c=>/^\s*└/.test(String(c?.[2]||''));
+/* 표기 안 함(사용자 요청 2026-12-04): 5단계 담보 비교 · 7단계 엑셀에서 체크를 빼면 인쇄_2 · 인쇄_4 · 한눈에 보기 · 그림 요약에서 빠짐.
+   입력 시트(보장분석)에는 그대로 남아 금액은 지워지지 않는다. 「└」 항목은 위 한도 줄을 빼면 같이 빠진다 */
+const hidKey=c=>c[0]+'|'+String(c[2]).replace(/^\s*└\s*/,'└').trim();
+function hidSet(){const H=S.hid||{},out=new Set();let par=null;
+  (S.cov||[]).forEach(c=>{if(!isSub(c)){par=c;if(H[hidKey(c)])out.add(c)}else if(H[hidKey(c)]||(par&&out.has(par)))out.add(c)});return out}
+/* 줄이 빠지거나 다시 생기면 인쇄_2 · 인쇄_4 미리보기에서 직접 고친 칸이 엉뚱한 줄로 갈 수 있어 그 두 시트만 비움 */
+const setHid=(c,on)=>{if(S.xo){delete S.xo['인쇄_2_보장비교'];delete S.xo['인쇄_4_보장한눈에']}S.hid={...(S.hid||{})};if(on)S.hid[hidKey(c)]=1;else delete S.hid[hidKey(c)];S.example=false;save()};
 function covLabel(c){const i=S.cov.indexOf(c);return !isSub(c)&&isSub(S.cov[i+1])&&!/한도/.test(c[2])?c[2]+' (통합한도)':String(c[2])}
 function orderedCov(){const out=[];SECS.forEach(([sec,col,hex])=>{const list=S.cov.map((c,i)=>[c,i]).filter(([c])=>c[0]===sec);if(!list.length)return;const order=[...(CATS[sec]||[])];list.forEach(([c])=>{if(!order.includes(c[1]))order.push(c[1])});list.sort((a,b)=>order.indexOf(a[0][1])-order.indexOf(b[0][1])||a[1]-b[1]);out.push({sec,col,hex,list})});return out}
 
@@ -2585,8 +2600,8 @@ function mapHTML(){
   return `<div class="mapwrap">${mapRows(G).map(r=>`<div class="mrow" style="--n:${r.length}">${r.map(b=>b.lv?nest(b.lv):box(b,r.length===1)).join('')}</div>`).join('')}<p class="mnote">단위: 만원 · ${rem?(after?'컨설팅 후(유지 + 신규) 기준 · 회색 「지금」은 바뀌기 전 금액, 파랑 「새로 생김」은 신규로 생긴 보장':'지금 가입한 계약 기준'):'지금 가입한 보장'} · ${MAPNOTE}</p></div>`}
 /* 그림 요약: 담보마다 지금 · 컨설팅 후 막대(담보끼리 더하지 않고, 한 담보 안에서만 길이 비교) + 카톡용 사진 한 장 */
 let chAll=false;
-function chartData(){const rem=REMODEL(),out=[];
-  orderedCov().forEach(({sec,hex,list})=>{const rows=[];list.forEach(([c])=>{if(isSub(c))return;const a=covVal(c,isOld),b=covVal(c,isAfter);
+function chartData(){const rem=REMODEL(),out=[],HS=hidSet();
+  orderedCov().forEach(({sec,hex,list})=>{const rows=[];list.forEach(([c])=>{if(isSub(c)||HS.has(c))return;const a=covVal(c,isOld),b=covVal(c,isAfter);
     if(!a.s&&!b.s)return;if(rem&&!chAll&&a.s===b.s)return;rows.push({n:covName(c)===String(c[2]).replace(/^\s*└\s*/,'')?covLabel(c):covName(c),a:a.s,b:rem?b.s:a.s})});if(rows.length)out.push({sec,hex,rows})});
   return out}
 function chartHTML(){const rem=REMODEL(),D=chartData(),n=D.reduce((s,g)=>s+g.rows.length,0);
@@ -2619,7 +2634,7 @@ async function chartPNG(){const rem=REMODEL(),D=chartData(),i=S.info,a=ageInfo()
   [rem?'회색 막대 = 지금, 진한 막대 = 컨설팅 후 (파랑 늘어남 · 빨강 줄어듦) · 단위 만원':'단위 만원','상담 참고용 요약입니다. 보장 조건 · 지급 제한은 상품설명서와 약관을 꼭 확인하세요.'].forEach((t,k)=>x.fillText(fit(t,W-2*P),P,y+30+k*32));
   return new Promise(r=>cv.toBlob(r,'image/png'))}
 function vCov(){
-  const rem=REMODEL(), cols=rem?6:5;
+  const rem=REMODEL(), cols=rem?6:5, HS=hidSet();
   let body='';
   orderedCov().forEach(({sec,col,list})=>{
     body+=`<tr class="sec-head" style="--sec:var(${col})"><td colspan="${cols}">${sec}</td></tr>`;
@@ -2627,7 +2642,8 @@ function vCov(){
       const a=covVal(c,isOld), b=covVal(c,isAfter), d=b.s-a.s;
       const chg=b.txt&&!a.txt&&!b.s?`<span class="chg plus">${esc(b.txt)}</span>`:d>0?`<span class="chg plus num">+${won(d)}</span>`:d<0?`<span class="chg minus num">−${won(-d)}</span>`:'<span class="chg zero">–</span>';
       const tint=!a.s&&!a.txt&&(b.s||b.txt)?' cv-new':(a.s||a.txt)&&!b.s&&!b.txt?' cv-gone':'';
-      body+=`<tr class="cv-row" style="--sec:var(${col})" data-cv="${i}" tabindex="0" aria-expanded="${openCov===i}"><td class="cat">${esc(c[1])}</td>${/^\s*└/.test(c[2])?`<td class="cn sub" style="padding-left:22px">${esc(c[2].trim())}</td>`:`<td class="cn"><b>${esc(covLabel(c))}</b></td>`}<td class="r num" data-l="${rem?'현재':'가입금액'}">${fmtAmt(a)}</td>${rem?`<td class="r num${tint}" data-l="컨설팅 후"><b>${fmtAmt(b)}</b></td><td class="r" data-l="증감">${chg}</td>`:''}<td class="src">${srcChips(c)||'<span class="note">미가입</span>'}</td></tr>`;
+      const hd=HS.has(c),own=!!(S.hid||{})[hidKey(c)],ck=`<label class="hidck" title="체크 = 인쇄 · 한눈에 보기에 표기 / 빼면 표기 안 함"><input type="checkbox" data-hid="${i}" ${hd?'':'checked'} ${hd&&!own?'disabled':''} aria-label="${esc(String(c[2]).trim())} 표기"></label>`;
+      body+=`<tr class="cv-row${hd?' cv-hid':''}" style="--sec:var(${col})" data-cv="${i}" tabindex="0" aria-expanded="${openCov===i}"><td class="cat">${esc(c[1])}</td>${/^\s*└/.test(c[2])?`<td class="cn sub" style="padding-left:22px">${ck}${esc(c[2].trim())}${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`:`<td class="cn">${ck}<b>${esc(covLabel(c))}</b>${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`}<td class="r num" data-l="${rem?'현재':'가입금액'}">${fmtAmt(a)}</td>${rem?`<td class="r num${tint}" data-l="컨설팅 후"><b>${fmtAmt(b)}</b></td><td class="r" data-l="증감">${chg}</td>`:''}<td class="src">${srcChips(c)||'<span class="note">미가입</span>'}</td></tr>`;
       if(openCov===i) body+=`<tr class="edit-row"><td colspan="${cols}"><div class="edit-grid">${S.pol.filter(p=>rem||p.act!=='신규').map(p=>`<label>${no(pidx(p.id))} ${esc(p.co)} ${esc(p.nm)}<input id="cv${i}_${p.id}" data-cv="${i}" data-p="${p.id}" value="${esc(c[3][p.id]??'')}" placeholder="만원"></label>`).join('')}</div>
         <div class="row" style="margin-top:6px"><span class="note">숫자(만원), 500+500처럼 더하기, 현물급부 같은 글자도 됩니다.</span><button type="button" class="ghost" id="delCov">이 담보 줄 지우기</button></div></td></tr>`;
     });
@@ -2640,6 +2656,7 @@ function vCov(){
     ${covView==='map'?mapHTML():covView==='chart'?chartHTML():''}
     <div ${covView!=='table'?'hidden':''}>
     <div class="legend">${SECS.map(([s,c])=>`<span><i style="background:var(${c})"></i>${s}</span>`).join('')}<span>· 줄을 누르면 보험별 금액을 고칠 수 있습니다</span></div>
+    <p class="note hidnote">☑ 담보 이름 앞 체크를 빼면 <b>엑셀 인쇄_2(보장비교) · 인쇄_4(보장 한눈에) · 한눈에 보기 · 그림 요약</b>에서 빠집니다(금액은 지워지지 않고 입력 시트에는 남음).${HS.size?` 지금 <b>${HS.size}개</b> 표기 안 함 <button type="button" class="ghost" id="hidAll">모두 다시 표기</button>`:''}</p>
     <div class="tbl mcw"><table class="mc cov-t${rem?'':' one'}"><thead><tr><th>분류</th><th>담보</th><th class="r">${rem?'현재(만원)':'가입금액(만원)'}</th>${rem?'<th class="r">컨설팅 후</th><th class="r">증감</th>':''}<th>${rem?'어느 보험':'가입 보험'}</th></tr></thead><tbody>${body||`<tr><td colspan="${cols}" class="note">아직 담보가 없습니다.</td></tr>`}</tbody></table></div>
     <div id="addForm" hidden><div class="fields">
       <label class="f n">구분<select id="nSec">${SECS.map(s=>`<option>${s[0]}</option>`).join('')}</select></label>
@@ -2654,6 +2671,9 @@ function vCov(){
   if(covView==='chart'){if($('#chAll'))$('#chAll').onchange=e=>{chAll=e.target.checked;vCov()};
     $('#chImg').onclick=async()=>{const b=await chartPNG();if(b)saveFile(`${S.info.name||'고객'}_보장한눈에.png`,b);else toast('사진을 만들지 못했습니다')};return}
   if(covView==='map')return;
+  v.querySelectorAll('input[data-hid]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>{setHid(S.cov[+el.dataset.hid],!el.checked);vCov()}});
+  v.querySelectorAll('label.hidck').forEach(l=>l.onclick=e=>e.stopPropagation());
+  if($('#hidAll'))$('#hidAll').onclick=()=>{S.hid={};save();vCov()};
   v.querySelectorAll('tr.cv-row').forEach(r=>{const t=()=>{openCov=openCov===+r.dataset.cv?-1:+r.dataset.cv;vCov()};r.onclick=t;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
   v.querySelectorAll('input[data-p]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>{const m=S.cov[el.dataset.cv][3],x=el.value.trim();if(!x)delete m[el.dataset.p];else{const n=numOf(x);m[el.dataset.p]=isNaN(n)||x.includes('+')?x:n}S.example=false;vCov();renderAlerts();save()}});
   const dc=$('#delCov'); if(dc)dc.onclick=()=>{S.cov.splice(openCov,1);openCov=-1;render()};
@@ -2922,6 +2942,14 @@ function xlHTML(sh,si){
       h+=`<td${sp?` rowspan="${sp[0]}" colspan="${sp[1]}"`:''} style="${css}" class="${ov[r+','+c]!==undefined?'ed':''}" contenteditable="true" spellcheck="false" data-s="${si}" data-r="${r}" data-c="${c}" data-t="${esc(f.t)}">${esc(f.t)}</td>`}
     h+='</tr>'}
   return h+'</table>'}
+/* 7단계: 인쇄_2 · 인쇄_4에 넣을 담보 고르기(5단계 담보 비교의 체크와 같은 설정) — 금액이 있는 담보만 보여 줌 */
+let hidOpen=false;
+function hidPickHTML(){const HS=hidSet(),rem=REMODEL();let h='',n=0;
+  orderedCov().forEach(({sec,list})=>{const it=list.filter(([c])=>{const a=covVal(c,isOld),b=covVal(c,isAfter);return a.s||a.txt||(rem&&(b.s||b.txt))});if(!it.length)return;
+    h+=`<h5>${esc(sec)}</h5>`+it.map(([c,i])=>{n++;const hd=HS.has(c),own=!!(S.hid||{})[hidKey(c)];return `<label${hd?' style="opacity:.6;text-decoration:line-through"':''}><input type="checkbox" data-hid="${i}" ${hd?'':'checked'} ${hd&&!own?'disabled':''}>${esc(String(c[2]).trim())}</label>`}).join('')});
+  if(!n)return '';
+  return `<details class="po-set" id="hidPick" ${hidOpen?'open':''}><summary><b>인쇄할 담보 고르기</b> <span class="note">— 체크를 빼면 인쇄_2(보장비교) · 인쇄_4(보장 한눈에)에서 빠짐 · 5단계 담보 비교의 체크와 같음${HS.size?` · 지금 <b style="color:var(--minus)">${HS.size}개 빠짐</b>`:''}</span></summary>
+    <div class="hidck-list">${h}</div>${HS.size?'<button type="button" class="ghost" id="hidAll2">모두 다시 표기</button>':''}</details>`}
 function vExcel(){
   const rem=REMODEL(),nm=S.info.name||'고객',sheets=xlSheets();if(xlTab>=sheets.length)xlTab=0;
   const nEd=Object.values(S.xo||{}).reduce((a,o)=>a+Object.keys(o).length,0);
@@ -2934,6 +2962,7 @@ function vExcel(){
       <label><input type="checkbox" data-po="y" ${S.po?.y!==false?'checked':''}> 보험료: 연(매년) 차액</label>
       <label><input type="checkbox" data-po="d" ${S.po?.d!==false?'checked':''}> 보장비교: 증감 칸</label>
       <span class="note">체크를 빼면 인쇄_1 · 인쇄_2에서 빠집니다 · 이 고객에 저장</span></div>`:''}
+    ${hidPickHTML()}
     <div class="btns" role="tablist">${sheets.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===xlTab}" class="${i===xlTab?'primary':''}" data-xt="${i}">${esc(s.name)}</button>`).join('')}</div>
     <div class="xlwrap" id="xlwrap">${xlHTML(sheets[xlTab],xlTab)}</div>
     <p class="note">파일 이름: ${esc(nm)}_보험분석.xlsx · Excel로 열어 주세요(한셀은 열리지 않을 수 있음). 주민번호·연락처·주소는 들어가지 않습니다.</p>
@@ -2943,6 +2972,9 @@ function vExcel(){
   $('#xlReset').onclick=()=>{S.xo={};save();vExcel();toast('고친 칸을 모두 되돌렸습니다')};
   document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{xlTab=+b.dataset.xt;vExcel()});
   document.querySelectorAll('[data-po]').forEach(b=>b.onchange=()=>{S.po={...(S.po||{}),[b.dataset.po]:b.checked};save();vExcel()});
+  document.querySelectorAll('#view input[data-hid]').forEach(el=>el.onchange=()=>{hidOpen=true;setHid(S.cov[+el.dataset.hid],!el.checked);vExcel()});
+  if($('#hidAll2'))$('#hidAll2').onclick=()=>{S.hid={};save();hidOpen=true;vExcel()};
+  if($('#hidPick'))$('#hidPick').ontoggle=e=>{hidOpen=e.target.open};
   const wrap=$('#xlwrap'),tb=wrap.firstElementChild,z=Math.min(1,(wrap.clientWidth-20)/tb.offsetWidth);tb.style.zoom=z;
   wrap.querySelectorAll('td[contenteditable]').forEach(td=>{
     td.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();td.blur()}if(e.key==='Escape'){td.textContent=td.dataset.t;td.blur()}};
@@ -3233,8 +3265,8 @@ function xPrem(){
 
 function xCov(){
   const ST=!REMODEL();
-  const groups=[];
-  orderedCov().forEach(({sec,list})=>list.forEach(([c])=>{const a=covVal(c,isOld),b=covVal(c,isAfter);
+  const groups=[],HS=hidSet();
+  orderedCov().forEach(({sec,list})=>list.forEach(([c])=>{if(HS.has(c))return;const a=covVal(c,isOld),b=covVal(c,isAfter);
     if(ST?!(a.s||a.txt):!(a.s||a.txt||b.s||b.txt))return;
     const key=sec+'|'+c[1],g=groups[groups.length-1],x={c,a,b};if(g&&g.key===key)g.rows.push(x);else groups.push({key,sec,cat:c[1],rows:[x]})}));
   /* 분류·구분이 쪽 사이에서 끊기지 않게: 첫 쪽 24줄, 이후 27줄 */
@@ -3314,9 +3346,9 @@ function mapKey(c){const n=String(c[2]).replace(/\s/g,''),sec=c[0],cat=c[1]||'';
   return 'etc'}
 /* 묶음별 담보 모으기. 통합한도형(플래티넘 리셋월렛 · 순환계 통합치료비 등)의 「└」 항목도 알맞은 묶음에 ★ 표시로 넣는다 */
 /* g(선택) = 전(지금) 기준: 컨설팅 후에 없어지는 담보도 「없어짐」으로 남긴다(줄어들거나 없어지는 보장도 모두 표시) */
-function mapData(f,g){const G={};let par=null;
+function mapData(f,g){const G={};let par=null;const HS=hidSet();
   const add=(k,it)=>(G[k]=G[k]||[]).push(it);
-  orderedCov().forEach(({list})=>list.forEach(([c])=>{const raw=String(c[2]),sub=/^\s*└/.test(raw),nm=raw.replace(/^\s*└\s*/,'').trim(),v=covVal(c,f);let k;
+  orderedCov().forEach(({list})=>list.forEach(([c])=>{if(HS.has(c))return;const raw=String(c[2]),sub=/^\s*└/.test(raw),nm=raw.replace(/^\s*└\s*/,'').trim(),v=covVal(c,f);let k;
     if(!sub){k=mapKey(c);par={k,it:null,moved:false}}
     else{if(!par)return;const n=nm.replace(/\s/g,'');
       if(['circ','bv','bs','bh','ih','mi'].includes(par.k))k=par.k;
@@ -3357,11 +3389,12 @@ const MAPPAR={bs:['bv','뇌혈관질환'],bh:['bs','뇌졸중'],mi:['ih','허혈
 function mapNone(k,G){let p=MAPPAR[k];while(p){const a=(G[p[0]]||[]).filter(it=>!it.gone);if(a.length)return `따로 가입 없음 · 바깥 「${p[1]}」 진단비 범위 안`;p=MAPPAR[p[0]]}return '가입 없음'}
 const MAPNOTE='「가입 없음」은 그 묶음에 담보가 없다는 뜻입니다. ★ 는 통합한도(받을 때마다 한도에서 차감)에 들어 있는 항목입니다. 질병코드(I60 등)는 일반적인 범위이며 실제 보장 범위는 상품 약관을 따릅니다.';
 function xMap(){
-  const ST=!REMODEL(),f=ST?isOld:isAfter,G=mapData(f,ST?null:isOld);
+  /* 없어지는 담보 · 가입 없는 상자는 싣지 않는다(사용자 요청 2026-12-04) — 전 · 후 증감은 인쇄_2에 */
+  const ST=!REMODEL(),f=ST?isOld:isAfter,G=mapData(f,null);
   const NC=29,W={};for(let i=0;i<NC;i++)W[i]=3.3;
-  const sh=newSheet('인쇄_4_보장한눈에',W);sh.fitH=1;
+  const sh=newSheet('인쇄_4_보장한눈에',W);sh.fitH=0;/* 가로만 맞추고 세로는 쪽을 나눔(한 쪽에 억지로 줄이면 글씨가 너무 작아짐) */
   band(sh,1,NC-1,ST?'내 보장 한눈에':'컨설팅 후 보장 한눈에',{sz:22,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},40);
-  band(sh,2,NC-1,(S.info.name||'')+' 님   |   단위: 만원   |   '+(ST?'지금 가입한 보장':'유지 + 신규 계약 기준 · 빨강 「없음」 = 없어지는 보장'),{sz:12,color:'FFFFFF',fill:XT,h:'center',wrap:1},26);setH(sh,3,8);
+  band(sh,2,NC-1,(S.info.name||'')+' 님   |   단위: 만원   |   '+(ST?'지금 가입한 보장':'유지 + 신규 계약 기준 · 가입한 보장만 표시'),{sz:12,color:'FFFFFF',fill:XT,h:'center',wrap:1},26);setH(sh,3,8);
   {const c2=sh.rows[2].c[0];c2.f='고객정보!B4&'+JSON.stringify(String(c2.v).replace(/^.*? 님/,' 님'))}
   const GR={},T=[],cell=(r,c)=>GR[r+','+c]||(GR[r+','+c]={r,c,s:{}});
   const rect=(r1,r2,c1,c2,col)=>{for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){const x=cell(r,c);x.s.fill=col.f;const b={};if(r===r1)b.t=col.b;if(r===r2)b.b=col.b;if(c===c1)b.l=col.b;if(c===c2)b.r=col.b;x.s.bd=Object.keys(b).length?{...b,w:'medium'}:undefined}};
@@ -3375,7 +3408,7 @@ function xMap(){
   const head=(y,c1,c2,l)=>{put(y,c1,c2,l.title,{sz:14,b:1,color:'FFFFFF',fill:l.col.h,h:'center'});rh(y,27);
     put(y+1,c1,c2,l.sub||'',{sz:9,color:'5F6B7A',h:'center',shrink:1});rh(y+1,17)};
   const lines=(y,c1,c2,k,col)=>{const a=G[k]||[],big=BIG.has(k);
-    if(!a.length){const t=k.startsWith('_')?'가입 없음':mapNone(k,G);put(y,c1,c2,t,{sz:big?13:11,b:1,color:/바깥/.test(t)?'5F6B7A':'C0504D',h:'center',shrink:1});rh(y,big?32:22);return}
+    if(!a.length){rh(y,6);return}/* 가입 없는 칸은 비워 둠(겹친 상자의 바깥 칸 등) */
     /* 한 줄 전체 상자는 두 칸으로 나눠 적는다 */
     if(c2-c1>=20&&a.length>1){const h=Math.ceil(a.length/2),m=Math.floor((c1+c2)/2);G['_L'+k]=a.slice(0,h);G['_R'+k]=a.slice(h);lines(y,c1,m-1,'_L'+k,col);lines(y,m+1,c2,'_R'+k,col);return}
     a.forEach((it,i)=>{const v=it.v,ac=big?c2-4:c2-3;
@@ -3392,15 +3425,19 @@ function xMap(){
   const nest=(r,H,c1,c2,lv)=>{let y=r;const st=lv.map(l=>{const s=y;y+=2+n(l.key);return s});const innerEnd=y-1;
     lv.forEach((l,i)=>rect(st[i],i===0?r+H-1:innerEnd+(lv.length-1-i),c1+i,c2-i,l.col));
     lv.forEach((l,i)=>{head(st[i],c1+i,c2-i,l);lines(st[i]+2,c1+i,c2-i,l.key,l.col)})};
-  const L={3:[[0,8],[10,18],[20,28]],2:[[0,13],[15,28]],1:[[0,28]]};let r=4;
+  const L={3:[[0,8],[10,18],[20,28]],2:[[0,13],[15,28]],1:[[0,28]]};let r=4,pgUsed=74;const PGCAP=940;/* 가로 맞춤 배율 약 81% → A4 세로 약 940pt */
   const row=boxes=>{const H=Math.max(...boxes.map(b=>b.lv?nestH(b.lv):3+(b.c[1]-b.c[0]>=20?Math.max(1,Math.ceil((G[b.key]||[]).length/2)):n(b.key))));
     boxes.forEach(b=>{if(b.lv)nest(r,H,b.c[0],b.c[1],b.lv);else{rect(r,r+H-1,b.c[0],b.c[1],b.col);head(r,b.c[0],b.c[1],b);lines(r+2,b.c[0],b.c[1],b.key,b.col)}});
-    for(let y=r;y<r+H;y++)setH(sh,y,RH[y]||12);r+=H;setH(sh,r,10);r++};
-  mapRows(G).forEach(bx=>row(bx.map((b,i)=>({...b,c:L[bx.length][i]}))));
+    let bh=10;for(let y=r;y<r+H;y++){setH(sh,y,RH[y]||12);bh+=RH[y]||12}
+    /* 쪽 나눔: 상자 한 줄(가로 묶음)이 쪽 사이에서 끊기지 않게, 넘치면 그 묶음 앞에서 새 쪽 */
+    if(pgUsed+bh>PGCAP&&pgUsed>0){sh.breaks.push(r-1);pgUsed=0}pgUsed+=bh;
+    r+=H;setH(sh,r,10);r++};
+  const has=k=>(G[k]||[]).length>0;
+  mapRows(G).forEach(bx=>{const k=bx.filter(b=>b.lv?b.lv.some(l=>has(l.key)):has(b.key));if(k.length)row(k.map((b,i)=>({...b,c:L[k.length][i]})))});
   /* 칸 채우기: 상자 색 · 테두리 먼저, 글자는 그 위에 */
   Object.values(GR).forEach(x=>setC(sh,x.r,x.c,{v:'',s:{...x.s}}));
   T.forEach(t=>{for(let c=t.c1;c<=t.c2;c++){const base=GR[t.r+','+c]?.s||{};setC(sh,t.r,c,{v:c===t.c1?t.v:'',...(c===t.c1&&t.f?{f:t.f}:{}),s:{...base,...t.st}})}});
-  band(sh,r,NC-1,MAPNOTE+' 금액별 전 · 후 증감은 「인쇄_2_보장비교」 쪽을 보세요.',{sz:9,color:XG,h:'left',wrap:1},30);
+  band(sh,r,NC-1,'가입한 보장만 표시했습니다(없어지는 보장 · 가입 없는 묶음은 뺌). ★ 는 통합한도(받을 때마다 한도에서 차감)에 들어 있는 항목입니다. 질병코드(I60 등)는 일반적인 범위이며 실제 보장 범위는 상품 약관을 따릅니다. 금액별 전 · 후 증감은 「인쇄_2_보장비교」 쪽을 보세요.',{sz:9,color:XG,h:'left',wrap:1},30);
   sh.area=`$A$1:$${xcol(NC-1)}$${r}`;sh.tab='5A9AA6';return sh}
 
 /* 인쇄_3: 6단계 「신규가입 안내」(guideBlocks)와 같은 순서 · 같은 문구.
@@ -3845,8 +3882,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v72 · 2026.12.04';
+const APPVER='v73 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v73 담보마다 「표기」 체크 — 5단계 담보 비교(담보 이름 앞 ☑) · 7단계 엑셀 만들기(인쇄할 담보 고르기)에서 빼면 엑셀 인쇄_2 · 인쇄_4 · 한눈에 보기 · 그림 요약에서 빠짐(금액은 입력 시트에 그대로). 인쇄_4 보장 한눈에: 한 쪽에 억지로 줄이지 않고 큰 글씨로 A4 여러 쪽, 상자 묶음이 쪽 사이에서 끊기지 않게. 없어지는 담보 · 가입 없는 묶음은 표시 안 함'],
 ['2026.12.04','v72 엑셀 인쇄_2(보장비교): 질병 · 상해 · 기타 구분이 새 쪽에서 시작해 다른 구분과 섞이지 않음(간병인 · 치매는 한 묶음, 남은 담보가 한 쪽에 다 들어가면 굵은 선으로 나눠 같은 쪽). 줄 높이 · 글씨를 키워 A4 세로를 꽉 채움, 증감 칸을 빼면 그 칸을 인쇄에서 빼고 담보 칸을 넓혀 가로도 꽉. 테두리 · 글자 색을 진하게'],
 ['2026.12.04','v71 담보 비교 · 엑셀 인쇄_2: 같은 담보인데 조건 꼬리말(동일질병당 연간 1회한 · 최초 1회 · 갱신형 등)만 다른 기존 · 신규 담보를 한 줄로 합침. 운전자 형사합의금 · 대인형사합의실손비 → 교통사고처리지원금, 부상위로금 → 자동차부상치료비(급수별)로 한 줄. 질병수술비와 1~5종 · 180일/181일 · 3%/50% 등 다른 담보는 그대로 따로. 저장된 고객도 열면 자동 정리'],['2026.12.04','v70 심평원 2026 새 양식 읽기 수정(양방 A · 한방 B 붙은 상병코드, 약국 분류코드를 암으로 잘못 읽던 문제, 세부진료를 처방조제로 알던 문제, 약 이름 · 투약일수, 쪽 위 머리글 붙은 줄), 한의원 침 · 부항을 수술로 보던 문제, 같은 날 병원 · 약국 처방 이중 계산, 실손 약국 합쳐 표시'],['2026.12.04','v69 청구: 암수술비 · 암입원일당 · 뇌혈관/심장 수술비 · 화상진단비 · 응급실내원비 · 치아치료비 담보를 따로 찾음(암수술비가 모든 질병수술로 잡히던 문제 수정), 유사암도 90일 면책 안내'],['2026.12.04','v68 알릴의무 문구 정리(청약서 표현 · 제왕절개 포함 · 상시복용 약 종류), 유병력자 실손 질문을 금융위 기준으로 보완(3개월 치료 · 2년 7일 이상 치료), 그 밖의 질문(장애 · 임신 · 직업 · 운전) 확인 줄 추가'],['2026.12.04','v67 알릴의무 「계속 7일 이상 치료」에 같은 병 5년 합산 7일 이상도 [5년 합산]으로 함께 표시'],['2026.12.03','v66 청구 화면: 긴 병원 · 병명 글자가 칸 밖으로 튀어나가지 않게 줄바꿈'],['2026.12.03','v65 청구: 치아 파절은 「치아파절 제외」 담보가 아니면 골절진단비 후보로 표시 · 진료기록 5년치 전부 표시하고 3년 안 / 180일 안 / 90일 안(곧 만료) / 3년 지남을 색으로 구분'],['2026.12.03','v64 청구 · 알릴의무 화면에서는 컨설턴트 점검 띠를 숨김(리모델링 계약 점검이라 청구와 관계없음)'],['2026.12.03','v63 청구 · 알릴의무: 치아보험 알릴의무 추가, 심사별 탭 · 줄마다 복사, 보장분석 PDF를 올리면 회사별 청구(담보 · 예상 금액 · 서류 · 청구 팩스), 보장분석 없으면 병원별 금액과 진단비 · 수술비 · 입원비 · 골절 · 실손 · 치아 청구 항목과 서류 정리'],['2026.12.03','v62 팀원 관리 버튼을 로그인 화면 오른쪽 아래 구석으로 옮기고 「관리자 외 클릭 금지」 표시'],['2026.12.03','v61 보안: 비밀번호 5번 틀리면 15분 잠금(관리자는 30분) · 외부 도구 파일 지문(SRI) 확인 · 허용된 곳으로만 통신(CSP)'],['2026.12.03','v60 보험사 표에서 전산 헬프 번호 뺌(표가 넓어져 메모 칸이 넉넉해짐)'],['2026.12.03','v59 보험사 전산 표에 회사마다 「내 전산코드」 · 「메모」 칸(적는 즉시 로그인한 이름별 저장 · 금고에 포함)'],['2026.12.03','v58 「내 기록 지키기」 한 줄: 백업 파일 · 금고 상태와 버튼을 홈 · 1단계에 함께 표시, 「둘이 뭐가 달라요?」를 누르면 설명 · 휴대폰에서는 오른쪽 아래 ☁️ 숨김'],['2026.12.03','v57 금고 표시를 작게(오른쪽 아래 ☁️ 하나 · 마우스를 올리면 설명) · 홈 맨 위 금고 안내 띠 뺌'],['2026.12.03','v56 ☁️ 금고 동기화: 고객 · 할 일 · 일정 · 즐겨찾기를 나만 아는 동기화 비밀번호로 잠가 팀 서버에 맡기고, 다른 PC에서 같은 이름으로 로그인하면 그대로 이어 쓰기(서버 · 팀장도 내용을 못 봄). 오른쪽 아래 ☁️ 표시 · 1단계 「다른 PC와 맞추기」'],['2026.12.03','v55 AI 요금 절약: 읽은 결과를 짧은 형식으로 받기(출력 요금↓) · 스캔본은 싼 Haiku가 먼저 쪽 종류를 보고 요약표 · 실효/해지 · 표지 쪽은 건너뜀(끄기 가능)'],['2026.12.03','v54: 로그인한 이름별로 고객·할 일·일정 따로 저장(같은 PC도 서로 안 보임) · 달력 일정 ✓완료/✕삭제 · 계약 표 상품명 칸 넓게 · 단계 탭 다듬기'],['2026.12.03','디자인 새로: 화면 글꼴 Noto Sans KR(인쇄물 · 엑셀은 나눔고딕 그대로) · 차분한 남색 + 맑은 회색 바탕 · 홈 보험사 표에 남색 머리 띠와 접기 · 백업 알림을 맨 위 띠로 · 업무 바로 시작에 자주 쓰는 사이트를 합침 · 달력 옆에 할 일'],['2026.12.03','전체 점검: 보장 한눈에(화면 · 인쇄_4)에 없어지는 보장도 빨강 「없음」으로 · 뇌졸중 · 뇌출혈 · 급성심근경색은 바깥 진단비가 있으면 「범위 안」으로 · 같은 이름 담보(간병인 질병/상해) 구분 · 안내문 「1000+1000」→「2,000만 (1,000만 + 1,000만)」 · 계산기 부호 · 휴대폰 머리 버튼 한 줄'],['2026.12.03','엑셀 만들기에 「인쇄 설정」 — 인쇄_1 보험료의 매월 · 매년 차액, 인쇄_2 보장비교의 증감 칸을 체크로 넣고 뺌(고객마다 저장)'],['2026.12.03','「설계사 바로가기」 탭 정리 — 보험사 목록은 홈 표 하나로. ★즐겨찾기 · 내 주소 고치기 · 자주 쓰는 사이트 · 상급종합병원 · 메모는 홈 표의 「★즐겨찾기 · 주소 고치기 →」에서'],['2026.12.03','홈 보험사 표에 인콜(완전판매) 모니터링 번호 29곳 추가 — 두 곳 자료가 같은 번호만'],['2026.12.03','홈 보험사 표: 회사 아이콘 · 이름(누르면 전산) · 고객센터 · 전산 헬프 · 청구 팩스(누르면 복사) · 청구서/약관 — 전체 · 손해 · 생명 · 공제 나눠 보기'],['2026.12.03','홈 첫 화면에 원수사 전산 바로가기(손해 14 · 생명 20 · 공제 5곳) — 누르면 그 회사 설계사 전산이 새 탭으로'],['2026.12.03','화면 정돈: 머리 · 업무 탭을 얇게, 홈을 한눈에(지금 고객 · 보험사 찾기 / 할 일 바로가기 / 달력 옆에 할 일 · 상령일)'],['2026.12.03','로그인은 사이트를 열 때마다(창을 닫으면 로그아웃) · 고객 자료는 로그아웃해도 이 PC에 그대로'],['2026.12.03','회원가입: 첫 화면에서 「가입 신청」 → 팀장님이 「팀원 관리」에서 승인하면 로그인 · 멈춤 · 삭제 가능'],['2026.12.03','팀원별 로그인(이름 + 비밀번호) · 담보 비교에 「그림 요약」(전·후 막대) + 카톡용 사진 저장 · 홈에 일정 달력(할 일 · 상령일 · 생일) · 홈 보험사 찾기에 약관 바로가기'],['2026.12.03','팀 서버: 팀원은 팀 비밀번호만 넣으면 자동 읽기(요금은 팀장님 계정, API 키는 서버에만) · 예시 고객 자료를 완전히 가상 자료로 교체'],
 ['2026.12.03','AI 요금 절약: 자동 모델 선택(글자 PDF=Haiku · 스캔=Sonnet) · 생각 깊이 낮춤 · 같은 파일 다시 읽지 않기 · 안 읽을 쪽 지정 · 읽을 때마다 요금 표시'],
