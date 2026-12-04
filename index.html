@@ -1722,12 +1722,21 @@ function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'');
   if(/변호사\s*선임/.test(s))s='변호사선임비용';
   s=s.replace(/자동차\s*사고\s*부상\s*(위로금|발생금|지원금)|자동차\s*부상\s*(위로금|발생금|치료비)/,'자동차부상치료비');
   s=s.replace(/[(（]?\s*1\s*[~∼\-]\s*5\s*종\s*[)）]?\s*(?=\d\s*종)/,'');
-  COND_RE.forEach(re=>{s=s.replace(re,'')});return s.replace(/\(\s*[·,\/]*\s*\)/g,'')}
+  COND_RE.forEach(re=>{s=s.replace(re,'')});
+  /* 상품명 앞말(건강생활(無)_1종) · 상품 꼬리(N15無(주피/갱신)) · 감액 표시(1년50%) · (간편) · 버전 번호(Ⅱ) · 「비」 유무는 같은 담보로 (2026-12-04 실제 고객 자료) */
+  s=s.replace(/^[^\s_()]*\((?:無|무)\)_?\s*(?:\d\s*종)?\s*/,'').replace(/N\d+\s*(?:無|무)?\s*(?:\([^)]*\))?/g,'').replace(/\(\s*1\s*년\s*(?:50\s*%|감액)\s*\)/g,'')
+   .replace(/\((?:간편|주피|갱신|주피\s*\/\s*갱신)\)/g,'').replace(/\s*(?:Ⅰ|Ⅱ|Ⅲ|Ⅳ|III|II|IV)\s*$/,'').replace(/(진단|수술|치료)비/g,'$1');
+  const z=norm(s);if(/^(일반)?암진단(유사암제외)?$/.test(z))s='일반암진단비';else if(/^(소액암|유사암)진단(유사암진단)?$/.test(z))s='유사암진단비';
+  return s.replace(/\(\s*[·,\/]*\s*\)/g,'')}
 const covKey=n=>norm(covCanon(n));
 /* 합친 줄 이름: 표준 이름(교통사고처리지원금 등)과 같은 쪽 → 아니면 꼬리말 없는 짧은 쪽 */
-const covBetter=(a,b)=>{const k=covKey(a),sa=norm(a)===k,sb=norm(b)===k;if(sa!==sb)return sa?a:b;if(!sa&&!sb&&/교통사고처리지원금|자동차부상치료비|변호사선임비용/.test(covCanon(a)))return covCanon(a);return(b.length<a.length&&!/[(（]/.test(b))?b:a};
+const covBetter=(a,b)=>{const k=covKey(a),sa=norm(a)===k,sb=norm(b)===k;if(sa!==sb)return sa?a:b;if(!sa&&!sb&&/교통사고처리지원금|자동차부상치료비|변호사선임비용|^일반암진단비$|^유사암진단비$/.test(covCanon(a)))return covCanon(a);return(b.length<a.length&&!/[(（]/.test(b))?b:a};
 /* 이미 저장된 고객: 같은 담보가 두 줄로 나뉘어 있으면(같은 계약에 둘 다 금액이 있는 경우는 빼고) 한 줄로 합침 */
 function mergeDupCov(){if(!S?.cov)return;const out=[];
+  /* 구분 바로잡기: 이름에 「상해」만 있는데 질병에 들어간 줄 → 상해. 납입면제 · 납입지원 줄 → 기타 「납입면제」로 모으고 처음 한 번은 인쇄에서 뺌(보장 금액이 아님) */
+  S.cov.forEach(row=>{const n=String(row[2]);if(/^\s*└/.test(n))return;
+    if(/납입\s*(면제|지원)/.test(n)){if(!(row[0]==='기타'&&row[1]==='납입면제')){row[0]='기타';row[1]='납입면제';S.hid={...(S.hid||{}),[hidKey(row)]:1}}}
+    else if(row[0]==='질병'&&/상해/.test(n)&&!/질병/.test(n))row[0]='상해'});
   S.cov.forEach(row=>{if(/^\s*└/.test(row[2])){out.push(row);return}
     const t=out.find(x=>!/^\s*└/.test(x[2])&&x[0]===row[0]&&covKey(x[2])===covKey(row[2])&&!Object.keys(row[3]).some(k=>row[3][k]!==''&&row[3][k]!=null&&x[3][k]!==''&&x[3][k]!=null));
     if(t){Object.entries(row[3]).forEach(([k,v])=>{if(v!==''&&v!=null)t[3][k]=v});t[2]=covBetter(t[2],row[2])}else out.push(row)});
@@ -3899,8 +3908,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v76 · 2026.12.04';
+const APPVER='v77 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
 ['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
 ['2026.12.04','v74 7단계 엑셀 만들기 → 인쇄_2_보장비교 미리보기 표에서 담보 줄마다 왼쪽 「인쇄」 칸에 ☑ 체크(빼면 바로 인쇄_2 · 인쇄_4에서 빠짐). 뺀 담보는 표 위 「인쇄에서 뺀 담보」에서 눌러 다시 넣기'],
