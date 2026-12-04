@@ -1808,8 +1808,14 @@ const COND_RE=[/동일\s*(질병|사고|상해|원인)\s*(당|별|마다)?/g,/�
 function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'');
   if(/교통사고\s*처리\s*지원금|형사\s*합의|교통사고\s*처리비/.test(s)&&!/6\s*주\s*미만|경상해|스쿨존\s*\(?\s*상해/.test(s))s=s.replace(/.*/,'교통사고처리지원금');
   else if(/교통사고\s*처리\s*지원금|형사\s*합의/.test(s))s='교통사고처리지원금(6주미만)';
-  if(/변호사\s*선임/.test(s))s='변호사선임비용';
-  s=s.replace(/자동차\s*사고\s*부상\s*(위로금|발생금|지원금)|자동차\s*부상\s*(위로금|발생금|치료비)/,'자동차부상치료비');
+  if(/변호사\s*선임/.test(s)&&!/급발진/.test(s))s='변호사선임비용';
+  s=s.replace(/자동차\s*사고\s*부상\s*(위로금|발생금|지원금|치료비)|자동차\s*부상\s*(위로금|발생금|치료비)/,'자동차부상치료비');
+  /* v101 실제 자료 시험(정*해): 유병자 · 간편가입형 꼬리, 소액암 진단 갑상선 = 갑상선암 진단, 후유장해(3~100%), 치아파절제외, 1일이상 180일한도, 교통사고 벌금 = 자동차사고 벌금 */
+  {const fb=s.match(/(?:자동차|교통)\s*사고\s*벌금[^(（]*[(（]?\s*(대인|대물)?/);if(fb&&!/스쿨존|비탑승|어린이/.test(s.replace(/\(\s*비탑승중\s*포함\s*\)/,'')))s='자동차사고벌금'+(fb[1]?'('+fb[1]+')':'')}
+  s=s.replace(/[(（]?\s*유병자\s*[)）]?/g,'').replace(/[(（]\s*(?:통합)?간편\s*(?:가입|심사)형?\s*[)）]/g,'')
+   .replace(/(?:소액암|유사암)\s*진단\s*(갑상선|기타\s*피부|제자리|대장\s*점막내)\s*암?/,'$1암진단').replace(/(?:소액암|유사암)\s*진단\s*경계성\s*종양/,'경계성종양진단')
+   .replace(/[(（]\s*\d*\s*대?\s*유사암\s*제외\s*[)）]/g,'(유사암제외)').replace(/[(（]\s*3\s*%?\s*[~∼\-]\s*100\s*%?\s*[)）]/g,'').replace(/[(（]\s*치아\s*(?:파절)?\s*제외\s*[)）]/g,'')
+   .replace(/[(（]\s*1\s*일\s*이상(?:\s*,?\s*180\s*일\s*한도)?\s*[)）]/g,'').replace(/골절\s*(?=깁스)/,'');
   s=s.replace(/[(（]?\s*1\s*[~∼\-]\s*5\s*종\s*[)）]?\s*(?=\d\s*종)/,'');
   COND_RE.forEach(re=>{s=s.replace(re,'')});
   /* 상품명 앞말(건강생활(無)_1종) · 상품 꼬리(N15無(주피/갱신)) · 감액 표시(1년50%) · (간편) · 버전 번호(Ⅱ) · 「비」 유무는 같은 담보로 (2026-12-04 실제 고객 자료) */
@@ -2472,6 +2478,23 @@ function mergeResults(rs){
         if(!c||!c.name)continue;const sec=SECS.some(s=>s[0]===c.sec)?c.sec:'기타',par=String(c.parent||'').trim(),nm=String(c.name).replace(/^\s*└\s*/,'');
         const ex=q.coverages.find(x=>x.sec===sec&&norm(x.name)===norm(nm)&&norm(x.parent)===norm(par));if(ex){if(!ex.amt)ex.amt=c.amt}else q.coverages.push({sec,cat:c.cat||'기타',name:nm,amt:c.amt,parent:par})}
     }
+  }
+  return tidyRead(out);
+}
+/* v101 읽은 결과 다듬기: 종신(9999) 표기 · 0년납 · 납입완료 자동 · 금액 없는 설명 쪽 제외 · 생명보험 '사망보험금' → 질병사망 + 상해사망 */
+function tidyRead(out){
+  const today=new Date().toISOString().slice(0,10);
+  out.policies=out.policies.filter(q=>!(q.isNew&&!q.prem&&q.coverages.every(c=>!numOf(c.amt)&&!/현물/.test(String(c.amt||'')))));
+  for(const q of out.policies){
+    if(/^9{3,4}/.test(q.end||''))q.end='종신';
+    q.term=String(q.term||'').replace(/9{3,4}세\s*만기/,'종신').replace(/^0년납\s*/,'').trim();
+    const m=q.term.match(/(\d+)\s*년\s*납/);
+    if(!q.isNew&&m&&/^\d{4}-\d{2}-\d{2}$/.test(q.start||'')&&!q.tags.includes('납입완료')){
+      const d=new Date(q.start);d.setFullYear(d.getFullYear()+(+m[1]));
+      if(d.toISOString().slice(0,10)<=today)q.tags.push('납입완료')}
+    const has=re=>q.coverages.some(c=>re.test(c.name));
+    q.coverages.forEach(c=>{if(/^(주계약\s*)?(일반\s*)?사망(보험금)?$/.test(c.name.replace(/\s+/g,''))&&!has(/질병\s*사망/)&&!has(/상해\s*사망/)){
+      c.sec='질병';c.cat=c.cat||'사망·장해';c.name='질병사망';q.coverages.push({sec:'상해',cat:c.cat,name:'상해사망',amt:c.amt,parent:''})}});
   }
   return out;
 }
@@ -4056,8 +4079,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v100 · 2026.12.04';
+const APPVER='v101 · 2026.12.04';
 const UPDATES=[
+  ['2026.12.04','v101 자동 읽기 다듬기: 종신(9999) 표기 · 납입완료 자동 표시 · 금액 없는 설명 쪽 제외 · 생명보험 사망보험금 → 질병사망+상해사망 · 같은 뜻 담보(유병자 · 소액암 갑상선 · 치아파절제외 · 교통사고 벌금 등) 합치기'],
 ['2026.12.04','v100 알릴의무 수술 찾기 보강: 세부진료 분류(수술 · 처치)까지 보고 [수술] · [시술]로 나눠 표시(내시경 용종 제거 · 쇄석술 · 신경차단 · 스텐트 등), 마취 · 단순처치 · 검사는 제외, 수술이 있으면 「해당」'],
 ['2026.12.04','v99 자동 읽기 반영: 「올린 자료로 새로 채우기」(예전 계약 · 담보 지우고 올린 자료만) · 읽은 계약마다 ☑ 체크 / 담보 이름이 조금 달라도 같은 담보는 한 줄로 합산(일반상해=상해, 입원비=입원일당, 진단금=진단비, 갱신 · 만기 꼬리 등)'],
 ['2026.12.04','v98 청구서 작성 · 팩스: 보험사 청구서에 동의 체크 · 날짜 자동, 입력 · 서명만 → 팩스 표지 + 서류 묶은 PDF → 휴대폰 공유(모바일팩스)'],
