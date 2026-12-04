@@ -3991,8 +3991,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v92 · 2026.12.04';
+const APPVER='v93 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v93 예외질환 검색: 생보 · 손보 예외질환 리스트(2026.03 모음, 25개 시트 · 26,616건)를 넣어 두어 바로 검색 · 자료 넣기 칸 없앰'],
 ['2026.12.04','v92 예외질환 검색기를 맨 위 「🔎 예외질환 검색」 탭으로 따로 뺌 · 큰 검색칸 · 치는 대로 바로 검색'],
 ['2026.12.04','v91 예외질환 검색기: 자료 수만 건도 저장(대용량 저장소) · 회사별 공통 기준 보기 · 결과 많을 때 40건씩'],
 ['2026.12.04','v90 업무 도구에 「예외질환 심사 검색기」(보험사 자료를 넣으면 질병명 · 코드로 회사별 가능 · 조건부 · 불가) · 「보험료 비교」(회사별 설계서 → 담보별 비교표 · 2~3개사 최저 조합 · 고객 안내 문구) 추가'],
@@ -4263,15 +4264,18 @@ function sigCrop(){const c=sigCanvas(),g=c.getContext('2d'),d=g.getImageData(0,0
 const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','I10'],['당뇨','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','폴립','K63.5','D12'],['고지혈증','이상지질혈증','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1']];
 const EXQ_Q=['기흉','당뇨','고혈압','갑상선 결절','디스크','대상포진','우울증','지방간','위염','협심증','백내장','자궁근종','신장결석','대장용종','고지혈증'];
 const EX={q:'',co:'',t:'',busy:false,msg:''};
-/* 자료가 수만 건(10MB 안팎)이라 localStorage 대신 IndexedDB에 저장 · 화면은 메모리 사본(EXD)으로 검색 */
+/* 예외질환 자료는 메모리 사본(EXD)으로 검색 */
 let EXD=[],EXN={},EXL=false;
-const exIdb=()=>new Promise((ok,no)=>{try{const q=indexedDB.open(NS('bohum-exqdb'),1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
-const exIdbDo=async(mode,fn)=>{const db=await exIdb();return new Promise((ok,no)=>{const tx=db.transaction('kv',mode),st=tx.objectStore('kv'),r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>no(tx.error)})};
 const exPrep=a=>{a.forEach(r=>{if(r._d===undefined){Object.defineProperty(r,'_d',{value:exNorm(r.d),writable:true});Object.defineProperty(r,'_c',{value:exNorm(r.c),writable:true})}});return a};
-async function exqLoad(){if(EXL)return;EXL=true;try{const v=await exIdbDo('readonly',s=>s.get('data'));if(v){EXD=exPrep(v.rows||[]);EXN=v.notes||{}}else{const old=lkGet('bohum-exq',null);if(old&&old.length){EXD=exPrep(old);await exqSave(EXD)}}}catch(e){}
+/* v93 사용자 요청: 받은 엑셀(생보-손보 예외질환 리스트 2603)을 사이트 파일 exq_data.json 으로 넣어 두고 바로 검색 · 따로 넣는 칸 없음
+   파일 만들기: tools/exq_conv.py(엑셀→json) → tools/exq_pack.py(→ web/exq_data.json) */
+let EXS='';
+async function exqLoad(){if(EXL)return;EXL=true;EXS='load';
+  try{const r=await fetch('./exq_data.json?v='+encodeURIComponent(APPVER.split(' ')[0]));if(!r.ok)throw 0;const j=await r.json(),RR=['가능','조건부','불가'],DT=j.dt||'';
+    EXD=exPrep(j.rows.map(x=>({co:j.cos[x[0]],d:x[1],c:x[2],r:RR[x[3]],cond:x[4],t:j.ts[x[5]]||'',src:(j.srcs[x[6]]||'').replace(/^.*·\s*/,''),dt:DT})));EXN=j.notes||{};EXS='ok'}
+  catch(e){EXS='fail'}
   if($('#tExq')){$('#tExq').outerHTML=exqHTML();bindExq()}}
 const exqData=()=>EXD;
-const exqSave=(a,notes)=>{EXD=exPrep(a);if(notes)EXN=notes;exIdbDo('readwrite',s=>s.put({rows:EXD,notes:EXN},'data')).catch(()=>toast('자료를 저장하지 못했습니다(브라우저 저장 공간 부족)'));try{localStorage.removeItem(NS('bohum-exq'))}catch(e){}return true};
 const RK={'가능':3,'조건부':2,'불가':1};
 const exNorm=s=>String(s||'').toLowerCase().replace(/[\s·.,()\[\]-]/g,'');
 function exqFind(){const q=EX.q.trim();if(!q)return[];const g=EXQ_ALIAS.find(a=>a.some(x=>exNorm(x)===exNorm(q)||(exNorm(q).length>=2&&exNorm(x).startsWith(exNorm(q))&&!/^[a-z]\d/i.test(q))));
@@ -4281,12 +4285,11 @@ function exqExplain(r){return `[${r.co}${r.t?' · '+r.t:''}] '${r.d}'${r.c?'('+r
 function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort(),res=exqFind(),ts=[...new Set(all.map(r=>r.t).filter(Boolean))].sort();
   const by={};res.forEach(r=>(by[r.co]=by[r.co]||[]).push(r));
   const best=c=>by[c]?.reduce((m,r)=>Math.max(m,RK[r.r]||0),0)||0,lab=['정보없음','불가','조건부','가능'],cls=['none','no','cond','ok'];
-  const srcs={};all.forEach(r=>{const k=r.src||'직접 입력';srcs[k]=(srcs[k]||0)+1});
-  return `<section class="panel" id="tExq"><div class="row"><h2>🔎 예외질환 심사 검색기</h2><span class="note">질병명 · 코드로 보험사별 간편심사 인수 여부 · 자료 ${all.length.toLocaleString()}건 · ${cos.length}개사</span></div>
+  return `<section class="panel" id="tExq"><div class="row"><h2>🔎 예외질환 심사 검색기</h2><span class="note">질병명 · 코드로 보험사별 간편심사 인수 여부 · ${all.length?`자료 ${all.length.toLocaleString()}건 · ${cos.length}개사 · 2026.03 모음`:''}</span></div>
   <div class="row"><input type="search" id="exQ" value="${esc(EX.q)}" placeholder="질병명이나 코드 — 예: 기흉, 당뇨, 고혈압, I10" aria-label="질병 검색" style="flex:1;min-width:220px"><button type="button" class="primary" id="exGo">검색</button></div>
   <div class="ex-chips">${EXQ_Q.map(t=>`<button type="button" data-exq="${esc(t)}" aria-pressed="${EX.q===t}">${esc(t)}</button>`).join('')}</div>
   ${cos.length?`<div class="row"><label class="f n">보험사<select id="exCo"><option value="">전체</option>${cos.map(c=>`<option ${EX.co===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${ts.length?`<label class="f n">고지유형<select id="exT"><option value="">전체</option>${ts.map(c=>`<option ${EX.t===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}</div>`:''}
-  ${!all.length?`<div class="ex-empty"><b>아직 넣은 자료가 없습니다.</b> 보험사에서 받은 <b>간편심사 예외질환 · 인수기준</b> 자료(PDF · 사진 · 엑셀)를 아래에 넣으면 AI가 질병별로 정리해 검색되게 합니다. 팀원이 저장한 「예외질환 자료 파일(.json)」을 넣어도 됩니다.</div>`
+  ${!all.length?`<div class="ex-empty">${EXS==='fail'?'<b>자료를 불러오지 못했습니다.</b> 인터넷 연결을 확인하고 새로고침해 주세요. (Claude 미리보기 화면에서는 안 되니 웹사이트 링크에서 써 주세요.)':'<b>자료를 불러오는 중…</b> 처음 한 번은 몇 초 걸릴 수 있습니다.'}</div>`
   :EX.q.trim()?(res.length?`<h3 style="margin:6px 0 0">「${esc(EX.q)}」 — ${Object.keys(by).length}개 보험사 · ${res.length}건</h3>
     <div class="ex-grid">${cos.filter(c=>!EX.co||c===EX.co).map(c=>`<button type="button" class="ex-co ${cls[best(c)]}" data-exc="${esc(c)}" ${by[c]?'':'disabled'}><span>${esc(c)}</span><b>${lab[best(c)]}</b></button>`).join('')}</div>
     <p class="note">같은 회사에 자료가 여러 개면 가장 좋은 결과로 표시합니다. 회사를 누르면 그 회사 자료로 갑니다.</p>
@@ -4298,14 +4301,6 @@ function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort()
     :`<p>「${esc(EX.q)}」 자료가 없습니다. 다른 이름(예: 디스크 → 추간판탈출증)이나 질병코드로 찾아보거나, 그 회사 자료를 넣어 주세요.</p>`)
   :'<p class="note">위에 질병명을 넣거나 자주 찾는 질병을 누르세요.</p>'}
   <p class="note">⚠️ 보험사가 배포한 자료를 정리한 <b>참고용</b>입니다. 실제 인수 여부는 청약할 때 심사 결과에 따릅니다. 중요한 건은 보험사 심사팀에 확인하세요. 고객에게는 단정하지 말고 「심사 결과에 따라 달라질 수 있음」을 함께 안내하세요.</p>
-  <details class="ex-more" ${all.length?'':'open'}><summary><b>자료 넣기 · 관리</b> <span class="note">이 PC 브라우저에만 저장</span></summary>
-    <label class="drop" id="exDrop"><strong>보험사 예외질환 · 인수기준 자료를 넣으세요</strong><span class="note">PDF · 사진 · 엑셀(xlsx·csv) → AI가 질병별로 정리 · 팀 공유 파일(.json)은 그대로 합침</span><input type="file" id="exIn" multiple accept="application/pdf,image/*,.xlsx,.xls,.csv,.json"></label>
-    <div class="row"><label class="f n">보험사 (자료에 없을 때)<input id="exCoIn" placeholder="예: 삼성화재"></label><label class="f n">고지유형 (자료에 없을 때)<input id="exTIn" placeholder="예: 간편 3.10.5"></label></div>
-    ${EX.msg?`<div class="out" id="exMsg">${esc(EX.msg)}</div>`:'<div id="exMsg"></div>'}
-    ${Object.keys(srcs).length?`<div class="dt-list">${Object.entries(srcs).map(([k,n])=>`<div><span class="chip">${n}건</span><span class="nm">${esc(k)}</span><span class="bt"><button type="button" class="ghost" data-exdel="${esc(k)}">지우기</button></span></div>`).join('')}</div>
-      <div class="row"><button type="button" id="exExp">팀 공유 파일(.json) 저장</button><span class="note">팀원은 이 파일을 위 칸에 넣으면 같은 자료로 검색합니다(고객 정보 없음).</span></div>`:''}
-    <details><summary class="note">한 줄 직접 넣기</summary><div class="row" style="align-items:end">${[['co','보험사'],['d','질병명'],['c','코드'],['t','고지유형'],['cond','조건']].map(([k,t])=>`<label class="f n">${t}<input data-exa="${k}"></label>`).join('')}<label class="f n">결과<select data-exa="r"><option>가능</option><option>조건부</option><option>불가</option></select></label><button type="button" id="exAdd">넣기</button></div></details>
-  </details>
   <p class="note">다른 검색기도 함께 보기: <a href="https://xn--e02bt9co0g9puiwc.com/" target="_blank" rel="noopener noreferrer">보험슈퍼맨 도구모음 ↗</a> · <a href="https://www.koicd.kr/" target="_blank" rel="noopener noreferrer">질병분류코드(KCD) 검색 ↗</a></p></section>`}
 async function loadXLSX(){if(window.XLSX)return window.XLSX;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('엑셀 읽기 도구를 불러오지 못했습니다'));document.head.append(s)});return window.XLSX}
 /* 파일 → AI에 보낼 조각들(글자 묶음 또는 그림 묶음) */
@@ -4316,25 +4311,6 @@ async function fileChunks(f,maxPages=40){
   for(const p of pages){if(p.text){if(!cur||cur.images||cur.text.length>9000){cur={text:''};out.push(cur)}cur.text+=`\n[${p.page}쪽] `+p.text}
     else{if(!cur||!cur.images||cur.images.length>=4){cur={images:[],text:''};out.push(cur)}cur.images.push(p.blob)}}
   return out}
-const exSet=(m)=>{EX.msg=m;const e=$('#exMsg');if(e){e.className='out';e.textContent=m}};
-async function exqRead(fs){const ai=await getAI();
-  const jsons=fs.filter(f=>/\.json$/i.test(f.name)),rest=fs.filter(f=>!/\.json$/i.test(f.name));
-  let all=exqData(),added=0;
-  let notes={...EXN};
-  for(const f of jsons){try{const j=JSON.parse(await f.text()),rows=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&r.d&&r.co);if(j.notes)Object.assign(notes,j.notes);
-      const key=r=>[r.co,r.d,r.c,r.t,r.r,r.cond].join('|'),have=new Set(all.map(key));rows.forEach(r=>{if(!have.has(key(r))){all.push(r);added++}})}catch(e){toast(f.name+': 예외질환 자료 파일이 아닙니다')}}
-  if(rest.length&&!ai){toast('AI로 읽으려면 팀 비밀번호(🔑)가 필요합니다');exSet('AI 읽기는 웹사이트에서 팀 비밀번호를 저장한 뒤 쓸 수 있습니다. 팀원이 만든 공유 파일(.json)은 비밀번호 없이 넣을 수 있습니다.')}
-  else for(const f of rest){const coIn=$('#exCoIn')?.value.trim(),tIn=$('#exTIn')?.value.trim();
-    try{exSet(`${f.name}: 여는 중…`);const ch=await fileChunks(f);let n=0;
-      for(let i=0;i<ch.length;i++){exSet(`${f.name}: AI가 읽는 중 ${i+1}/${ch.length}…`);
-        const j=await ai.json(`보험사의 간편심사(유병자) 예외질환 · 인수기준 자료다${ch[i].text?':\n'+ch[i].text.slice(0,12000):' (그림)'}\n\n질병 하나당 한 줄로 뽑아 JSON만 답하라:
-{"co":"보험사(자료에 적힌 대로, 없으면 '')","t":"고지유형(예: 간편 3.10.5, 건강고지, 적힌 대로, 없으면 '')","dt":"자료 기준일(YYYY.MM 등, 없으면 '')","rows":[{"d":"질병명","c":"질병코드(KCD, 적혀 있을 때만)","r":"가능|조건부|불가","cond":"조건 짧게(예: 치료 종결 1년 경과, 부담보, 수술 없을 때)","w":"담보별 결과가 따로 있으면 짧게(예: 사망 가능 · 진단 불가), 없으면 ''","t":"이 줄만 고지유형이 다르면 적기"}]}
-규칙: 자료에 적힌 내용만 옮긴다. 추측 · 일반 지식으로 채우지 않는다. '인수 가능/승인/O' = 가능, '조건부/부담보/할증/심사' = 조건부, '거절/불가/X' = 불가. 질병 목록이 없는 쪽이면 rows는 빈 배열.`,{images:ch[i].images,maxTokens:16000});
-        const rows=(j.rows||[]).filter(r=>r&&r.d).map(r=>({co:(j.co||coIn||'(회사 미상)').trim(),d:String(r.d).trim(),c:String(r.c||'').trim(),t:String(r.t||j.t||tIn||'').trim(),r:RK[r.r]?r.r:'조건부',cond:String(r.cond||'').trim(),w:String(r.w||'').trim(),src:f.name,dt:String(j.dt||'').trim()}));
-        all.push(...rows);n+=rows.length;added+=rows.length}
-      exSet(`${f.name}: ${n}건 읽음`)}catch(e){if(e?.name==='AbortError')break;exSet(`${f.name}: 읽지 못했습니다 — ${e.message||e}`)}}
-  if(exqSave(all,notes)&&added){EX.msg=`${added.toLocaleString()}건을 더했습니다 · 모두 ${all.length.toLocaleString()}건`;toast(EX.msg)}
-  $('#tExq').outerHTML=exqHTML();bindExq()}
 function bindExq(){if(!EXL)exqLoad();const r=()=>{$('#tExq').outerHTML=exqHTML();bindExq()},v=$('#tExq');
   $('#exGo').onclick=()=>{EX.q=$('#exQ').value;r()};$('#exQ').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(EX.tm);EX.q=e.target.value;r()}};
   /* 치는 대로 바로 찾기(0.3초 멈추면) · 다시 그린 뒤에도 입력칸에 커서 유지 */
@@ -4343,10 +4319,7 @@ function bindExq(){if(!EXL)exqLoad();const r=()=>{$('#tExq').outerHTML=exqHTML()
   if($('#exCo'))$('#exCo').onchange=e=>{EX.co=e.target.value;r()};if($('#exT'))$('#exT').onchange=e=>{EX.t=e.target.value;r()};
   v.querySelectorAll('[data-exc]').forEach(b=>b.onclick=()=>$('#exc-'+CSS.escape(exNorm(b.dataset.exc)))?.scrollIntoView({behavior:'smooth',block:'start'}));
   v.querySelectorAll('[data-exx]').forEach(b=>b.onclick=()=>{const [c,i]=b.dataset.exx.split('|'),x=exqFind().filter(q=>q.co===c)[+i];if(x)copyText(exqExplain(x),'고객 설명을 복사했습니다')});
-  v.querySelectorAll('[data-exdel]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지움';return}const k=b.dataset.exdel;exqSave(exqData().filter(x=>(x.src||'직접 입력')!==k));EX.msg='';r()});
-  if($('#exExp'))$('#exExp').onclick=()=>saveFile(`예외질환자료_${new Date().toISOString().slice(0,10)}.json`,new TextEncoder().encode(JSON.stringify({kind:'bohum-exq',rows:exqData(),notes:EXN})));
-  $('#exAdd').onclick=()=>{const o={};v.querySelectorAll('[data-exa]').forEach(e=>o[e.dataset.exa]=e.value.trim());if(!o.co||!o.d){toast('보험사와 질병명을 넣어 주세요');return}o.src='직접 입력';o.dt=new Date().toISOString().slice(0,10);const a=exqData();a.push(o);exqSave(a);EX.q=o.d;r()};
-  dropBind('#exDrop','#exIn',fs=>{if(EX.busy)return;EX.busy=true;exqRead(fs).finally(()=>EX.busy=false)})}
+}
 
 /* v92 예외질환 검색기 전용 화면(맨 위 탭 「예외질환 검색」) */
 function vExq(){$('#view').innerHTML=`<div class="exq-page">${exqHTML()}</div>`;bindExq();setTimeout(()=>{const q=$('#exQ');if(q&&matchMedia('(pointer:fine)').matches)q.focus()},50)}
