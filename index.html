@@ -3234,8 +3234,16 @@ function xInCov(){
     NV.forEach((x,k)=>setC(sh,r,5+k,{...x,s:IN}));
     setC(sh,r,cS,{f:`SUM(F${r}:${xcol(cS-1)}${r})`,v:ns,s:CA});setC(sh,r,cL,{f:`E${r}+${xcol(cS)}${r}`,v:e+ns,s:CA});setC(sh,r,cM,{f:`${xcol(cL)}${r}-N(C${r})`,v:e+ns-n(C),s:CA2});
     setC(sh,r,cQ,{v:sec,s:{sz:10,color:'FFFFFF',fill:SECFILL[sec]||'8A94A2',h:'center',bd}});setC(sh,r,cR,{v:srcText(c,isOld),s:{sz:10,color:XG,h:'left',bd}});setH(sh,r,19)}));
+  /* v81 기존 계약별 금액(사용자 요청): 유지 · 해지 계약마다 한 칸씩, 어느 보험에 얼마 있는지 그대로. 기존 열(인쇄_2가 읽는 열)은 그대로 두고 오른쪽 끝에 붙임 */
+  const OC=cR+1;
+  if(old.length){setC(sh,3,OC,{v:'기존 계약별 금액 (유지 = 계속 남는 보장 · 해지 = 회색)',s:{sz:11,b:1,color:XN,fill:'E8F3EC',h:'left'}});if(old.length>1)sh.merges.push(`${xcol(OC)}3:${xcol(OC+old.length-1)}3`);
+    old.forEach((p,k)=>{const cut1=p.act==='해지',col=OC+k;sh.widths[col]=14;
+      setC(sh,4,col,{v:`${no(pidx(p.id))} ${p.act||'유지'}\n${p.co||''} ${p.nm||''}`.trim(),s:{...HD,fill:cut1?'8A94A2':'2E7D5B'}});
+      orderedCov().forEach(({list})=>list.forEach(([c])=>{const r=map.get(c),x=val([p],c);
+        setC(sh,r,col,{...x,s:{sz:11,color:cut1?'8A94A2':'1E5E40',fill:cut1?'F4F5F7':'F1F8F3',h:'right',bd,nf:'#,##0;\\-#,##0;\\-',...(cut1?{strike:1}:{})}})}))})}
+  const lastC=old.length?OC+old.length-1:cR;
   const last=Math.max(5,...map.values());
-  sh.area=`$A$1:$${xcol(cR)}$${last}`;sh.freeze='C5';sh.titles='$4:$4';sh.tab=INTAB;sh.cols={L:xcol(cL),R:xcol(cR)};return sh}
+  sh.area=`$A$1:$${xcol(lastC)}$${last}`;sh.freeze='C5';sh.titles='$4:$4';sh.tab=INTAB;sh.cols={L:xcol(cL),R:xcol(cR)};return sh}
 
 /* 설계사 확인사항: 고객정보 인쇄 쪽과 따로 (넘친 메모 포함) */
 function xCheck(){
@@ -3937,8 +3945,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v80 · 2026.12.04';
-const UPDATES=[['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
+const APPVER='v81 · 2026.12.04';
+const UPDATES=[['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
 ['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
