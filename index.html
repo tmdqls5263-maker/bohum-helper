@@ -3325,9 +3325,14 @@ function xCov(){
   let pSec=null,leftAll=groups.reduce((a,g)=>a+g.rows.length,0);
   groups.forEach(g=>{const n=g.rows.length,left=g.rows.slice();
     if(pGrp(g.sec)!==pSec){pSec=pGrp(g.sec);const used=rem<cap(pages.length-1);
-      if(used&&leftAll>rem){pages.push([]);rem=cap(pages.length-1)}}
+      /* v79: 줄 수가 적은 구분(8줄 이하, 예: 사망만 있는 기타)은 혼자 한 쪽을 차지하지 않게 앞 쪽 빈 자리에 굵은 선으로 나눠 이어 붙임 */
+      const secN=groups.filter(x=>pGrp(x.sec)===pSec).reduce((a,x)=>a+x.rows.length,0);
+      const tail=cap(pages.length-1)-rem;/* 이 쪽에 이미 들어간 줄 수: 8줄 이하(예: 앞 구분의 사망 2줄만 넘어온 쪽)면 다음 구분을 이어 붙여 빈 쪽이 안 생기게 */
+      if(used&&leftAll>rem&&!(secN<=8&&secN<=rem)&&tail>8){pages.push([]);rem=cap(pages.length-1)}}
     leftAll-=n;
-    if(n<=27){if(n>rem){pages.push([]);rem=cap(pages.length-1)}pages[pages.length-1].push(...left.map(x=>({...x,g})));rem-=n}
+    /* v79: 이 쪽에 8줄 이하만 있는데 다음 분류가 안 들어가면(예: 사망 2줄 + 암 25줄) 쪽이 거의 빈 채로 넘어가므로, 그때는 분류를 이어서 채우고 다음 쪽으로 넘김 */
+    const thin=n<=27&&n>rem&&rem>=8&&cap(pages.length-1)-rem>0&&cap(pages.length-1)-rem<=8;
+    if(n<=27&&!thin){if(n>rem){pages.push([]);rem=cap(pages.length-1)}pages[pages.length-1].push(...left.map(x=>({...x,g})));rem-=n}
     else{if(rem<6){pages.push([]);rem=cap(pages.length-1)}while(left.length){const take=Math.min(rem,left.length);pages[pages.length-1].push(...left.splice(0,take).map(x=>({...x,g})));rem-=take;if(left.length){pages.push([]);rem=cap(pages.length-1)}}}});
   const np=pages.filter(p=>p.length);
   const RM=covRowMap(),NN=ST?5:Math.max(5,newPols().length),CL=xcol(5+NN+1),CR=xcol(5+NN+4);
@@ -3931,8 +3936,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v78 · 2026.12.04';
-const UPDATES=[['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
+const APPVER='v79 · 2026.12.04';
+const UPDATES=[['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
 ['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
