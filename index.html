@@ -704,6 +704,23 @@ tr.st-r-old td{color:var(--muted)}
 .cat,.cat li,.cat .memo,.co-card,.co-card td,.d-qt td,.hit,.st-legend{overflow-wrap:anywhere;word-break:break-word}
 .cat ul{padding-left:16px;grid-template-columns:minmax(0,1fr)} .cat li{min-width:0} .cat,.cat *{white-space:normal} .cat .st{white-space:nowrap} .co-card{min-width:0} .co-list{grid-template-columns:minmax(0,1fr)}
 @media (max-width:760px){.d-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.co-meta>button{margin-left:0}}
+.ex-chips{display:flex;flex-wrap:wrap;gap:6px}.ex-chips button{padding:5px 12px;border-radius:999px;font-size:.92rem}
+.ex-chips button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ex-empty{background:var(--soft);border-radius:10px;padding:12px 14px;line-height:1.7}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ex-co{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--paper);font-size:.92rem;min-width:0}
+.ex-co span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ex-co b{font-size:.85rem;white-space:nowrap}
+.ex-co.ok b,.ex-r.ok{color:#1f7a45}.ex-co.cond b,.ex-r.cond{color:#b06a00}.ex-co.no b,.ex-r.no{color:#c0392b}.ex-co.none{opacity:.55}
+.ex-co.ok{background:#eef8f1}.ex-co.cond{background:#fff6e6}.ex-co.no{background:#fdeeee}
+.ex-card{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;display:grid;gap:8px;scroll-margin-top:80px}
+.ex-row{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
+.ex-r{font-weight:800;border:1.5px solid currentColor;border-radius:6px;padding:1px 8px;font-size:.88rem}
+.ex-cond{background:var(--soft);border-radius:8px;padding:5px 10px;font-size:.93rem}
+.ex-more{margin-top:8px;display:grid;gap:8px}.ex-more>summary{cursor:pointer;padding:6px 0}
+.pc-t{border-collapse:collapse;width:100%;font-size:.92rem}.pc-t th,.pc-t td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.pc-t th{background:var(--soft);color:var(--ink);font-size:.88rem;text-align:center;min-width:110px}.pc-t td.r{text-align:right;white-space:nowrap}
+.pc-t .pc-min{background:#e6f5ea;font-weight:800}.pc-t .pc-off td{opacity:.45}.pc-t .pc-sum td{background:var(--soft)}
+.pc-amt{width:84px}
 .mkt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 14px;margin:0 0 10px;background:#22324a;color:#e9eef5;border-radius:10px;font-size:13.5px;line-height:1.35}
 .mkt b{font-weight:800;color:#fff;margin-right:4px}.mkt .mi{white-space:nowrap}
 .mkt .up{color:#ff8a80}.mkt .dn{color:#82b1ff}.mkt .fl{color:#cfd8e3}
@@ -3967,8 +3984,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v89 · 2026.12.04';
+const APPVER='v90 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v90 업무 도구에 「예외질환 심사 검색기」(보험사 자료를 넣으면 질병명 · 코드로 회사별 가능 · 조건부 · 불가) · 「보험료 비교」(회사별 설계서 → 담보별 비교표 · 2~3개사 최저 조합 · 고객 안내 문구) 추가'],
 ['2026.12.04','v89 맨 위에 환율(달러·위안·엔)과 지수(코스피·나스닥·S&P500·다우) 시세 띠 — 매일 자동 갱신'],['2026.12.04','v88 담보명에서 「(1년50%)」 「(1년감액)」 표시를 뺌(담보 비교 · 한눈에 보기 · 그림 요약 · 엑셀 · 인쇄 모두, 감액 조건은 신규가입 안내에 그대로)'],['2026.12.04','v87 인쇄_2 보장비교: 구분 · 분류 · 현재 · 컨설팅 후 · 증감 칸을 글씨가 안 나갈 만큼 좁히고 담보 칸을 넓힘(증감 켬 34→47, 끔 47→58)'],['2026.12.04','v86 인쇄 칸 글씨는 줄을 바꾸지 않고 항상 한 줄(굵게, 길면 칸에 맞춰 축소) · 보험료 표 상품명에서 「(무) · 무배당」 빼고 상품명 칸 더 넓힘'],['2026.12.04','v85 인쇄 시트 글씨가 칸 밖으로 넘치지 않게: 긴 상품명 · 담보명은 굵게 두 줄(세 줄)로, 그래도 길면 칸에 맞춰 축소 · 미리보기 화면도 똑같이 칸 안에 맞춤 · 보험료 표 상품명 칸 넓힘'],['2026.12.04','v84 인쇄_0~4 디자인 통일: 제목 띠 · 부제 띠 크기와 색을 모두 같게, 고객정보 소제목을 노랑 → 연한 남색, 신규가입 안내 색을 다른 시트와 맞춤, 보험료 표는 줄 · 글씨를 키워 A4를 채움, 모든 칸 글자가 테두리에 붙지 않게 들여씀'],['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
@@ -4074,6 +4092,8 @@ function vHome(){
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
       <a href="#claims" style="--tc:var(--c-clm)"><i>🏥</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tExq"><i>🔎</i><b>예외질환 심사 검색</b>질병명 · 코드로 보험사별 간편심사</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tPc"><i>💰</i><b>보험료 비교</b>회사별 설계서 → 비교표 · 최저 조합</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDoc"><i>📎</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMask"><i>⬛</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDocs"><i>🧾</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
@@ -4230,9 +4250,145 @@ function sigCrop(){const c=sigCanvas(),g=c.getContext('2d'),d=g.getImageData(0,0
   for(let y=0;y<c.height;y+=2)for(let x=0;x<c.width;x+=2)if(d[(y*c.width+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0)return null;x0=Math.max(0,x0-8);y0=Math.max(0,y0-8);x1=Math.min(c.width,x1+8);y1=Math.min(c.height,y1+8);
   const o=document.createElement('canvas');o.width=x1-x0;o.height=y1-y0;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o}
+/* ───────── v90 예외질환 심사 검색기 · 보험료 비교 (자료는 보험사 자료를 넣어 이 PC에 쌓음 · 고객 개인정보 없음) ───────── */
+const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','I10'],['당뇨','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','폴립','K63.5','D12'],['고지혈증','이상지질혈증','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1']];
+const EXQ_Q=['기흉','당뇨','고혈압','갑상선 결절','디스크','대상포진','우울증','지방간','위염','협심증','백내장','자궁근종','신장결석','대장용종','고지혈증'];
+const EX={q:'',co:'',t:'',busy:false,msg:''};
+const exqData=()=>lkGet('bohum-exq',[]);
+const exqSave=a=>{try{localStorage.setItem(NS('bohum-exq'),JSON.stringify(a));return true}catch(e){toast('이 브라우저 저장 공간이 가득 찼습니다 · 안 쓰는 자료를 지워 주세요');return false}};
+const RK={'가능':3,'조건부':2,'불가':1};
+const exNorm=s=>String(s||'').toLowerCase().replace(/[\s·.,()\[\]-]/g,'');
+function exqFind(){const q=EX.q.trim();if(!q)return[];const g=EXQ_ALIAS.find(a=>a.some(x=>exNorm(x)===exNorm(q)||(exNorm(q).length>=2&&exNorm(x).startsWith(exNorm(q))&&!/^[a-z]\d/i.test(q))));
+  const terms=[...new Set([q,...(g||[])])].map(exNorm).filter(Boolean);
+  return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?exNorm(r.c).startsWith(t):(exNorm(r.d).includes(t)||exNorm(r.c)===t)))}
+function exqExplain(r){return `[${r.co}${r.t?' · '+r.t:''}] '${r.d}'${r.c?'('+r.c+')':''}은(는) 보험사 자료에 「${r.r}」${r.cond?'로 정리돼 있습니다. 조건: '+r.cond:'로 정리돼 있습니다.'}${r.w?' / '+r.w:''}\n※ ${r.dt?r.dt+' 기준 ':''}보험사 자료를 정리한 참고용이며, 실제 가입 여부와 조건은 청약할 때 보험사 심사 결과에 따릅니다.`}
+function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort(),res=exqFind(),ts=[...new Set(all.map(r=>r.t).filter(Boolean))].sort();
+  const by={};res.forEach(r=>(by[r.co]=by[r.co]||[]).push(r));
+  const best=c=>by[c]?.reduce((m,r)=>Math.max(m,RK[r.r]||0),0)||0,lab=['정보없음','불가','조건부','가능'],cls=['none','no','cond','ok'];
+  const srcs={};all.forEach(r=>{const k=r.src||'직접 입력';srcs[k]=(srcs[k]||0)+1});
+  return `<section class="panel" id="tExq"><div class="row"><h2>🔎 예외질환 심사 검색기</h2><span class="note">질병명 · 코드로 보험사별 간편심사 인수 여부 · 자료 ${all.length.toLocaleString()}건 · ${cos.length}개사</span></div>
+  <div class="row"><input type="search" id="exQ" value="${esc(EX.q)}" placeholder="질병명이나 코드 — 예: 기흉, 당뇨, 고혈압, I10" aria-label="질병 검색" style="flex:1;min-width:220px"><button type="button" class="primary" id="exGo">검색</button></div>
+  <div class="ex-chips">${EXQ_Q.map(t=>`<button type="button" data-exq="${esc(t)}" aria-pressed="${EX.q===t}">${esc(t)}</button>`).join('')}</div>
+  ${cos.length?`<div class="row"><label class="f n">보험사<select id="exCo"><option value="">전체</option>${cos.map(c=>`<option ${EX.co===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${ts.length?`<label class="f n">고지유형<select id="exT"><option value="">전체</option>${ts.map(c=>`<option ${EX.t===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}</div>`:''}
+  ${!all.length?`<div class="ex-empty"><b>아직 넣은 자료가 없습니다.</b> 보험사에서 받은 <b>간편심사 예외질환 · 인수기준</b> 자료(PDF · 사진 · 엑셀)를 아래에 넣으면 AI가 질병별로 정리해 검색되게 합니다. 팀원이 저장한 「예외질환 자료 파일(.json)」을 넣어도 됩니다.</div>`
+  :EX.q.trim()?(res.length?`<h3 style="margin:6px 0 0">「${esc(EX.q)}」 — ${Object.keys(by).length}개 보험사 · ${res.length}건</h3>
+    <div class="ex-grid">${cos.filter(c=>!EX.co||c===EX.co).map(c=>`<button type="button" class="ex-co ${cls[best(c)]}" data-exc="${esc(c)}" ${by[c]?'':'disabled'}><span>${esc(c)}</span><b>${lab[best(c)]}</b></button>`).join('')}</div>
+    <p class="note">같은 회사에 자료가 여러 개면 가장 좋은 결과로 표시합니다. 회사를 누르면 그 회사 자료로 갑니다.</p>
+    ${Object.entries(by).sort((a,b)=>best(b[0])-best(a[0])||a[0].localeCompare(b[0])).map(([c,rs])=>`<div class="ex-card" id="exc-${esc(exNorm(c))}"><div class="row"><b style="font-size:1.05rem">${esc(c)}</b><span class="note">${rs.length}건</span></div>
+      ${rs.map((r,i)=>`<div class="ex-row"><div class="row" style="gap:6px"><span class="ex-r ${cls[RK[r.r]||0]}">${esc(r.r||'확인')}</span><b>${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
+        ${r.cond?`<div class="ex-cond">조건 · ${esc(r.cond)}</div>`:''}${r.w?`<div class="ex-cond">담보별 · ${esc(r.w)}</div>`:''}<div class="note">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>`).join('')}</div>`).join('')}`
+    :`<p>「${esc(EX.q)}」 자료가 없습니다. 다른 이름(예: 디스크 → 추간판탈출증)이나 질병코드로 찾아보거나, 그 회사 자료를 넣어 주세요.</p>`)
+  :'<p class="note">위에 질병명을 넣거나 자주 찾는 질병을 누르세요.</p>'}
+  <p class="note">⚠️ 보험사가 배포한 자료를 정리한 <b>참고용</b>입니다. 실제 인수 여부는 청약할 때 심사 결과에 따릅니다. 중요한 건은 보험사 심사팀에 확인하세요. 고객에게는 단정하지 말고 「심사 결과에 따라 달라질 수 있음」을 함께 안내하세요.</p>
+  <details class="ex-more" ${all.length?'':'open'}><summary><b>자료 넣기 · 관리</b> <span class="note">이 PC 브라우저에만 저장</span></summary>
+    <label class="drop" id="exDrop"><strong>보험사 예외질환 · 인수기준 자료를 넣으세요</strong><span class="note">PDF · 사진 · 엑셀(xlsx·csv) → AI가 질병별로 정리 · 팀 공유 파일(.json)은 그대로 합침</span><input type="file" id="exIn" multiple accept="application/pdf,image/*,.xlsx,.xls,.csv,.json"></label>
+    <div class="row"><label class="f n">보험사 (자료에 없을 때)<input id="exCoIn" placeholder="예: 삼성화재"></label><label class="f n">고지유형 (자료에 없을 때)<input id="exTIn" placeholder="예: 간편 3.10.5"></label></div>
+    ${EX.msg?`<div class="out" id="exMsg">${esc(EX.msg)}</div>`:'<div id="exMsg"></div>'}
+    ${Object.keys(srcs).length?`<div class="dt-list">${Object.entries(srcs).map(([k,n])=>`<div><span class="chip">${n}건</span><span class="nm">${esc(k)}</span><span class="bt"><button type="button" class="ghost" data-exdel="${esc(k)}">지우기</button></span></div>`).join('')}</div>
+      <div class="row"><button type="button" id="exExp">팀 공유 파일(.json) 저장</button><span class="note">팀원은 이 파일을 위 칸에 넣으면 같은 자료로 검색합니다(고객 정보 없음).</span></div>`:''}
+    <details><summary class="note">한 줄 직접 넣기</summary><div class="row" style="align-items:end">${[['co','보험사'],['d','질병명'],['c','코드'],['t','고지유형'],['cond','조건']].map(([k,t])=>`<label class="f n">${t}<input data-exa="${k}"></label>`).join('')}<label class="f n">결과<select data-exa="r"><option>가능</option><option>조건부</option><option>불가</option></select></label><button type="button" id="exAdd">넣기</button></div></details>
+  </details>
+  <p class="note">다른 검색기도 함께 보기: <a href="https://xn--e02bt9co0g9puiwc.com/" target="_blank" rel="noopener noreferrer">보험슈퍼맨 도구모음 ↗</a> · <a href="https://www.koicd.kr/" target="_blank" rel="noopener noreferrer">질병분류코드(KCD) 검색 ↗</a></p></section>`}
+async function loadXLSX(){if(window.XLSX)return window.XLSX;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('엑셀 읽기 도구를 불러오지 못했습니다'));document.head.append(s)});return window.XLSX}
+/* 파일 → AI에 보낼 조각들(글자 묶음 또는 그림 묶음) */
+async function fileChunks(f,maxPages=40){
+  if(/\.(xlsx|xls|csv)$/i.test(f.name)){let txt='';if(/\.csv$/i.test(f.name))txt=await f.text();else{const X=await loadXLSX(),wb=X.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});wb.SheetNames.forEach(n=>{txt+=`\n[시트 ${n}]\n`+X.utils.sheet_to_csv(wb.Sheets[n],{blankrows:false})})}
+    const lines=txt.split('\n'),out=[];for(let i=0;i<lines.length;i+=300)out.push({text:lines.slice(i,i+300).join('\n')});return out}
+  const pages=await pdfPages(f,maxPages),out=[];let cur=null;
+  for(const p of pages){if(p.text){if(!cur||cur.images||cur.text.length>9000){cur={text:''};out.push(cur)}cur.text+=`\n[${p.page}쪽] `+p.text}
+    else{if(!cur||!cur.images||cur.images.length>=4){cur={images:[],text:''};out.push(cur)}cur.images.push(p.blob)}}
+  return out}
+const exSet=(m)=>{EX.msg=m;const e=$('#exMsg');if(e){e.className='out';e.textContent=m}};
+async function exqRead(fs){const ai=await getAI();
+  const jsons=fs.filter(f=>/\.json$/i.test(f.name)),rest=fs.filter(f=>!/\.json$/i.test(f.name));
+  let all=exqData(),added=0;
+  for(const f of jsons){try{const j=JSON.parse(await f.text()),rows=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&r.d&&r.co);
+      const key=r=>[r.co,r.d,r.c,r.t,r.r,r.cond].join('|'),have=new Set(all.map(key));rows.forEach(r=>{if(!have.has(key(r))){all.push(r);added++}})}catch(e){toast(f.name+': 예외질환 자료 파일이 아닙니다')}}
+  if(rest.length&&!ai){toast('AI로 읽으려면 팀 비밀번호(🔑)가 필요합니다');exSet('AI 읽기는 웹사이트에서 팀 비밀번호를 저장한 뒤 쓸 수 있습니다. 팀원이 만든 공유 파일(.json)은 비밀번호 없이 넣을 수 있습니다.')}
+  else for(const f of rest){const coIn=$('#exCoIn')?.value.trim(),tIn=$('#exTIn')?.value.trim();
+    try{exSet(`${f.name}: 여는 중…`);const ch=await fileChunks(f);let n=0;
+      for(let i=0;i<ch.length;i++){exSet(`${f.name}: AI가 읽는 중 ${i+1}/${ch.length}…`);
+        const j=await ai.json(`보험사의 간편심사(유병자) 예외질환 · 인수기준 자료다${ch[i].text?':\n'+ch[i].text.slice(0,12000):' (그림)'}\n\n질병 하나당 한 줄로 뽑아 JSON만 답하라:
+{"co":"보험사(자료에 적힌 대로, 없으면 '')","t":"고지유형(예: 간편 3.10.5, 건강고지, 적힌 대로, 없으면 '')","dt":"자료 기준일(YYYY.MM 등, 없으면 '')","rows":[{"d":"질병명","c":"질병코드(KCD, 적혀 있을 때만)","r":"가능|조건부|불가","cond":"조건 짧게(예: 치료 종결 1년 경과, 부담보, 수술 없을 때)","w":"담보별 결과가 따로 있으면 짧게(예: 사망 가능 · 진단 불가), 없으면 ''","t":"이 줄만 고지유형이 다르면 적기"}]}
+규칙: 자료에 적힌 내용만 옮긴다. 추측 · 일반 지식으로 채우지 않는다. '인수 가능/승인/O' = 가능, '조건부/부담보/할증/심사' = 조건부, '거절/불가/X' = 불가. 질병 목록이 없는 쪽이면 rows는 빈 배열.`,{images:ch[i].images,maxTokens:16000});
+        const rows=(j.rows||[]).filter(r=>r&&r.d).map(r=>({co:(j.co||coIn||'(회사 미상)').trim(),d:String(r.d).trim(),c:String(r.c||'').trim(),t:String(r.t||j.t||tIn||'').trim(),r:RK[r.r]?r.r:'조건부',cond:String(r.cond||'').trim(),w:String(r.w||'').trim(),src:f.name,dt:String(j.dt||'').trim()}));
+        all.push(...rows);n+=rows.length;added+=rows.length}
+      exSet(`${f.name}: ${n}건 읽음`)}catch(e){if(e?.name==='AbortError')break;exSet(`${f.name}: 읽지 못했습니다 — ${e.message||e}`)}}
+  if(exqSave(all)&&added){EX.msg=`${added.toLocaleString()}건을 더했습니다 · 모두 ${all.length.toLocaleString()}건`;toast(EX.msg)}
+  $('#tExq').outerHTML=exqHTML();bindExq()}
+function bindExq(){const r=()=>{$('#tExq').outerHTML=exqHTML();bindExq()},v=$('#tExq');
+  $('#exGo').onclick=()=>{EX.q=$('#exQ').value;r()};$('#exQ').onkeydown=e=>{if(e.key==='Enter'){EX.q=e.target.value;r()}};
+  v.querySelectorAll('[data-exq]').forEach(b=>b.onclick=()=>{EX.q=b.dataset.exq;r()});
+  if($('#exCo'))$('#exCo').onchange=e=>{EX.co=e.target.value;r()};if($('#exT'))$('#exT').onchange=e=>{EX.t=e.target.value;r()};
+  v.querySelectorAll('[data-exc]').forEach(b=>b.onclick=()=>$('#exc-'+CSS.escape(exNorm(b.dataset.exc)))?.scrollIntoView({behavior:'smooth',block:'start'}));
+  v.querySelectorAll('[data-exx]').forEach(b=>b.onclick=()=>{const [c,i]=b.dataset.exx.split('|'),x=exqFind().filter(q=>q.co===c)[+i];if(x)copyText(exqExplain(x),'고객 설명을 복사했습니다')});
+  v.querySelectorAll('[data-exdel]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지움';return}const k=b.dataset.exdel;exqSave(exqData().filter(x=>(x.src||'직접 입력')!==k));EX.msg='';r()});
+  if($('#exExp'))$('#exExp').onclick=()=>saveFile(`예외질환자료_${new Date().toISOString().slice(0,10)}.json`,new TextEncoder().encode(JSON.stringify({kind:'bohum-exq',rows:exqData()})));
+  $('#exAdd').onclick=()=>{const o={};v.querySelectorAll('[data-exa]').forEach(e=>o[e.dataset.exa]=e.value.trim());if(!o.co||!o.d){toast('보험사와 질병명을 넣어 주세요');return}o.src='직접 입력';o.dt=new Date().toISOString().slice(0,10);const a=exqData();a.push(o);exqSave(a);EX.q=o.d;r()};
+  dropBind('#exDrop','#exIn',fs=>{if(EX.busy)return;EX.busy=true;exqRead(fs).finally(()=>EX.busy=false)})}
+
+/* 보험료 비교: 회사별 가입설계서를 넣으면 담보별 비교 · 최저 조합(복합 설계) */
+const PC={busy:false,msg:'',k:2};
+const pcData=()=>lkGet('bohum-pcmp',{cos:[],tgt:{},off:{}});
+const pcSave=d=>lkSet('bohum-pcmp',d);
+const pcKey=n=>String(n||'').replace(/\(무\)|무배당|\[[^\]]*\]|[\s·ㆍ]/g,'').replace(/\((?!갱신)[^)]*\)/g,'');
+function pcRows(d){const m=new Map();d.cos.forEach(c=>c.items.forEach(it=>{const k=pcKey(it.n);if(!m.has(k))m.set(k,{k,n:it.n,amts:[]});m.get(k).amts.push(+it.a||0)}));
+  return [...m.values()].map(r=>{const cnt={};r.amts.forEach(a=>cnt[a]=(cnt[a]||0)+1);r.base=+(d.tgt[r.k]??Object.entries(cnt).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0]);return r})}
+/* 목표 가입금액으로 어림: 보험료는 가입금액에 비례한다고 보고 계산(정확한 값은 설계서 기준) */
+const pcCell=(c,r)=>{const it=c.items.find(x=>pcKey(x.n)===r.k);if(!it)return null;const a=+it.a||0,p=+it.p||0;return{a,p,s:a&&r.base&&a!==r.base?Math.round(p*r.base/a):p,est:!!(a&&r.base&&a!==r.base)}};
+function pcCombos(d,rows,k){const on=rows.filter(r=>!d.off[r.k]),idx=d.cos.map((c,i)=>i),out=[];
+  const rec=(s,acc)=>{if(acc.length===k){let tot=0,pick=[];for(const r of on){let b=null;acc.forEach(i=>{const x=pcCell(d.cos[i],r);if(x&&(!b||x.s<b.s))b={...x,i}});if(!b)return;tot+=b.s;pick.push([r,b])}out.push({cos:acc,tot,pick});return}
+    for(let i=s;i<idx.length;i++)rec(i+1,[...acc,i])};
+  if(on.length&&d.cos.length>=k)rec(0,[]);return out.sort((a,b)=>a.tot-b.tot).slice(0,5)}
+function pcHTML(){const d=pcData(),rows=pcRows(d),on=rows.filter(r=>!d.off[r.k]);
+  const tot=d.cos.map((c,i)=>{let s=0,miss=0;on.forEach(r=>{const x=pcCell(c,r);if(x)s+=x.s;else miss++});return{i,s,miss}}).sort((a,b)=>a.miss-b.miss||a.s-b.s);
+  const rank={};tot.forEach((t,j)=>rank[t.i]=j+1);const combos=pcCombos(d,rows,PC.k);
+  const nm=c=>esc(c.co||'(회사)')+(c.t?` <span class="chip">${esc(c.t)}</span>`:'');
+  return `<section class="panel" style="margin-top:14px" id="tPc"><div class="row"><h2>💰 보험료 비교</h2><span class="note">회사별 가입설계서 · 제안서를 넣으면 담보별로 나란히 · 가장 싼 조합까지</span></div>
+  <label class="drop" id="pcDrop"><strong>가입설계서 · 제안서 PDF(사진)를 회사별로 넣으세요</strong><span class="note">같은 고객 · 같은 조건(나이 · 성별 · 고지유형)으로 뽑은 설계서끼리 비교하세요 · 이름 · 주민번호는 읽지 않음</span><input type="file" id="pcIn" multiple accept="application/pdf,image/*"></label>
+  ${PC.msg?`<div class="out" id="pcMsg">${esc(PC.msg)}</div>`:'<div id="pcMsg"></div>'}
+  ${!d.cos.length?'<p class="note">아직 넣은 설계서가 없습니다. 2개사 이상 넣으면 비교표가 나옵니다.</p>':`
+  <div class="tiles">${tot.slice(0,4).map((t,j)=>`<div class="tile${j===0?' after':''}"><div class="k">${j+1}위 · ${esc(d.cos[t.i].co)}</div><div class="v num">${won(t.s)}원</div>${t.miss?`<div class="note">담보 ${t.miss}개 없음</div>`:''}</div>`).join('')}</div>
+  <div class="tbl"><table class="pc-t"><thead><tr><th>넣기</th><th>담보</th><th>비교 금액(만원)</th>${d.cos.map((c,i)=>`<th>${rank[i]}위<br>${nm(c)}<br><span class="note">${esc(c.nm||'')}</span><br><button type="button" class="ghost" data-pcdel="${i}">빼기</button></th>`).join('')}</tr></thead><tbody>
+  ${rows.map(r=>{const cs=d.cos.map(c=>pcCell(c,r)),mn=Math.min(...cs.filter(Boolean).map(x=>x.s));
+    return `<tr class="${d.off[r.k]?'pc-off':''}"><td><input type="checkbox" data-pcon="${esc(r.k)}" ${d.off[r.k]?'':'checked'} aria-label="${esc(r.n)} 비교에 넣기"></td><td class="wide">${esc(r.n)}</td><td><input class="pc-amt" type="number" min="0" data-pctgt="${esc(r.k)}" value="${r.base||''}"></td>
+    ${cs.map(x=>x?`<td class="r num ${x.s===mn&&cs.filter(Boolean).length>1?'pc-min':''}">${won(x.s)}${x.est?'<sup title="가입금액 비례로 어림">≈</sup>':''}<div class="note">${(+x.a).toLocaleString()}만 · ${won(x.p)}원</div></td>`:'<td class="r note">없음</td>').join('')}</tr>`}).join('')}
+  <tr class="pc-sum"><td></td><td><b>합계(넣은 담보)</b></td><td></td>${d.cos.map((c,i)=>{const t=tot.find(x=>x.i===i);return `<td class="r num"><b>${won(t.s)}원</b>${t.miss?`<div class="note">${t.miss}개 없음</div>`:''}<div class="note">설계서 월보험료 ${won(+c.tot||0)}원</div></td>`}).join('')}</tr></tbody></table></div>
+  <p class="note">초록 칸이 그 담보에서 가장 싼 회사입니다. 「비교 금액」을 바꾸면 보험료를 가입금액에 비례해 <b>어림 계산(≈)</b>합니다 — 실제 보험료는 그 금액으로 다시 뽑은 설계서가 기준입니다. 담보 이름이 회사마다 달라 다른 줄로 나오면, 한 줄은 체크를 빼고 비교하세요.</p>
+  ${d.cos.length>=2?`<h3>복합 설계 순위 <span class="seg" role="group" aria-label="회사 수">${[2,3].map(n=>`<button type="button" data-pck="${n}" aria-pressed="${PC.k===n}">${n}개사</button>`).join('')}</span></h3>
+  ${combos.length?`<div class="dt-list">${combos.map((c,j)=>`<div><span class="chip">${j+1}위</span><span class="nm"><b>${c.cos.map(i=>esc(d.cos[i].co)).join(' + ')}</b> · 월 <b>${won(c.tot)}원</b><br><span class="note">${c.cos.map(i=>esc(d.cos[i].co)+': '+c.pick.filter(p=>p[1].i===i).map(p=>esc(p[0].n)).join(', ')).filter(s=>!/: $/.test(s)).join(' / ')}</span></span></div>`).join('')}</div>
+    <p class="note">회사마다 계약 기본 조건(주계약 · 최저 보험료 · 필수 담보)이 있어 담보만 골라 가입하지 못할 수 있습니다. 조합은 각 회사에서 다시 설계해 확인하세요.</p>`:`<p class="note">${PC.k}개사로 넣은 담보를 모두 채우는 조합이 없습니다.</p>`}
+  <div class="row"><button type="button" id="pcMsgCopy">고객 안내 문구 복사</button><button type="button" class="ghost" id="pcClr">모두 지우기</button></div>`:''}`}
+  </section>`}
+async function pcRead(fs){const ai=await getAI();if(!ai){toast('AI로 읽으려면 팀 비밀번호(🔑)가 필요합니다');return}
+  const d=pcData();
+  for(const f of fs){try{PC.msg=`${f.name}: 여는 중…`;const m=$('#pcMsg');if(m){m.className='out';m.textContent=PC.msg}
+      const ch=await fileChunks(f,12),texts=ch.filter(c=>c.text).map(c=>c.text).join('\n').slice(0,30000),imgs=ch.flatMap(c=>c.images||[]).slice(0,10);
+      if(m)m.textContent=`${f.name}: AI가 읽는 중…`;
+      const j=await ai.json(`보험 가입설계서(제안서)다${texts?':\n'+texts:' (그림)'}\n\nJSON만 답하라:
+{"co":"보험사","nm":"상품명","t":"고지유형(건강고지 · 간편 3.N.5 등, 적힌 대로)","age":"피보험자 나이(숫자)","sex":"남|여","tot":월 보험료 합계(원, 숫자),"items":[{"n":"담보명(적힌 대로)","a":가입금액(만원 단위 숫자, 예: 1천만원=1000, 10만원=10),"p":담보별 월 보험료(원, 숫자)}]}
+규칙: 이름 · 주민번호 · 연락처는 넣지 않는다. 적힌 숫자만 옮기고 추측하지 않는다. 납입면제 등 보험료가 0이면 p=0.`,{images:imgs.length?imgs:undefined,maxTokens:12000});
+      const items=(j.items||[]).filter(x=>x&&x.n).map(x=>({n:String(x.n).trim(),a:+x.a||0,p:+x.p||0}));
+      if(!items.length)throw new Error('담보를 찾지 못했습니다');
+      d.cos.push({id:uid(),co:String(j.co||f.name).trim(),nm:String(j.nm||'').trim(),t:String(j.t||'').trim(),age:j.age||'',sex:j.sex||'',tot:+j.tot||items.reduce((s,x)=>s+x.p,0),items,src:f.name});
+      PC.msg=`${f.name}: 담보 ${items.length}개 읽음`}catch(e){PC.msg=`${f.name}: 읽지 못했습니다 — ${e.message||e}`}}
+  const ag=new Set(d.cos.map(c=>c.age+c.sex)),ts=new Set(d.cos.map(c=>c.t));
+  if(ag.size>1||ts.size>1)PC.msg+=' · ⚠️ 설계서끼리 나이 · 성별 · 고지유형이 다릅니다. 같은 조건끼리 비교하세요.';
+  pcSave(d);$('#tPc').outerHTML=pcHTML();bindPc()}
+function bindPc(){const r=()=>{$('#tPc').outerHTML=pcHTML();bindPc()},v=$('#tPc'),d=pcData();
+  dropBind('#pcDrop','#pcIn',fs=>{if(PC.busy)return;PC.busy=true;pcRead(fs).finally(()=>PC.busy=false)});
+  v.querySelectorAll('[data-pcdel]').forEach(b=>b.onclick=()=>{d.cos.splice(+b.dataset.pcdel,1);pcSave(d);r()});
+  v.querySelectorAll('[data-pcon]').forEach(b=>b.onchange=()=>{if(b.checked)delete d.off[b.dataset.pcon];else d.off[b.dataset.pcon]=1;pcSave(d);r()});
+  v.querySelectorAll('[data-pctgt]').forEach(b=>b.onchange=()=>{const n=+b.value;if(n>0)d.tgt[b.dataset.pctgt]=n;else delete d.tgt[b.dataset.pctgt];pcSave(d);r()});
+  v.querySelectorAll('[data-pck]').forEach(b=>b.onclick=()=>{PC.k=+b.dataset.pck;r()});
+  if($('#pcClr'))$('#pcClr').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 모두 지움';return}pcSave({cos:[],tgt:{},off:{}});PC.msg='';r()};
+  if($('#pcMsgCopy'))$('#pcMsgCopy').onclick=()=>{const rows=pcRows(d).filter(x=>!d.off[x.k]);
+    const t=d.cos.map(c=>{let s=0,miss=0;rows.forEach(x=>{const y=pcCell(c,x);if(y)s+=y.s;else miss++});return{c,s,miss}}).sort((a,b)=>a.miss-b.miss||a.s-b.s);
+    copyText(`[보험료 비교 안내]\n같은 보장(${rows.length}개 담보)으로 회사별 월 보험료를 비교했습니다.\n${t.map((x,j)=>`${j+1}. ${x.c.co}${x.c.nm?' '+x.c.nm:''} — 월 ${won(x.s)}원${x.miss?` (담보 ${x.miss}개 없음)`:''}`).join('\n')}\n※ 회사별 가입설계서를 바탕으로 한 비교이며, 일부는 가입금액 비례 어림값입니다. 보장 범위 · 갱신 여부 · 환급금 · 면책기간이 회사마다 다르니 보험료만으로 고르지 마시고 상품설명서 · 약관을 함께 확인해 주세요. 실제 보험료와 가입 여부는 청약 시 심사 결과에 따릅니다.`,'고객 안내 문구를 복사했습니다')}}
+
 function vTools(){
-  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
-  <section class="panel" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
+  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tExq','🔎 예외질환'],['tPc','💰 보험료 비교'],['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
+  ${exqHTML()}${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
     <p class="note">청구서 · 진단서 · 영수증 사진을 PDF 하나로 묶거나, 보내기 전에 주민번호 · 계좌 같은 개인정보를 검게 가릴 때 씁니다. 새로고침하면 올린 파일은 지워집니다.</p>
     <div class="calc-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
     <div class="calc"><h3>PDF 합치기 · 사진 → PDF</h3>
@@ -4253,7 +4409,7 @@ function vTools(){
       <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="mkPdf">PDF로 저장</button>${MK.pages.length===1?'<button type="button" id="mkJpg">사진(JPG)으로 저장</button>':''}<button type="button" class="ghost" id="mkClr">닫기</button></span></div>
       <div class="mk-pages">${mkPagesHTML()}</div>`:''}
   </section>${clDocHTML()}${calcHTML()}${msgHTML()}${qrHTML()}`;
-  bindClDoc();
+  bindClDoc();bindExq();bindPc();
   if(QR.c)$('#qrBox').appendChild(QR.c);
   const v=$('#view');
   /* 합치기 */
