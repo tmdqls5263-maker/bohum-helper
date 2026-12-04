@@ -14,20 +14,20 @@
   /* PC 인쇄물과 같은 색: 표 머리 남색 · 파랑 = 새로 생김/늘어남 · 빨강 = 없어짐/줄어듦 */
   --th-bg:#3B5A7E; --th-ink:#FFFFFF; --plus:#3A6FC4; --plus-bg:#EAF1FB; --minus:#D0604F; --minus-bg:#FCEFEC; --on-sec:#FFFFFF;
   /* 업무 메뉴 색: 홈 남색 · 보장분석 청록 · 청구 주황 · 바로가기 보라 · 도구 금색 */
-  --c-home:#3B5A7E; --c-rem:#2F7F8C; --c-clm:#C0673A; --c-lnk:#7A62A8; --c-tool:#9A7414;
+  --c-home:#3B5A7E; --c-rem:#2F7F8C; --c-clm:#C0673A; --c-lnk:#7A62A8; --c-tool:#9A7414;--c-exq:#7A5AA6;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141B24; --paper:#1C2531; --ink:#E4E9F0; --muted:#9AA6B5; --line:#2E3A48; --soft:#243040;
   --navy:#8FB0D6; --teal:#7DBBC6; --yellow:#4A3F22; --yellow-ink:#F0D58C; --yellow-bg:#2A2618;
   --up:#6CC79B; --up-bg:#1D3329; --down:#EE8B76; --down-bg:#3A231F; --warn:#E8B062; --warn-bg:#36291A;
   --s-dis:#7DBBC6; --s-inj:#E8AE7A; --s-care:#B8A6D6; --s-dem:#DDA0B8; --s-etc:#A3ACB8; --shadow:0 1px 2px rgba(0,0,0,.3); --gold:#E2BC4E;
-  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; --c-home:#5B7FA8; --c-rem:#3C8F9B; --c-clm:#C8754A; --c-lnk:#8C74BA; --c-tool:#A88420; color-scheme:dark}}
+  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; --c-home:#5B7FA8; --c-rem:#3C8F9B; --c-clm:#C8754A; --c-lnk:#8C74BA; --c-tool:#A88420;--c-exq:#9A7CC4; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141B24; --paper:#1C2531; --ink:#E4E9F0; --muted:#9AA6B5; --line:#2E3A48; --soft:#243040;
   --navy:#8FB0D6; --teal:#7DBBC6; --yellow:#4A3F22; --yellow-ink:#F0D58C; --yellow-bg:#2A2618;
   --up:#6CC79B; --up-bg:#1D3329; --down:#EE8B76; --down-bg:#3A231F; --warn:#E8B062; --warn-bg:#36291A;
   --s-dis:#7DBBC6; --s-inj:#E8AE7A; --s-care:#B8A6D6; --s-dem:#DDA0B8; --s-etc:#A3ACB8; --shadow:0 1px 2px rgba(0,0,0,.3); --gold:#E2BC4E;
-  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; --c-home:#5B7FA8; --c-rem:#3C8F9B; --c-clm:#C8754A; --c-lnk:#8C74BA; --c-tool:#A88420; color-scheme:dark}
+  --th-bg:#2E4A6B; --th-ink:#E4E9F0; --plus:#8DB4F0; --plus-bg:#1E2C40; --minus:#EE8B76; --minus-bg:#3A231F; --on-sec:#141B24; --c-home:#5B7FA8; --c-rem:#3C8F9B; --c-clm:#C8754A; --c-lnk:#8C74BA; --c-tool:#A88420;--c-exq:#9A7CC4; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.65;word-break:keep-all;overflow-wrap:break-word;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 56px}
@@ -101,7 +101,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .stack{display:grid;gap:14px;margin-top:14px}
 /* 업무 탭: 리모델링(1~7단계) / 청구·알릴의무(별도 도구) */
 [hidden]{display:none!important}
-nav.tooltabs{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:8px}
+nav.tooltabs{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:8px}
 nav.tooltabs a#tabHome{place-items:center;padding:10px 18px}
 @media (max-width:900px){nav.tooltabs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}nav.tooltabs a{flex:0 0 auto;scroll-snap-align:start;padding:9px 14px}nav.tooltabs a small{display:none}}
 .m-mobile nav.tooltabs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -109,7 +109,8 @@ nav.tooltabs a#tabHome{place-items:center;padding:10px 18px}
 /* 업무 구역별로 머리 버튼 · 요약 띠 숨김 (홈 · 바로가기 · 도구에서는 리모델링 버튼이 필요 없음) */
 body[data-area="home"] .modebar,body[data-area="home"] #btnNew,body[data-area="home"] #btnReset,body[data-area="home"] #dataBadge,body[data-area="home"] #sumbar,
 body[data-area="links"] .modebar,body[data-area="links"] #btnNew,body[data-area="links"] #btnReset,body[data-area="links"] #sumbar,
-body[data-area="tools"] .modebar,body[data-area="tools"] #btnNew,body[data-area="tools"] #btnReset,body[data-area="tools"] #sumbar{display:none!important}
+body[data-area="tools"] .modebar,body[data-area="tools"] #btnNew,body[data-area="tools"] #btnReset,body[data-area="tools"] #sumbar,
+body[data-area="exq"] .modebar,body[data-area="exq"] #btnNew,body[data-area="exq"] #btnReset,body[data-area="exq"] #sumbar,body[data-area="exq"] #dataBadge{display:none!important}
 /* 홈 */
 .home-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
 @media (max-width:820px){.home-hero{grid-template-columns:minmax(0,1fr)}}
@@ -716,6 +717,10 @@ tr.st-r-old td{color:var(--muted)}
 .ex-row{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
 .ex-r{font-weight:800;border:1.5px solid currentColor;border-radius:6px;padding:1px 8px;font-size:.88rem}
 .ex-cond{background:var(--soft);border-radius:8px;padding:5px 10px;font-size:.93rem}
+.exq-page #exQ{font-size:1.25rem;padding:14px 16px;border-radius:12px;border:2px solid var(--c-exq)}
+.exq-page #exGo{font-size:1.1rem;padding:12px 22px}
+.exq-page .ex-chips button{font-size:1rem;padding:7px 14px}
+.exq-page .ex-co{padding:10px 12px;font-size:1rem}
 .ex-note summary{cursor:pointer;color:var(--navy);font-size:.92rem}.ex-note div{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:.88rem;max-height:260px;overflow:auto;margin-top:6px}
 .ex-more{margin-top:8px;display:grid;gap:8px}.ex-more>summary{cursor:pointer;padding:6px 0}
 .pc-t{border-collapse:collapse;width:100%;font-size:.92rem}.pc-t th,.pc-t td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
@@ -756,6 +761,7 @@ tr.st-r-old td{color:var(--muted)}
     <a href="#home" id="tabHome" style="--tc:var(--c-home)"><i class="ti" aria-hidden="true">🏠</i><b>홈</b><span class="ts">홈</span></a>
     <a href="#info" id="tabRemodel" style="--tc:var(--c-rem)"><i class="ti" aria-hidden="true">📊</i><b>보장분석 리모델링</b><small>계약 · 보험료 · 담보 비교 · 엑셀</small><span class="ts">보장분석</span></a>
     <a href="#claims" id="tabClaims" style="--tc:var(--c-clm)"><i class="ti" aria-hidden="true">🏥</i><b>청구 · 알릴의무</b><small>심평원 진료기록 · 숨은 보험금 · 실손 세대비교</small><span class="ts">청구</span></a>
+    <a href="#exq" id="tabExq" style="--tc:var(--c-exq)"><i class="ti" aria-hidden="true">🔎</i><b>예외질환 검색</b><small>질병명 · 코드로 보험사별 간편심사</small><span class="ts">예외질환</span></a>
     <a href="#tools" id="tabTools" style="--tc:var(--c-tool)"><i class="ti" aria-hidden="true">🧰</i><b>업무 도구</b><small>PDF 합치기 · 개인정보 가리기 · 계산기</small><span class="ts">도구</span></a>
   </nav>
   <nav class="steps" aria-label="작업 단계">
@@ -1862,16 +1868,16 @@ function orderedCov(){const out=[];SECS.forEach(([sec,col,hex])=>{const list=S.c
 
 let lastStep='info';
 function render(){try{mergeDupCov()}catch(e){}
-  const id=(location.hash||'#home').slice(1)||'home',inCl=['home','claims','links','tools'].includes(id);
+  const id=(location.hash||'#home').slice(1)||'home',inCl=['home','claims','links','tools','exq'].includes(id);
   if(!inCl&&id)lastStep=id;
   {const ar=inCl?id:'remodel';if(document.body.dataset.area!==ar)document.body.dataset.area=ar}
   $('#tabRemodel').setAttribute('href','#'+lastStep);
-  [['#tabHome',id==='home'||id==='links'],['#tabRemodel',!inCl],['#tabClaims',id==='claims'],['#tabTools',id==='tools']].forEach(([s,on])=>{if(on)$(s).setAttribute('aria-current','page');else $(s).removeAttribute('aria-current')});
-  $('nav.steps').hidden=inCl;$('#stepnav').hidden=inCl;$('.grid>aside').hidden=['home','links','tools','claims'].includes(id);
+  [['#tabHome',id==='home'||id==='links'],['#tabRemodel',!inCl],['#tabClaims',id==='claims'],['#tabTools',id==='tools'],['#tabExq',id==='exq']].forEach(([s,on])=>{if(on)$(s).setAttribute('aria-current','page');else $(s).removeAttribute('aria-current')});
+  $('nav.steps').hidden=inCl;$('#stepnav').hidden=inCl;$('.grid>aside').hidden=['home','links','tools','claims','exq'].includes(id);
   document.querySelectorAll('nav.steps a').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
   $('#dataBadge').textContent=S.example?'예시 데이터 · 가상 고객':(S.mode==='현황'?'현재 현황 안내':'리모델링 전·후 비교')+(S.info.name?' · '+S.info.name:'');
-  ({home:vHome,upload:vUpload,info:vInfo,policies:vPol,premium:vPrem,coverage:vCov,claims:vClaim,links:vLinks,tools:vTools,guide:vGuide,excel:vExcel}[id]||vInfo)();
+  ({home:vHome,upload:vUpload,info:vInfo,policies:vPol,premium:vPrem,coverage:vCov,claims:vClaim,links:vLinks,tools:vTools,exq:vExq,guide:vGuide,excel:vExcel}[id]||vInfo)();
   renderAlerts(); renderChrome(id); save();
 }
 /* 단계 완료 표시 · 요약 띠 · 이전/다음 단계 */
@@ -3985,8 +3991,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v91 · 2026.12.04';
+const APPVER='v92 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v92 예외질환 검색기를 맨 위 「🔎 예외질환 검색」 탭으로 따로 뺌 · 큰 검색칸 · 치는 대로 바로 검색'],
 ['2026.12.04','v91 예외질환 검색기: 자료 수만 건도 저장(대용량 저장소) · 회사별 공통 기준 보기 · 결과 많을 때 40건씩'],
 ['2026.12.04','v90 업무 도구에 「예외질환 심사 검색기」(보험사 자료를 넣으면 질병명 · 코드로 회사별 가능 · 조건부 · 불가) · 「보험료 비교」(회사별 설계서 → 담보별 비교표 · 2~3개사 최저 조합 · 고객 안내 문구) 추가'],
 ['2026.12.04','v89 맨 위에 환율(달러·위안·엔)과 지수(코스피·나스닥·S&P500·다우) 시세 띠 — 매일 자동 갱신'],['2026.12.04','v88 담보명에서 「(1년50%)」 「(1년감액)」 표시를 뺌(담보 비교 · 한눈에 보기 · 그림 요약 · 엑셀 · 인쇄 모두, 감액 조건은 신규가입 안내에 그대로)'],['2026.12.04','v87 인쇄_2 보장비교: 구분 · 분류 · 현재 · 컨설팅 후 · 증감 칸을 글씨가 안 나갈 만큼 좁히고 담보 칸을 넓힘(증감 켬 34→47, 끔 47→58)'],['2026.12.04','v86 인쇄 칸 글씨는 줄을 바꾸지 않고 항상 한 줄(굵게, 길면 칸에 맞춰 축소) · 보험료 표 상품명에서 「(무) · 무배당」 빼고 상품명 칸 더 넓힘'],['2026.12.04','v85 인쇄 시트 글씨가 칸 밖으로 넘치지 않게: 긴 상품명 · 담보명은 굵게 두 줄(세 줄)로, 그래도 길면 칸에 맞춰 축소 · 미리보기 화면도 똑같이 칸 안에 맞춤 · 보험료 표 상품명 칸 넓힘'],['2026.12.04','v84 인쇄_0~4 디자인 통일: 제목 띠 · 부제 띠 크기와 색을 모두 같게, 고객정보 소제목을 노랑 → 연한 남색, 신규가입 안내 색을 다른 시트와 맞춤, 보험료 표는 줄 · 글씨를 키워 A4를 채움, 모든 칸 글자가 테두리에 붙지 않게 들여씀'],['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
@@ -4094,7 +4101,7 @@ function vHome(){
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
       <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
       <a href="#claims" style="--tc:var(--c-clm)"><i>🏥</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tExq"><i>🔎</i><b>예외질환 심사 검색</b>질병명 · 코드로 보험사별 간편심사</a>
+      <a href="#exq" style="--tc:var(--c-exq)"><i>🔎</i><b>예외질환 심사 검색</b>질병명 · 코드로 보험사별 간편심사</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tPc"><i>💰</i><b>보험료 비교</b>회사별 설계서 → 비교표 · 최저 조합</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDoc"><i>📎</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
       <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMask"><i>⬛</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
@@ -4329,7 +4336,9 @@ async function exqRead(fs){const ai=await getAI();
   if(exqSave(all,notes)&&added){EX.msg=`${added.toLocaleString()}건을 더했습니다 · 모두 ${all.length.toLocaleString()}건`;toast(EX.msg)}
   $('#tExq').outerHTML=exqHTML();bindExq()}
 function bindExq(){if(!EXL)exqLoad();const r=()=>{$('#tExq').outerHTML=exqHTML();bindExq()},v=$('#tExq');
-  $('#exGo').onclick=()=>{EX.q=$('#exQ').value;r()};$('#exQ').onkeydown=e=>{if(e.key==='Enter'){EX.q=e.target.value;r()}};
+  $('#exGo').onclick=()=>{EX.q=$('#exQ').value;r()};$('#exQ').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(EX.tm);EX.q=e.target.value;r()}};
+  /* 치는 대로 바로 찾기(0.3초 멈추면) · 다시 그린 뒤에도 입력칸에 커서 유지 */
+  $('#exQ').oninput=e=>{clearTimeout(EX.tm);const val=e.target.value;EX.tm=setTimeout(()=>{if(val.trim().length===1&&!/[A-Za-z]/.test(val))return;EX.q=val;r();const q=$('#exQ');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)};
   v.querySelectorAll('[data-exq]').forEach(b=>b.onclick=()=>{EX.q=b.dataset.exq;r()});
   if($('#exCo'))$('#exCo').onchange=e=>{EX.co=e.target.value;r()};if($('#exT'))$('#exT').onchange=e=>{EX.t=e.target.value;r()};
   v.querySelectorAll('[data-exc]').forEach(b=>b.onclick=()=>$('#exc-'+CSS.escape(exNorm(b.dataset.exc)))?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -4339,6 +4348,8 @@ function bindExq(){if(!EXL)exqLoad();const r=()=>{$('#tExq').outerHTML=exqHTML()
   $('#exAdd').onclick=()=>{const o={};v.querySelectorAll('[data-exa]').forEach(e=>o[e.dataset.exa]=e.value.trim());if(!o.co||!o.d){toast('보험사와 질병명을 넣어 주세요');return}o.src='직접 입력';o.dt=new Date().toISOString().slice(0,10);const a=exqData();a.push(o);exqSave(a);EX.q=o.d;r()};
   dropBind('#exDrop','#exIn',fs=>{if(EX.busy)return;EX.busy=true;exqRead(fs).finally(()=>EX.busy=false)})}
 
+/* v92 예외질환 검색기 전용 화면(맨 위 탭 「예외질환 검색」) */
+function vExq(){$('#view').innerHTML=`<div class="exq-page">${exqHTML()}</div>`;bindExq();setTimeout(()=>{const q=$('#exQ');if(q&&matchMedia('(pointer:fine)').matches)q.focus()},50)}
 /* 보험료 비교: 회사별 가입설계서를 넣으면 담보별 비교 · 최저 조합(복합 설계) */
 const PC={busy:false,msg:'',k:2};
 const pcData=()=>lkGet('bohum-pcmp',{cos:[],tgt:{},off:{}});
@@ -4399,8 +4410,8 @@ function bindPc(){const r=()=>{$('#tPc').outerHTML=pcHTML();bindPc()},v=$('#tPc'
     copyText(`[보험료 비교 안내]\n같은 보장(${rows.length}개 담보)으로 회사별 월 보험료를 비교했습니다.\n${t.map((x,j)=>`${j+1}. ${x.c.co}${x.c.nm?' '+x.c.nm:''} — 월 ${won(x.s)}원${x.miss?` (담보 ${x.miss}개 없음)`:''}`).join('\n')}\n※ 회사별 가입설계서를 바탕으로 한 비교이며, 일부는 가입금액 비례 어림값입니다. 보장 범위 · 갱신 여부 · 환급금 · 면책기간이 회사마다 다르니 보험료만으로 고르지 마시고 상품설명서 · 약관을 함께 확인해 주세요. 실제 보험료와 가입 여부는 청약 시 심사 결과에 따릅니다.`,'고객 안내 문구를 복사했습니다')}}
 
 function vTools(){
-  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tExq','🔎 예외질환'],['tPc','💰 보험료 비교'],['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
-  ${exqHTML()}${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
+  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tPc','💰 보험료 비교'],['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
+  ${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
     <p class="note">청구서 · 진단서 · 영수증 사진을 PDF 하나로 묶거나, 보내기 전에 주민번호 · 계좌 같은 개인정보를 검게 가릴 때 씁니다. 새로고침하면 올린 파일은 지워집니다.</p>
     <div class="calc-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
     <div class="calc"><h3>PDF 합치기 · 사진 → PDF</h3>
@@ -4421,7 +4432,7 @@ function vTools(){
       <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="mkPdf">PDF로 저장</button>${MK.pages.length===1?'<button type="button" id="mkJpg">사진(JPG)으로 저장</button>':''}<button type="button" class="ghost" id="mkClr">닫기</button></span></div>
       <div class="mk-pages">${mkPagesHTML()}</div>`:''}
   </section>${clDocHTML()}${calcHTML()}${msgHTML()}${qrHTML()}`;
-  bindClDoc();bindExq();bindPc();
+  bindClDoc();bindPc();
   if(QR.c)$('#qrBox').appendChild(QR.c);
   const v=$('#view');
   /* 합치기 */
