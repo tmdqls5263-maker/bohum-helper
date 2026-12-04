@@ -716,6 +716,7 @@ tr.st-r-old td{color:var(--muted)}
 .ex-row{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
 .ex-r{font-weight:800;border:1.5px solid currentColor;border-radius:6px;padding:1px 8px;font-size:.88rem}
 .ex-cond{background:var(--soft);border-radius:8px;padding:5px 10px;font-size:.93rem}
+.ex-note summary{cursor:pointer;color:var(--navy);font-size:.92rem}.ex-note div{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:.88rem;max-height:260px;overflow:auto;margin-top:6px}
 .ex-more{margin-top:8px;display:grid;gap:8px}.ex-more>summary{cursor:pointer;padding:6px 0}
 .pc-t{border-collapse:collapse;width:100%;font-size:.92rem}.pc-t th,.pc-t td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
 .pc-t th{background:var(--soft);color:var(--ink);font-size:.88rem;text-align:center;min-width:110px}.pc-t td.r{text-align:right;white-space:nowrap}
@@ -3984,8 +3985,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v90 · 2026.12.04';
+const APPVER='v91 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v91 예외질환 검색기: 자료 수만 건도 저장(대용량 저장소) · 회사별 공통 기준 보기 · 결과 많을 때 40건씩'],
 ['2026.12.04','v90 업무 도구에 「예외질환 심사 검색기」(보험사 자료를 넣으면 질병명 · 코드로 회사별 가능 · 조건부 · 불가) · 「보험료 비교」(회사별 설계서 → 담보별 비교표 · 2~3개사 최저 조합 · 고객 안내 문구) 추가'],
 ['2026.12.04','v89 맨 위에 환율(달러·위안·엔)과 지수(코스피·나스닥·S&P500·다우) 시세 띠 — 매일 자동 갱신'],['2026.12.04','v88 담보명에서 「(1년50%)」 「(1년감액)」 표시를 뺌(담보 비교 · 한눈에 보기 · 그림 요약 · 엑셀 · 인쇄 모두, 감액 조건은 신규가입 안내에 그대로)'],['2026.12.04','v87 인쇄_2 보장비교: 구분 · 분류 · 현재 · 컨설팅 후 · 증감 칸을 글씨가 안 나갈 만큼 좁히고 담보 칸을 넓힘(증감 켬 34→47, 끔 47→58)'],['2026.12.04','v86 인쇄 칸 글씨는 줄을 바꾸지 않고 항상 한 줄(굵게, 길면 칸에 맞춰 축소) · 보험료 표 상품명에서 「(무) · 무배당」 빼고 상품명 칸 더 넓힘'],['2026.12.04','v85 인쇄 시트 글씨가 칸 밖으로 넘치지 않게: 긴 상품명 · 담보명은 굵게 두 줄(세 줄)로, 그래도 길면 칸에 맞춰 축소 · 미리보기 화면도 똑같이 칸 안에 맞춤 · 보험료 표 상품명 칸 넓힘'],['2026.12.04','v84 인쇄_0~4 디자인 통일: 제목 띠 · 부제 띠 크기와 색을 모두 같게, 고객정보 소제목을 노랑 → 연한 남색, 신규가입 안내 색을 다른 시트와 맞춤, 보험료 표는 줄 · 글씨를 키워 A4를 채움, 모든 칸 글자가 테두리에 붙지 않게 들여씀'],['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
@@ -4254,13 +4256,20 @@ function sigCrop(){const c=sigCanvas(),g=c.getContext('2d'),d=g.getImageData(0,0
 const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','I10'],['당뇨','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','폴립','K63.5','D12'],['고지혈증','이상지질혈증','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1']];
 const EXQ_Q=['기흉','당뇨','고혈압','갑상선 결절','디스크','대상포진','우울증','지방간','위염','협심증','백내장','자궁근종','신장결석','대장용종','고지혈증'];
 const EX={q:'',co:'',t:'',busy:false,msg:''};
-const exqData=()=>lkGet('bohum-exq',[]);
-const exqSave=a=>{try{localStorage.setItem(NS('bohum-exq'),JSON.stringify(a));return true}catch(e){toast('이 브라우저 저장 공간이 가득 찼습니다 · 안 쓰는 자료를 지워 주세요');return false}};
+/* 자료가 수만 건(10MB 안팎)이라 localStorage 대신 IndexedDB에 저장 · 화면은 메모리 사본(EXD)으로 검색 */
+let EXD=[],EXN={},EXL=false;
+const exIdb=()=>new Promise((ok,no)=>{try{const q=indexedDB.open(NS('bohum-exqdb'),1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+const exIdbDo=async(mode,fn)=>{const db=await exIdb();return new Promise((ok,no)=>{const tx=db.transaction('kv',mode),st=tx.objectStore('kv'),r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>no(tx.error)})};
+const exPrep=a=>{a.forEach(r=>{if(r._d===undefined){Object.defineProperty(r,'_d',{value:exNorm(r.d),writable:true});Object.defineProperty(r,'_c',{value:exNorm(r.c),writable:true})}});return a};
+async function exqLoad(){if(EXL)return;EXL=true;try{const v=await exIdbDo('readonly',s=>s.get('data'));if(v){EXD=exPrep(v.rows||[]);EXN=v.notes||{}}else{const old=lkGet('bohum-exq',null);if(old&&old.length){EXD=exPrep(old);await exqSave(EXD)}}}catch(e){}
+  if($('#tExq')){$('#tExq').outerHTML=exqHTML();bindExq()}}
+const exqData=()=>EXD;
+const exqSave=(a,notes)=>{EXD=exPrep(a);if(notes)EXN=notes;exIdbDo('readwrite',s=>s.put({rows:EXD,notes:EXN},'data')).catch(()=>toast('자료를 저장하지 못했습니다(브라우저 저장 공간 부족)'));try{localStorage.removeItem(NS('bohum-exq'))}catch(e){}return true};
 const RK={'가능':3,'조건부':2,'불가':1};
 const exNorm=s=>String(s||'').toLowerCase().replace(/[\s·.,()\[\]-]/g,'');
 function exqFind(){const q=EX.q.trim();if(!q)return[];const g=EXQ_ALIAS.find(a=>a.some(x=>exNorm(x)===exNorm(q)||(exNorm(q).length>=2&&exNorm(x).startsWith(exNorm(q))&&!/^[a-z]\d/i.test(q))));
   const terms=[...new Set([q,...(g||[])])].map(exNorm).filter(Boolean);
-  return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?exNorm(r.c).startsWith(t):(exNorm(r.d).includes(t)||exNorm(r.c)===t)))}
+  return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?(r._c.startsWith(t)||r._c.startsWith(t.replace('.',''))):(r._d.includes(t)||r._c===t)))}
 function exqExplain(r){return `[${r.co}${r.t?' · '+r.t:''}] '${r.d}'${r.c?'('+r.c+')':''}은(는) 보험사 자료에 「${r.r}」${r.cond?'로 정리돼 있습니다. 조건: '+r.cond:'로 정리돼 있습니다.'}${r.w?' / '+r.w:''}\n※ ${r.dt?r.dt+' 기준 ':''}보험사 자료를 정리한 참고용이며, 실제 가입 여부와 조건은 청약할 때 보험사 심사 결과에 따릅니다.`}
 function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort(),res=exqFind(),ts=[...new Set(all.map(r=>r.t).filter(Boolean))].sort();
   const by={};res.forEach(r=>(by[r.co]=by[r.co]||[]).push(r));
@@ -4275,7 +4284,9 @@ function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort()
     <div class="ex-grid">${cos.filter(c=>!EX.co||c===EX.co).map(c=>`<button type="button" class="ex-co ${cls[best(c)]}" data-exc="${esc(c)}" ${by[c]?'':'disabled'}><span>${esc(c)}</span><b>${lab[best(c)]}</b></button>`).join('')}</div>
     <p class="note">같은 회사에 자료가 여러 개면 가장 좋은 결과로 표시합니다. 회사를 누르면 그 회사 자료로 갑니다.</p>
     ${Object.entries(by).sort((a,b)=>best(b[0])-best(a[0])||a[0].localeCompare(b[0])).map(([c,rs])=>`<div class="ex-card" id="exc-${esc(exNorm(c))}"><div class="row"><b style="font-size:1.05rem">${esc(c)}</b><span class="note">${rs.length}건</span></div>
-      ${rs.map((r,i)=>`<div class="ex-row"><div class="row" style="gap:6px"><span class="ex-r ${cls[RK[r.r]||0]}">${esc(r.r||'확인')}</span><b>${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
+      ${EXN[c]?`<details class="ex-note"><summary>${esc(c)} 공통 기준 (고지 개수 · 입원일수 · 재발 등) 보기</summary><div>${esc(EXN[c])}</div></details>`:''}
+      ${rs.length>40?`<p class="note">비슷한 이름이 ${rs.length}건이라 앞 40건만 보입니다. 더 정확한 병명이나 코드로 찾아 주세요.</p>`:''}
+      ${rs.slice(0,40).map((r,i)=>`<div class="ex-row"><div class="row" style="gap:6px"><span class="ex-r ${cls[RK[r.r]||0]}">${esc(r.r||'확인')}</span><b>${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
         ${r.cond?`<div class="ex-cond">조건 · ${esc(r.cond)}</div>`:''}${r.w?`<div class="ex-cond">담보별 · ${esc(r.w)}</div>`:''}<div class="note">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>`).join('')}</div>`).join('')}`
     :`<p>「${esc(EX.q)}」 자료가 없습니다. 다른 이름(예: 디스크 → 추간판탈출증)이나 질병코드로 찾아보거나, 그 회사 자료를 넣어 주세요.</p>`)
   :'<p class="note">위에 질병명을 넣거나 자주 찾는 질병을 누르세요.</p>'}
@@ -4302,7 +4313,8 @@ const exSet=(m)=>{EX.msg=m;const e=$('#exMsg');if(e){e.className='out';e.textCon
 async function exqRead(fs){const ai=await getAI();
   const jsons=fs.filter(f=>/\.json$/i.test(f.name)),rest=fs.filter(f=>!/\.json$/i.test(f.name));
   let all=exqData(),added=0;
-  for(const f of jsons){try{const j=JSON.parse(await f.text()),rows=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&r.d&&r.co);
+  let notes={...EXN};
+  for(const f of jsons){try{const j=JSON.parse(await f.text()),rows=(Array.isArray(j)?j:j.rows||[]).filter(r=>r&&r.d&&r.co);if(j.notes)Object.assign(notes,j.notes);
       const key=r=>[r.co,r.d,r.c,r.t,r.r,r.cond].join('|'),have=new Set(all.map(key));rows.forEach(r=>{if(!have.has(key(r))){all.push(r);added++}})}catch(e){toast(f.name+': 예외질환 자료 파일이 아닙니다')}}
   if(rest.length&&!ai){toast('AI로 읽으려면 팀 비밀번호(🔑)가 필요합니다');exSet('AI 읽기는 웹사이트에서 팀 비밀번호를 저장한 뒤 쓸 수 있습니다. 팀원이 만든 공유 파일(.json)은 비밀번호 없이 넣을 수 있습니다.')}
   else for(const f of rest){const coIn=$('#exCoIn')?.value.trim(),tIn=$('#exTIn')?.value.trim();
@@ -4314,16 +4326,16 @@ async function exqRead(fs){const ai=await getAI();
         const rows=(j.rows||[]).filter(r=>r&&r.d).map(r=>({co:(j.co||coIn||'(회사 미상)').trim(),d:String(r.d).trim(),c:String(r.c||'').trim(),t:String(r.t||j.t||tIn||'').trim(),r:RK[r.r]?r.r:'조건부',cond:String(r.cond||'').trim(),w:String(r.w||'').trim(),src:f.name,dt:String(j.dt||'').trim()}));
         all.push(...rows);n+=rows.length;added+=rows.length}
       exSet(`${f.name}: ${n}건 읽음`)}catch(e){if(e?.name==='AbortError')break;exSet(`${f.name}: 읽지 못했습니다 — ${e.message||e}`)}}
-  if(exqSave(all)&&added){EX.msg=`${added.toLocaleString()}건을 더했습니다 · 모두 ${all.length.toLocaleString()}건`;toast(EX.msg)}
+  if(exqSave(all,notes)&&added){EX.msg=`${added.toLocaleString()}건을 더했습니다 · 모두 ${all.length.toLocaleString()}건`;toast(EX.msg)}
   $('#tExq').outerHTML=exqHTML();bindExq()}
-function bindExq(){const r=()=>{$('#tExq').outerHTML=exqHTML();bindExq()},v=$('#tExq');
+function bindExq(){if(!EXL)exqLoad();const r=()=>{$('#tExq').outerHTML=exqHTML();bindExq()},v=$('#tExq');
   $('#exGo').onclick=()=>{EX.q=$('#exQ').value;r()};$('#exQ').onkeydown=e=>{if(e.key==='Enter'){EX.q=e.target.value;r()}};
   v.querySelectorAll('[data-exq]').forEach(b=>b.onclick=()=>{EX.q=b.dataset.exq;r()});
   if($('#exCo'))$('#exCo').onchange=e=>{EX.co=e.target.value;r()};if($('#exT'))$('#exT').onchange=e=>{EX.t=e.target.value;r()};
   v.querySelectorAll('[data-exc]').forEach(b=>b.onclick=()=>$('#exc-'+CSS.escape(exNorm(b.dataset.exc)))?.scrollIntoView({behavior:'smooth',block:'start'}));
   v.querySelectorAll('[data-exx]').forEach(b=>b.onclick=()=>{const [c,i]=b.dataset.exx.split('|'),x=exqFind().filter(q=>q.co===c)[+i];if(x)copyText(exqExplain(x),'고객 설명을 복사했습니다')});
   v.querySelectorAll('[data-exdel]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지움';return}const k=b.dataset.exdel;exqSave(exqData().filter(x=>(x.src||'직접 입력')!==k));EX.msg='';r()});
-  if($('#exExp'))$('#exExp').onclick=()=>saveFile(`예외질환자료_${new Date().toISOString().slice(0,10)}.json`,new TextEncoder().encode(JSON.stringify({kind:'bohum-exq',rows:exqData()})));
+  if($('#exExp'))$('#exExp').onclick=()=>saveFile(`예외질환자료_${new Date().toISOString().slice(0,10)}.json`,new TextEncoder().encode(JSON.stringify({kind:'bohum-exq',rows:exqData(),notes:EXN})));
   $('#exAdd').onclick=()=>{const o={};v.querySelectorAll('[data-exa]').forEach(e=>o[e.dataset.exa]=e.value.trim());if(!o.co||!o.d){toast('보험사와 질병명을 넣어 주세요');return}o.src='직접 입력';o.dt=new Date().toISOString().slice(0,10);const a=exqData();a.push(o);exqSave(a);EX.q=o.d;r()};
   dropBind('#exDrop','#exIn',fs=>{if(EX.busy)return;EX.busy=true;exqRead(fs).finally(()=>EX.busy=false)})}
 
