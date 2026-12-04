@@ -214,6 +214,7 @@ tr.is-cut td{color:var(--muted);background:var(--minus-bg)} tr.is-cut .nm input{
 table.prem-t tr.is-cut td:nth-child(n+3){text-decoration:line-through}
 tr.is-new td{background:var(--plus-bg)} tr.is-new td:not(:has(input,select,button)){color:var(--plus);font-weight:700}
 td.xl-ck{text-align:center;background:transparent;border:0;font-size:13px;color:var(--navy);white-space:nowrap}
+label.xl-ick{display:inline-flex;vertical-align:middle;margin:0 4px 0 2px;cursor:pointer;user-select:none} label.xl-ick input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
 td.xl-ck label{display:inline-flex;padding:4px;cursor:pointer} td.xl-ck input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
 .hid-bar{display:block} .hid-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .hid-chip{font-size:14px;padding:4px 12px;min-height:0;border-radius:999px} .hid-chip.off{opacity:.55;text-decoration:line-through;border:1px dashed var(--line);border-radius:999px}
@@ -2946,7 +2947,7 @@ function xlHTML(sh,si){
       let css=`font-size:${((s.sz||11)*1.333).toFixed(1)}px;color:${f.color||'#'+(s.color||'000000')};text-align:${s.h&&s.h!=='general'?s.h:(typeof cell.v==='number'?'right':'left')};${s.b?'font-weight:700;':''}${s.strike?'text-decoration:line-through;':''}${s.fill?`background:#${s.fill};`:''}${s.wrap?'white-space:pre-wrap;':'white-space:pre;'}`;
       const bd={...(s.bd||{})};if(sp){const rc=row.c?.[c+sp[1]-1]?.s?.bd,bc=sh.rows[r+sp[0]-1]?.c?.[c]?.s?.bd;if(rc?.r)bd.r=rc.r;if(bc?.b)bd.b=bc.b}
       const bw=bd.w==='medium'?2:1;[['l','left'],['r','right'],['t','top'],['b','bottom']].forEach(([k,n])=>{if(bd[k])css+=`border-${n}:${bw}px solid #${bd[k]};`});
-      h+=`<td${sp?` rowspan="${sp[0]}" colspan="${sp[1]}"`:''} style="${css}" class="${ov[r+','+c]!==undefined?'ed':''}" contenteditable="true" spellcheck="false" data-s="${si}" data-r="${r}" data-c="${c}" data-t="${esc(f.t)}">${esc(f.t)}</td>`}
+      h+=`<td${sp?` rowspan="${sp[0]}" colspan="${sp[1]}"`:''} style="${css}" class="${ov[r+','+c]!==undefined?'ed':''}" contenteditable="true" spellcheck="false" data-s="${si}" data-r="${r}" data-c="${c}" data-t="${esc(f.t)}">${(()=>{const k=sh.covCell?.[r+','+c];return k!=null&&S.cov[k]?`<label class="xl-ick" contenteditable="false" title="체크를 빼면 이 담보를 인쇄하지 않음"><input type="checkbox" checked data-hid="${k}" aria-label="${esc(String(S.cov[k][2]).trim())} 인쇄"></label>`:''})()}${esc(f.t)}</td>`}
     h+='</tr>'}
   return h+'</table>'}
 /* 7단계: 인쇄_2 · 인쇄_4에 넣을 담보 고르기(5단계 담보 비교의 체크와 같은 설정) — 금액이 있는 담보만 보여 줌 */
@@ -2973,7 +2974,7 @@ function vExcel(){
       <label><input type="checkbox" data-po="d" ${S.po?.d!==false?'checked':''}> 보장비교: 증감 칸</label>
       <span class="note">체크를 빼면 인쇄_1 · 인쇄_2에서 빠집니다 · 이 고객에 저장</span></div>`:''}
     <div class="btns" role="tablist">${sheets.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===xlTab}" class="${i===xlTab?'primary':''}" data-xt="${i}">${esc(s.name)}</button>`).join('')}</div>
-    ${sheets[xlTab]?.covAt||/인쇄_[24]/.test(sheets[xlTab]?.name||'')?`<p class="note">☑ <b>인쇄_2 표 왼쪽 「인쇄」 칸</b>의 체크를 빼면 그 담보가 인쇄_2 · 인쇄_4에서 빠집니다(금액은 보장분석 시트에 그대로 · 5단계 담보 비교의 체크와 같음).</p>`+hidPickHTML():''}
+    ${sheets[xlTab]?.covAt||/인쇄_[24]/.test(sheets[xlTab]?.name||'')?`<p class="note">☑ <b>${sheets[xlTab]?.covCell?'담보 이름 앞':'표 왼쪽 「인쇄」 칸'}</b>의 체크를 빼면 그 담보가 인쇄_2 · 인쇄_4에서 빠집니다(금액은 보장분석 시트에 그대로 · 5단계 담보 비교의 체크와 같음).</p>`+hidPickHTML():''}
     <div class="xlwrap" id="xlwrap">${xlHTML(sheets[xlTab],xlTab)}</div>
     <p class="note">파일 이름: ${esc(nm)}_보험분석.xlsx · Excel로 열어 주세요(한셀은 열리지 않을 수 있음). 주민번호·연락처·주소는 들어가지 않습니다.</p>
     ${rem?'<div class="btns"><button type="button" id="mkGuide">신규가입 안내 저장(HTML)</button></div>':''}
@@ -3430,6 +3431,7 @@ function xMap(){
       /* 한글 한 글자 ≈ 열 너비 1.6 (11pt 기준) */
       const long=tw(it.n)*1.6*(big?12:11)/11>(ac-c1)*3.3-0.5;
       put(y+i,c1,ac-1,(long?' ':'  ')+it.n,{sz:big?12:11,color:'1E2A38',h:'left',...(long?{wrap:1}:{shrink:1})});
+      (sh.covCell=sh.covCell||{})[(y+i)+','+c1]=S.cov.indexOf(it.c);/* 미리보기에서 담보 이름 칸 앞에 「인쇄」 체크(엑셀 파일에는 안 들어감) */
       put(y+i,ac,c2,v.s?v.s:v.txt+' ',{sz:big?18:13,b:1,color:col.t,h:'right',shrink:1,...(v.s?{nf:big?'#,##0"만원 "':'#,##0"만 "'}:{})},v.s&&!v.txt?fOf(it.c):undefined);rh(y+i,big?32:long?34:22)})};
   /* 겹친 상자(바깥 → 안쪽): 뇌혈관 ⊃ 뇌졸중 ⊃ 뇌출혈 처럼 */
   const nestH=lv=>lv.reduce((a,l)=>a+2+n(l.key),0)+lv.length-1;
@@ -3893,8 +3895,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v74 · 2026.12.04';
+const APPVER='v75 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
 ['2026.12.04','v74 7단계 엑셀 만들기 → 인쇄_2_보장비교 미리보기 표에서 담보 줄마다 왼쪽 「인쇄」 칸에 ☑ 체크(빼면 바로 인쇄_2 · 인쇄_4에서 빠짐). 뺀 담보는 표 위 「인쇄에서 뺀 담보」에서 눌러 다시 넣기'],
 ['2026.12.04','v73 담보마다 「표기」 체크 — 5단계 담보 비교(담보 이름 앞 ☑) · 7단계 엑셀 만들기(인쇄할 담보 고르기)에서 빼면 엑셀 인쇄_2 · 인쇄_4 · 한눈에 보기 · 그림 요약에서 빠짐(금액은 입력 시트에 그대로). 인쇄_4 보장 한눈에: 한 쪽에 억지로 줄이지 않고 큰 글씨로 A4 여러 쪽, 상자 묶음이 쪽 사이에서 끊기지 않게. 없어지는 담보 · 가입 없는 묶음은 표시 안 함'],
 ['2026.12.04','v72 엑셀 인쇄_2(보장비교): 질병 · 상해 · 기타 구분이 새 쪽에서 시작해 다른 구분과 섞이지 않음(간병인 · 치매는 한 묶음, 남은 담보가 한 쪽에 다 들어가면 굵은 선으로 나눠 같은 쪽). 줄 높이 · 글씨를 키워 A4 세로를 꽉 채움, 증감 칸을 빼면 그 칸을 인쇄에서 빼고 담보 칸을 넓혀 가로도 꽉. 테두리 · 글자 색을 진하게'],
