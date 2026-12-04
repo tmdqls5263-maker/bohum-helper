@@ -2981,7 +2981,7 @@ function xlHTML(sh,si){
       cfs.forEach(cf=>{if(r<cf.p.r||r>cf.q.r||c<cf.p.c||c>cf.q.c)return;const dr=r-cf.p.r;
         const hit=cf.rules.filter(rl=>rl.t(g,r));for(let i=hit.length-1;i>=0;i--){const d=hit[i].d;if(d.color)s.color=d.color;if(d.b)s.b=1;if(d.strike)s.strike=1;if(d.fill)s.fill=d.fill;if(d.bd)s.bd={...(s.bd||{}),...d.bd}}});
       const f=fmtV(cell.v,s.nf),sp=span[r+','+c];
-      let css=`font-size:${((s.sz||11)*1.333).toFixed(1)}px;color:${f.color||'#'+(s.color||'000000')};text-align:${s.h&&s.h!=='general'?s.h:(typeof cell.v==='number'?'right':'left')};${s.b?'font-weight:700;':''}${s.strike?'text-decoration:line-through;':''}${s.fill?`background:#${s.fill};`:''}${s.wrap?'white-space:pre-wrap;':'white-space:pre;'}`;
+      let css=`font-size:${((s.sz||11)*1.333).toFixed(1)}px;color:${f.color||'#'+(s.color||'000000')};text-align:${s.h&&s.h!=='general'?s.h:(typeof cell.v==='number'?'right':'left')};${s.b?'font-weight:700;':''}${s.strike?'text-decoration:line-through;':''}${s.fill?`background:#${s.fill};`:''}${s.wrap?'white-space:pre-wrap;':'white-space:pre;'}${(s.ind??(s.h==='left'||s.h==='right'?1:0))?`padding-${s.h==='right'?'right':'left'}:${8*(s.ind??1)}px;`:''}`;
       const bd={...(s.bd||{})};if(sp){const rc=row.c?.[c+sp[1]-1]?.s?.bd,bc=sh.rows[r+sp[0]-1]?.c?.[c]?.s?.bd;if(rc?.r)bd.r=rc.r;if(bc?.b)bd.b=bc.b}
       const bw=bd.w==='medium'?2:1;[['l','left'],['r','right'],['t','top'],['b','bottom']].forEach(([k,n])=>{if(bd[k])css+=`border-${n}:${bw}px solid #${bd[k]};`});
       h+=`<td${sp?` rowspan="${sp[0]}" colspan="${sp[1]}"`:''} style="${css}" class="${ov[r+','+c]!==undefined?'ed':''}" contenteditable="true" spellcheck="false" data-s="${si}" data-r="${r}" data-c="${c}" data-t="${esc(f.t)}">${(()=>{const k=sh.covCell?.[r+','+c];return k!=null&&S.cov[k]?`<label class="xl-ick" contenteditable="false" title="체크를 빼면 이 담보를 인쇄하지 않음"><input type="checkbox" checked data-hid="${k}" aria-label="${esc(String(S.cov[k][2]).trim())} 인쇄"></label>`:''})()}${esc(f.t)}</td>`}
@@ -3058,7 +3058,7 @@ function StyleBook(){
   function xf(s){s=s||{};const key=JSON.stringify(s);if(cache[key]!==undefined)return cache[key];
     const f=idx(fonts,fontX(s)),fi=s.fill?idx(fills,`<fill><patternFill patternType="solid"><fgColor rgb="FF${s.fill}"/><bgColor indexed="64"/></patternFill></fill>`):0,b=s.bd?idx(borders,bdX(s.bd)):0;
     let nf=0;if(s.nf){let i=nfs.indexOf(s.nf);if(i<0){nfs.push(s.nf);i=nfs.length-1}nf=164+i}
-    const al=`<alignment horizontal="${s.h||'general'}" vertical="${s.v||'center'}"${s.wrap?' wrapText="1"':''}${s.shrink?' shrinkToFit="1"':''}/>`;
+    const al=`<alignment horizontal="${s.h||'general'}" vertical="${s.v||'center'}"${s.wrap?' wrapText="1"':''}${s.shrink?' shrinkToFit="1"':''}${(s.ind??(s.h==='left'||s.h==='right'?1:0))?` indent="${s.ind??1}"`:''}/>`;/* v84: 왼쪽 · 오른쪽 정렬 글자는 테두리에 붙지 않게 한 칸 들여씀 */
     xfs.push(`<xf numFmtId="${nf}" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"${nf?' applyNumberFormat="1"':''}>${al}</xf>`);return cache[key]=xfs.length}
   function dxf(d){const key='D'+JSON.stringify(d);if(cache[key]!==undefined)return cache[key];
     dxfs.push(`<dxf>${(d.color||d.b||d.strike)?`<font>${d.b?'<b/>':''}${d.strike?'<strike/>':''}${d.color?`<color rgb="FF${d.color}"/>`:''}</font>`:''}${d.fill?`<fill><patternFill patternType="solid"><fgColor rgb="FF${d.fill}"/><bgColor rgb="FF${d.fill}"/></patternFill></fill>`:''}${d.bd?bdX(d.bd):''}</dxf>`);return cache[key]=dxfs.length-1}
@@ -3112,9 +3112,10 @@ const SECFILL={질병:'5A9AA6',상해:'D9955A',간병인:'9A85B8',치매:'C77D98
 function xInfo(){
   const i=S.info,B='D3DBE5',bd={l:B,r:B,t:B,b:B};
   const sh=newSheet('인쇄_0_고객정보',{0:19,1:36,2:19,3:36});sh.fitH=1;
-  band(sh,1,3,'고 객 정 보',{sz:26,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},55.5);
-  band(sh,2,3,subLine(true),{sz:14,color:'FFFFFF',fill:XT,h:'center',wrap:1},33.75);setH(sh,3,13.5);
-  const SEC={sz:15,b:1,color:'7A5A1E',fill:'FCEFC4',h:'left',wrap:1},K={sz:14,b:1,color:XN,fill:'FFF8E3',h:'center',wrap:1,bd},V={sz:16,b:1,color:'000000',h:'left',wrap:1,bd};
+  band(sh,1,3,'고 객 정 보',{sz:24,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},46);
+  band(sh,2,3,subLine(true),{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,13.5);
+  /* v84 다른 인쇄 시트와 같은 색: 소제목 = 연한 남색 띠 + 남색 글씨, 항목 이름 칸 = 아주 연한 회청색 */
+  const SEC={sz:15,b:1,color:XN,fill:XBAND,h:'left',wrap:1,bd:{b:XN,w:'medium'}},K={sz:14,b:1,color:XN,fill:'F3F6FA',h:'center',wrap:1,bd},V={sz:16,b:1,color:'000000',h:'left',wrap:1,bd};
   band(sh,4,3,'기본 정보',SEC,30);
   /* 모든 칸이 1번 시트(고객정보)를 읽는다 → 1번 시트에서 고치면 여기도 바뀜 */
   const L=infoLayout(),a=ageInfo(),G=(ref,v,date)=>({f:date?`IF(고객정보!${ref}="","",TEXT(고객정보!${ref},"yyyy-mm-dd"))`:`IF(고객정보!${ref}="","",고객정보!${ref})`,v:v||''});
@@ -3268,12 +3269,14 @@ function xPrem(){
   const pols=polOrder();
   const oldP=S.pol.filter(isOld);
   const HR=!ST&&oldP.some(p=>nOf(p.remain)>0),SH=HR?3:0;
-  const cap=Math.max(HR?21:24,pols.length),R1=10+SH,RN=R1+cap-1;
+  /* v84: 빈 줄은 3줄만 남기고(엑셀에서 추가용), 줄 높이 · 글씨를 키워 A4 한 쪽을 채움 */
+  const cap=Math.max(pols.length+3,HR?10:12),R1=10+SH,RN=R1+cap-1;
+  const TOP=46+30+7.5+24+45.75+36+(HR?24+45.75+36:0)+7.5+30+27.75+(HR?34:20),RHP=Math.max(24,Math.min(56,Math.floor((1040-TOP)/cap))),FZ=RHP>=44?16:RHP>=34?15:RHP>=28?14:12;
   const sh=newSheet('인쇄_1_보험료',{0:9,1:14,2:28,3:22,4:14,5:13});sh.fitH=1;
-  band(sh,1,5,ST?'보험 보장분석 · 가입 현황':'보험 보장분석 · 리모델링 제안서',{sz:22,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},45.75);
-  band(sh,2,5,subLine(),{sz:14,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,7.5);
-  const bx={l:'DDE3EA',r:'DDE3EA',t:'DDE3EA',b:'DDE3EA'},LB={sz:11,b:1,color:XG,fill:XBAND,h:'center',wrap:1,bd:bx};
-  const VB=(color,nf)=>({sz:16,b:1,color,fill:'F8FAFC',h:'center',shrink:1,bd:bx,nf});
+  band(sh,1,5,ST?'보험 보장분석 · 가입 현황':'보험 보장분석 · 리모델링 제안서',{sz:24,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},46);
+  band(sh,2,5,subLine(),{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,7.5);
+  const bx={l:'DDE3EA',r:'DDE3EA',t:'DDE3EA',b:'DDE3EA'},LB={sz:12,b:1,color:XN,fill:XBAND,h:'center',wrap:1,bd:bx};
+  const VB=(color,nf)=>({sz:18,b:1,color,fill:'F8FAFC',h:'center',shrink:1,bd:bx,nf});
   const put=(r,c0,c1,cell,st)=>{setC(sh,r,c0,cell);if(c1>c0){for(let c=c0+1;c<=c1;c++)setC(sh,r,c,{v:'',s:st});sh.merges.push(`${xcol(c0)}${r}:${xcol(c1)}${r}`)}};
   const rg=col=>`$${col}$${R1}:$${col}$${RN}`,SI=k=>`SUMIF(${rg('A')},"${k}",${rg('E')})`;
   const nowv=premSum(isOld),canv=premSum(p=>p.act==='해지'),newv=premSum(p=>p.act==='신규'),aftv=premSum(isAfter);
@@ -3304,11 +3307,11 @@ function xPrem(){
     put(9,0,5,{f:'IF(E8<A8,"▼ 총 납입예정 보험료 "&TEXT(A8-E8,"#,##0")&"원 절감  ("&TEXT(IF(A8=0,0,(A8-E8)/A8),"0.0%")&" 감소)",IF(E8>A8,"▲ 총 납입예정 보험료 "&TEXT(E8-A8,"#,##0")&"원 증가  ("&TEXT(IF(A8=0,0,(E8-A8)/A8),"0.0%")&" 증가)","총 납입예정 보험료 변동 없음"))',v:m2,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,9,36);
   }
   setH(sh,7+SH,7.5);
-  band(sh,8+SH,5,'가입 보험 내역',{sz:13,b:1,color:XN,fill:XBAND,h:'left',wrap:1},27.75);
-  const HD={sz:11,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1,bd:bx};[ST?'No':'조치','보험사','상품명','납입기간','월보험료(원)','비고'].forEach((t,k)=>setC(sh,9+SH,k,{v:t,s:HD}));setH(sh,9+SH,27.75);
-  const STY=[{sz:12,b:1,color:'000000',h:'center',wrap:1},{sz:12,color:'000000',h:'left'},{sz:12,color:'000000',h:'left'},{sz:12,color:'000000',h:'center'},{sz:12,color:'000000',h:'right',nf:'#,##0;\\-#,##0;\\-'},{sz:12,color:'000000',h:'center'}];
+  band(sh,8+SH,5,'가입 보험 내역',{sz:15,b:1,color:XN,fill:XBAND,h:'left',wrap:1,bd:{b:XN,w:'medium'}},30);
+  const HD={sz:13,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1,bd:bx};[ST?'No':'조치','보험사','상품명','납입기간','월보험료(원)','비고'].forEach((t,k)=>setC(sh,9+SH,k,{v:t,s:HD}));setH(sh,9+SH,27.75);
+  const STY=[{sz:FZ,b:1,color:'000000',h:'center',wrap:1},{sz:FZ,color:'000000',h:'left',shrink:1},{sz:FZ,color:'000000',h:'left',shrink:1},{sz:FZ,color:'000000',h:'center',shrink:1},{sz:FZ,b:1,color:'000000',h:'right',nf:'#,##0;\\-#,##0;\\-'},{sz:FZ-1,color:'000000',h:'center',shrink:1}];
   /* 각 줄은 2번 시트(보험목록)의 같은 순서 줄을 읽는다 */
-  for(let k=0;k<cap;k++){const r=R1+k,x=pols[k],q=11+k,E=`보험목록!$C${q}&보험목록!$D${q}=""`;setH(sh,r,22.5);
+  for(let k=0;k<cap;k++){const r=R1+k,x=pols[k],q=11+k,E=`보험목록!$C${q}&보험목록!$D${q}=""`;setH(sh,r,RHP);
     const vals=x?[ST?k+1:x.act,x.co||'',x.nm||'',x.term||'',live(x)?(+x.prem||0):0,live(x)?(x.note||'').replace(/,/g,'·'):'납입완료']:['','','','','',''];
     const fs=[`IF(${E},"",보험목록!${ST?'A':'B'}${q})`,`보험목록!C${q}&""`,`보험목록!D${q}&""`,`보험목록!E${q}&""`,`IF(${E},"",IF(보험목록!I${q}="Y",0,N(보험목록!H${q})))`,`IF(${E},"",IF(보험목록!I${q}="Y","납입완료",SUBSTITUTE(보험목록!J${q}&"",",","·")))`];
     STY.forEach((st,ci)=>setC(sh,r,ci,{f:fs[ci],v:vals[ci],s:st}))}
@@ -3455,8 +3458,8 @@ function xMap(){
   const ST=!REMODEL(),f=ST?isOld:isAfter,G=mapData(f,null);
   const NC=29,W={};for(let i=0;i<NC;i++)W[i]=3.3;
   const sh=newSheet('인쇄_4_보장한눈에',W);sh.fitH=0;/* 가로만 맞추고 세로는 쪽을 나눔(한 쪽에 억지로 줄이면 글씨가 너무 작아짐) */
-  band(sh,1,NC-1,ST?'내 보장 한눈에':'컨설팅 후 보장 한눈에',{sz:22,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},40);
-  band(sh,2,NC-1,(S.info.name||'')+' 님   |   단위: 만원   |   '+(ST?'지금 가입한 보장':'유지 + 신규 계약 기준 · 가입한 보장만 표시'),{sz:12,color:'FFFFFF',fill:XT,h:'center',wrap:1},26);setH(sh,3,8);
+  band(sh,1,NC-1,ST?'내 보장 한눈에':'컨설팅 후 보장 한눈에',{sz:24,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},46);
+  band(sh,2,NC-1,(S.info.name||'')+' 님   |   단위: 만원   |   '+(ST?'지금 가입한 보장':'유지 + 신규 계약 기준 · 가입한 보장만 표시'),{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,8);
   {const c2=sh.rows[2].c[0];c2.f='고객정보!B4&'+JSON.stringify(String(c2.v).replace(/^.*? 님/,' 님'))}
   const GR={},T=[],cell=(r,c)=>GR[r+','+c]||(GR[r+','+c]={r,c,s:{}});
   const rect=(r1,r2,c1,c2,col)=>{for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){const x=cell(r,c);x.s.fill=col.f;const b={};if(r===r1)b.t=col.b;if(r===r2)b.b=col.b;if(c===c1)b.l=col.b;if(c===c2)b.r=col.b;x.s.bd=Object.keys(b).length?{...b,w:'medium'}:undefined}};
@@ -3488,7 +3491,7 @@ function xMap(){
   const nest=(r,H,c1,c2,lv)=>{let y=r;const st=lv.map(l=>{const s=y;y+=2+n(l.key);return s});const innerEnd=y-1;
     lv.forEach((l,i)=>rect(st[i],i===0?r+H-1:innerEnd+(lv.length-1-i),c1+i,c2-i,l.col));
     lv.forEach((l,i)=>{head(st[i],c1+i,c2-i,l);lines(st[i]+2,c1+i,c2-i,l.key,l.col)})};
-  const L={3:[[0,8],[10,18],[20,28]],2:[[0,13],[15,28]],1:[[0,28]]};let r=4,pgUsed=74;const PGCAP=940;/* 가로 맞춤 배율 약 81% → A4 세로 약 940pt */
+  const L={3:[[0,8],[10,18],[20,28]],2:[[0,13],[15,28]],1:[[0,28]]};let r=4,pgUsed=84;const PGCAP=940;/* 가로 맞춤 배율 약 81% → A4 세로 약 940pt */
   const row=boxes=>{const H=Math.max(...boxes.map(b=>b.lv?nestH(b.lv):3+(b.c[1]-b.c[0]>=20?Math.max(1,Math.ceil((G[b.key]||[]).length/2)):n(b.key))));
     boxes.forEach(b=>{if(b.lv)nest(r,H,b.c[0],b.c[1],b.lv);else{rect(r,r+H-1,b.c[0],b.c[1],b.col);head(r,b.c[0],b.c[1],b);lines(r+2,b.c[0],b.c[1],b.key,b.col)}});
     let bh=10;for(let y=r;y<r+H;y++){setH(sh,y,RH[y]||12);bh+=RH[y]||12}
@@ -3510,7 +3513,7 @@ function xGuide(){
   const sh=newSheet('인쇄_3_신규가입안내',{0:15,1:34,2:15,3:9,4:14});sh.fitH=0;
   const nw=newPols(),i=S.info,d=i.date||'',sum=nw.reduce((s,p)=>s+(+p.prem||0),0);
   const tot=nw.length&&nw.every(p=>months(p.term))?nw.reduce((s,p)=>s+(+p.prem||0)*months(p.term),0):0;
-  const NV='213A5C',G='CBD5E1',bd={l:G,r:G,t:G,b:G};
+  const NV=XN,G='CBD5E1',bd={l:G,r:G,t:G,b:G};
   /* 보험료는 「보험목록」 시트를 읽는다(입력 시트에서 고치면 여기도 바뀜) */
   const PO=polOrder(),HR=p=>{const k=PO.indexOf(p);return k<0?null:`보험목록!H${11+k}`};
   const plain=s=>String(s??'').replace(/\*\*/g,''),red=s=>String(s??'').trim().startsWith('!'),un=s=>plain(String(s??'').trim().replace(/^!\s*/,''));
@@ -3519,15 +3522,15 @@ function xGuide(){
   const H2={sz:15,b:1,color:NV,h:'left',v:'bottom'},MINI={sz:9.5,color:'64748B',h:'left',v:'top',wrap:1},LI={sz:11.5,color:'1E293B',h:'left',wrap:1};
   const blocks=[];let b;const blk=()=>{b=[];blocks.push(b)},BRK=()=>blocks.push('BRK');
   const full=(cell,st,h)=>b.push({h,put:r=>{for(let c=0;c<=4;c++)setC(sh,r,c,c===0?{...cell,s:st}:{v:'',s:st});sh.merges.push(`A${r}:E${r}`)}});
-  const kvt=rows=>rows.forEach(x=>{const v=un(x.v),h=Math.max(24,lh(v,40,15),lh(x.k||'',9,15));
+  const kvt=rows=>rows.forEach(x=>{const v=un(x.v),h=Math.max(24,lh(v,38,15),lh(x.k||'',9,15));
     b.push({h,put:r=>{setC(sh,r,0,{v:x.k||'',s:K});for(let c=1;c<=4;c++)setC(sh,r,c,{v:c===1?v:'',s:red(x.v)?VR:V});sh.merges.push(`B${r}:E${r}`)}})});
   const h2=t=>full({v:t},H2,30);
-  const list=arr=>arr.forEach(s=>{const t='·  '+un(s);full({v:t},{...LI,color:red(s)?'C0392B':'1E293B'},lh(t,50,16))});
-  const top=t=>full({v:t},{sz:22,b:1,color:'FFFFFF',fill:NV,h:'center'},42);
+  const list=arr=>arr.forEach(s=>{const t='·  '+un(s);full({v:t},{...LI,color:red(s)?'C0392B':'1E293B'},lh(t,48,16))});
+  const top=t=>full({v:t},{sz:24,b:1,color:'FFFFFF',fill:NV,h:'center'},46);
   /* 1쪽: 제목 · 한눈에 보기 · 공통 안내 */
   blk();top('신규 가입 보험 안내');
-  full({v:`${i.name||'고객'} 님`+(i.agent?`   |   담당자 : ${i.agent}`:'')+(i.agentPhone?`   연락처 : ${i.agentPhone}`:''),
-    f:'IF(고객정보!B4="","고객",고객정보!B4)&" 님"&IF(고객정보!D4="","","   |   담당자 : "&고객정보!D4)&IF(고객정보!D5="","","   연락처 : "&고객정보!D5)'},{sz:12,color:'FFFFFF',fill:'2E7D8C',h:'center'},26);
+  full({v:`${i.name||'고객'} 님`+(i.agent||i.agentPhone?`   |   담당 ${[i.agent,i.agentPhone].filter(Boolean).join(' ')}`:''),
+    f:'IF(고객정보!B4="","고객",고객정보!B4)&" 님"&IF(AND(고객정보!D4="",고객정보!D5=""),"","   |   담당 "&TRIM(고객정보!D4&" "&고객정보!D5))'},{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center'},30);
   blk();h2('한눈에 보기');
   const TH={sz:11,b:1,color:'FFFFFF',fill:NV,h:'center',wrap:1,bd},TC={...V,h:'center'},WON='#,##0"원"';
   b.push({h:26,put:r=>['보험사','상품','보장기간','납입','월보험료'].forEach((t,c)=>setC(sh,r,c,{v:t,s:TH}))});
@@ -3537,7 +3540,7 @@ function xGuide(){
   b.push({h:28,put:r=>{for(let c=0;c<4;c++)setC(sh,r,c,{v:c?'':`신규 ${nw.length}건 월 합계`,s:{...SUM,h:'center'}});sh.merges.push(`A${r}:D${r}`);setC(sh,r,4,{f:`SUM(E${r-nw.length}:E${r-1})`,v:sum,s:{...SUM,h:'right',nf:WON}})}});
   const note=(tot?`계약별 납입기간 동안 낼 보험료는 ${won(tot)}원입니다(갱신 인상분 미반영). `:'')+(d?d.slice(0,4)+'년 '+(+d.slice(5,7))+'월 ':'')+'제안서 기준이며 심사 결과에 따라 달라질 수 있습니다.';
   const totF=tot&&nw.every(HR)?nw.map(p=>`N(${HR(p)})*${months(p.term)}`).join('+'):'';
-  full({v:note,...(totF?{f:`"계약별 납입기간 동안 낼 보험료는 "&TEXT(${totF},"#,##0")&"원입니다(갱신 인상분 미반영). ${note.replace(/^.*?미반영\)\. /,'')}"`}:{})},MINI,lh(note,54,13));
+  full({v:note,...(totF?{f:`"계약별 납입기간 동안 낼 보험료는 "&TEXT(${totF},"#,##0")&"원입니다(갱신 인상분 미반영). ${note.replace(/^.*?미반영\)\. /,'')}"`}:{})},MINI,lh(note,52,13));
   [['가입 전 꼭 기억할 3가지','remember'],['보험료와 해지','premium'],['계약 전 · 후 알릴 의무','disclose']].forEach(([t,k])=>{blk();h2(t);list(gdv(k))});
   /* 계약별 카드 */
   BRK();
@@ -3945,8 +3948,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v83 · 2026.12.04';
-const UPDATES=[['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
+const APPVER='v84 · 2026.12.04';
+const UPDATES=[['2026.12.04','v84 인쇄_0~4 디자인 통일: 제목 띠 · 부제 띠 크기와 색을 모두 같게, 고객정보 소제목을 노랑 → 연한 남색, 신규가입 안내 색을 다른 시트와 맞춤, 보험료 표는 줄 · 글씨를 키워 A4를 채움, 모든 칸 글자가 테두리에 붙지 않게 들여씀'],['2026.12.04','v83 인쇄_2 보장비교의 「컨설팅 후」 칸도 노란 바탕 · 굵은 진파랑 글씨로 강조(새로 생긴 보장은 진한 노랑, 없어진 보장은 분홍 그대로)'],['2026.12.04','v82 엑셀 보장분석 시트의 「최종」 칸을 노란 바탕 · 굵은 파란 글씨로 강조'],['2026.12.04','v81 엑셀 보장분석 시트 오른쪽에 「기존 계약별 금액」 칸: 유지 · 해지 계약마다 한 칸씩 담보 금액 표시(유지 = 초록 · 해지 = 회색 취소선)'],['2026.12.04','v80 자동차부상치료비(급수별 포함)는 상해가 아니라 「기타 · 운전자」에 표시(저장된 고객도 열면 자동으로 옮겨짐)'],['2026.12.04','v79 인쇄_2 보장비교: 사망보험금처럼 몇 줄 안 되는 분류가 혼자 한 쪽을 차지하지 않게, 거의 빈 쪽에는 다음 분류를 이어서 채움'],['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
 ['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
