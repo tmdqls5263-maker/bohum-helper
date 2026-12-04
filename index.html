@@ -625,12 +625,21 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 #syPill{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:60;min-width:36px;min-height:32px;padding:4px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);font-size:.8rem;font-weight:600;white-space:nowrap;cursor:pointer;opacity:.9}
 #syPill:hover{opacity:1}
 @media (max-width:767px){#syPill{display:none}}html.m-mobile #syPill{display:none}
-.keep{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px;margin:0 0 14px;border-radius:var(--radius);background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--brand2);font-size:.88rem}
-.keep.late{border-left-color:var(--accent)}
-.keep .k-h summary{cursor:pointer;font-size:.84rem;opacity:.8;text-decoration:underline dotted;text-underline-offset:3px}
-.keep .k-h[open]{order:9;flex-basis:100%}
-.keep .k-b{margin-left:auto;display:flex;gap:6px}
-.keep .k-b button{min-height:32px;padding:3px 10px;font-size:.82rem}
+.kbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px;margin:0 0 14px;border-radius:var(--radius);background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--brand2);font-size:.88rem}
+.kbox.late{border-left-color:var(--accent)}
+.kbox .k-h summary{cursor:pointer;font-size:.84rem;opacity:.8;text-decoration:underline dotted;text-underline-offset:3px}
+.kbox .k-h[open]{order:9;flex-basis:100%}
+.kbox .k-b{margin-left:auto;display:flex;gap:6px}
+.kbox .k-b button{min-height:32px;padding:3px 10px;font-size:.82rem}
+.sumcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:4px 0 6px}
+.sc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--paper);text-align:left;min-height:0;font:inherit;color:inherit}
+button.sc{cursor:pointer}button.sc:disabled{opacity:.45;cursor:default}
+.sc .sc-l{font-size:.82rem;opacity:.85}.sc b{font-size:1.55rem;line-height:1.15}.sc .sc-u{font-size:.8rem;opacity:.75}
+.sc.pos{border-left:4px solid var(--up)}.sc.pos b{color:var(--up)}.sc.neg{border-left:4px solid var(--down)}.sc.neg b{color:var(--down)}
+.sc.on{outline:2px solid var(--brand2);outline-offset:1px;background:var(--up-bg)}.sc.neg.on{background:var(--paper)}
+.sc.prem{grid-column:span 2;border-left:4px solid var(--brand2)}.sc.prem b{font-size:1.2rem}.sc .sc-u.neg{color:var(--down);opacity:1;font-weight:700}.sc .sc-u.pos{color:var(--up);opacity:1;font-weight:700}
+.sc-note{margin:0 0 10px}
+@media (max-width:560px){.sc.prem{grid-column:1/-1}}
 .k-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:6px}
 .k-grid>div{padding:8px 10px;border:1px solid var(--line);border-radius:10px;line-height:1.55;font-size:.85rem}
 .k-grid>div>b:first-child{display:block;margin-bottom:2px}
@@ -1878,14 +1887,14 @@ function doBackup(){lkSet('bohum-lastbk',Date.now());saveFile(`보장분석_고�
 /* 내 기록 지키기: 백업 파일 · 금고 상태를 한 줄로, 차이는 접어 둔 설명으로 */
 function keepHTML(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null,site=IS_SITE0&&!!UID,on=site&&syGet('on',false),late=n&&(days==null||days>=(on?30:14));
   const sy=!site?'':!on?'꺼짐':!SY.key?'잠김':syGet('dirty',false)?'곧 올림':'맞춤 완료'+(syGet('last',0)?' · '+syAgo(syGet('last',0)):'');
-  return `<div class="keep${late?' late':''}"><b class="k-t">내 기록 지키기</b>
+  return `<div class="kbox${late?' late':''}"><b class="k-t">내 기록 지키기</b>
     <span class="k-i">💾 백업 <b>${days==null?'안 함':days?days+'일 전':'오늘'}</b></span>${site?`<span class="k-i">☁️ 금고 <b>${sy}</b></span>`:''}
     <details class="k-h"><summary>둘이 뭐가 달라요?</summary><div class="k-grid">
       <div><b>💾 백업 파일 = 보관용 사본</b>내 PC에 파일로 받아 둡니다. 직접 눌러야 하고, 누른 그 순간 기록만 담깁니다. 다른 PC에서는 파일을 옮겨 「백업 불러오기」. 비밀번호 없이 언제든 되살릴 수 있어요. → <b>한 달에 한 번</b></div>
       ${site?`<div><b>☁️ 금고 = PC끼리 자동 맞추기</b>나만 아는 비밀번호로 잠가 서버에 맡깁니다. 한 번 켜면 고칠 때마다 저절로 올라가고, 다른 PC에서 같은 이름으로 로그인 + 비밀번호면 그대로 이어 씁니다. 서버 · 팀장도 내용을 못 봅니다. 비밀번호를 잊으면 금고는 못 엶. → <b>PC 여러 대를 오갈 때</b></div>`:''}
       </div>${site?'<p class="note" style="margin:6px 0 0">둘 다 쓰면 가장 안전합니다: 평소엔 금고가 맞춰 주고, 백업 파일은 만일을 위한 사본.</p>':''}</details>
     <span class="k-b"><button type="button" data-bk ${n?'':'disabled'}>💾 백업 받기</button>${site?`<button type="button" data-sync>☁️ 금고${on?'':' 켜기'}</button>`:''}</span></div>`}
-function keepRefresh(){document.querySelectorAll('.keep').forEach(el=>{const o=el.querySelector('details')?.open,t=document.createElement('div');t.innerHTML=keepHTML();const nw=t.firstElementChild;if(o)nw.querySelector('details').open=true;el.replaceWith(nw)})}
+function keepRefresh(){document.querySelectorAll('.kbox').forEach(el=>{const o=el.querySelector('details')?.open,t=document.createElement('div');t.innerHTML=keepHTML();const nw=t.firstElementChild;if(o)nw.querySelector('details').open=true;el.replaceWith(nw)})}
 function bindCust(){
   $('#bkIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const j=JSON.parse(await f.text()),L=loadList();let n=0;Object.entries(j.list||{}).forEach(([id,x])=>{if(x&&x.S&&Array.isArray(x.S.pol)){L[id]=x;n++}});
@@ -2603,7 +2612,7 @@ function vPrem(){
 
 /* ───────── 5. 담보 ───────── */
 /* 담보 비교 화면의 「한눈에 보기」: 엑셀 「인쇄_4_보장한눈에」와 같은 묶음 · 색 */
-let covView=(()=>{try{return localStorage.getItem('bohum-covview')||'table'}catch(e){return 'table'}})(),mapWhen='after';
+let covView=(()=>{try{return localStorage.getItem('bohum-covview')||'table'}catch(e){return 'table'}})(),mapWhen='after',covFilt='';
 function mapHTML(){
   const rem=REMODEL(),after=rem&&mapWhen==='after',G=mapData(after?isAfter:isOld,after?isOld:null);
   const bef={};if(after)Object.entries(mapData(isOld)).forEach(([k,a])=>a.forEach(it=>bef[k+'|'+it.n]=it.v));
@@ -2653,8 +2662,20 @@ async function chartPNG(){const rem=REMODEL(),D=chartData(),i=S.info,a=ageInfo()
   return new Promise(r=>cv.toBlob(r,'image/png'))}
 function vCov(){
   const rem=REMODEL(), cols=rem?6:5, HS=hidSet();
+  /* 요약 카드: 새로 생김 · 늘어남 · 줄어듦 · 없어짐 (표기 안 함 · └ 하위 줄 · 납입면제 제외) */
+  const kind=c=>{if(!rem||HS.has(c)||isSub(c)||/납입\s*(면제|지원)/.test(c[1]+c[2]))return'';const a=covVal(c,isOld),b=covVal(c,isAfter),ha=a.s||a.txt,hb=b.s||b.txt;
+    return !ha&&hb?'new':ha&&!hb?'gone':b.s>a.s?'up':b.s<a.s?'down':''};
+  const K={new:0,up:0,down:0,gone:0};S.cov.forEach(c=>{const k=kind(c);if(k)K[k]++});
+  if(covFilt&&!K[covFilt])covFilt='';
+  const pn=premSum(isOld),pa=premSum(isAfter),pd=pa-pn;
+  const card=(k,l,cl)=>`<button type="button" class="sc ${cl}${covFilt===k?' on':''}" data-cf="${k}" aria-pressed="${covFilt===k}" ${K[k]?'':'disabled'}><span class="sc-l">${l}</span><b class="num">${K[k]}</b><span class="sc-u">개</span></button>`;
+  const cards=rem?`<div class="sumcards">${card('new','새로 생긴 보장','pos')}${card('up','늘어난 보장','pos')}${card('down','줄어든 보장','neg')}${card('gone','없어진 보장','neg')}
+    <div class="sc prem"><span class="sc-l">월보험료</span><b class="num">${won(pn)} → ${won(pa)}</b><span class="sc-u ${pd>0?'neg':pd<0?'pos':''}">${pd?(pd>0?'+':'−')+won(Math.abs(pd))+'원':'변동 없음'}</span></div></div>
+    <p class="note sc-note">${covFilt?`<b>${{new:'새로 생긴',up:'늘어난',down:'줄어든',gone:'없어진'}[covFilt]} 보장</b>만 보는 중 <button type="button" class="ghost" data-cf="">전체 보기</button>`:'카드를 누르면 그 담보만 표에 보입니다. (표기 안 함 · 납입면제 · └ 세부 줄은 세지 않음)'}</p>`:'';
   let body='';
   orderedCov().forEach(({sec,col,list})=>{
+    if(covFilt)list=list.filter(([c])=>kind(c)===covFilt);
+    if(!list.length)return;
     body+=`<tr class="sec-head" style="--sec:var(${col})"><td colspan="${cols}">${sec}</td></tr>`;
     list.forEach(([c,i])=>{
       const a=covVal(c,isOld), b=covVal(c,isAfter), d=b.s-a.s;
@@ -2671,6 +2692,7 @@ function vCov(){
       <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
       ${covView==='map'&&rem?`<span class="seg" role="group" aria-label="기준"><button type="button" data-mwhen="now" class="on" aria-pressed="${mapWhen==='now'}">지금</button><button type="button" data-mwhen="after" class="on" aria-pressed="${mapWhen==='after'}">컨설팅 후</button></span>`:''}
       ${covView==='table'?'<button type="button" id="addCov">담보 추가</button>':''}</div>
+    ${cards}
     ${covView==='map'?mapHTML():covView==='chart'?chartHTML():''}
     <div ${covView!=='table'?'hidden':''}>
     <div class="legend">${SECS.map(([s,c])=>`<span><i style="background:var(${c})"></i>${s}</span>`).join('')}<span>· 줄을 누르면 보험별 금액을 고칠 수 있습니다</span></div>
@@ -2686,6 +2708,7 @@ function vCov(){
   const v=$('#view');
   v.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{covView=b.dataset.cview;try{localStorage.setItem('bohum-covview',covView)}catch(e){}vCov()});
   v.querySelectorAll('[data-mwhen]').forEach(b=>b.onclick=()=>{mapWhen=b.dataset.mwhen;vCov()});
+  v.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{const k=b.dataset.cf;covFilt=covFilt===k?'':k;if(covFilt&&covView!=='table'){covView='table'}vCov()});
   if(covView==='chart'){if($('#chAll'))$('#chAll').onchange=e=>{chAll=e.target.checked;vCov()};
     $('#chImg').onclick=async()=>{const b=await chartPNG();if(b)saveFile(`${S.info.name||'고객'}_보장한눈에.png`,b);else toast('사진을 만들지 못했습니다')};return}
   if(covView==='map')return;
@@ -3908,8 +3931,8 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v77 · 2026.12.04';
-const UPDATES=[
+const APPVER='v78 · 2026.12.04';
+const UPDATES=[['2026.12.04','v78 담보 비교 위에 요약 카드(새로 생긴 · 늘어난 · 줄어든 · 없어진 보장 수 · 월보험료, 누르면 그 담보만 보기) · 3단계 유지 버튼이 「내 기록 지키기」로 바뀌던 문제 고침'],
 ['2026.12.04','v77 같은 담보 더 잘 합치기: 상품명 앞말(건강생활(無)_1종) · 꼬리(N15無(주피/갱신)) · (1년50%) · (간편) · Ⅱ · 「비」 유무가 달라도 한 줄. 암진단 = 암 진단비(유사암 제외) → 「일반암진단비」, 소액암진단 → 「유사암진단비」. 이름에 상해만 있는데 질병에 들어간 담보는 상해로, 납입면제 · 납입지원 줄은 기타 「납입면제」로 모으고 인쇄에서 뺌'],
 ['2026.12.04','v76 담보 「인쇄」 체크 · 다시 넣기 · 인쇄 설정 체크를 눌러도 화면이 위로 올라가지 않고 보던 자리 그대로(5단계 담보 비교 · 7단계 엑셀 미리보기 안쪽 스크롤 포함)'],
 ['2026.12.04','v75 7단계 엑셀 만들기 → 인쇄_4_보장한눈에 미리보기에서도 담보 이름 앞마다 ☑ 체크(빼면 인쇄_4 · 인쇄_2에서 바로 빠짐 · 뺀 담보는 위 「인쇄에서 뺀 담보」에서 다시 넣기)'],
