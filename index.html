@@ -301,7 +301,7 @@ label.drop input{position:absolute;width:1px;height:1px;opacity:0}
 .prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--teal);width:0}
 .found{display:grid;gap:10px}
-.found .pc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.found .pc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}.found .pc.off{opacity:.45;background:var(--soft)}
 .warnbox{background:var(--warn-bg);border-radius:10px;padding:10px 12px;font-size:.88rem}
 .aikey{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--c-tool);border-radius:10px;background:var(--paper)}
 .aikey summary{cursor:pointer;font-weight:700}.aikey .row{gap:6px;flex-wrap:wrap}.aikey input{flex:1 1 220px;min-width:0}
@@ -1803,7 +1803,12 @@ function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'');
   COND_RE.forEach(re=>{s=s.replace(re,'')});
   /* 상품명 앞말(건강생활(無)_1종) · 상품 꼬리(N15無(주피/갱신)) · 감액 표시(1년50%) · (간편) · 버전 번호(Ⅱ) · 「비」 유무는 같은 담보로 (2026-12-04 실제 고객 자료) */
   s=s.replace(/^[^\s_()]*\((?:無|무)\)_?\s*(?:\d\s*종)?\s*/,'').replace(/N\d+\s*(?:無|무)?\s*(?:\([^)]*\))?/g,'').replace(/\(\s*1\s*년\s*(?:50\s*%|감액)\s*\)/g,'')
-   .replace(/\((?:간편|주피|갱신|주피\s*\/\s*갱신)\)/g,'').replace(/\s*(?:Ⅰ|Ⅱ|Ⅲ|Ⅳ|III|II|IV)\s*$/,'').replace(/(진단|수술|치료)비/g,'$1');
+   .replace(/\((?:간편|주피|갱신|주피\s*\/\s*갱신)\)/g,'').replace(/\s*(?:Ⅰ|Ⅱ|Ⅲ|Ⅳ|III|II|IV)\s*$/,'')
+   /* v99 같은 뜻 다른 이름(사용자 요청): 일반상해=상해, 입원비·입원급여금=입원일당, 진단금·진단자금·보험금, 만기·갱신 기간 꼬리, 후유장애=후유장해, % 범위 표기, 플러스·New·주계약 */
+   .replace(/일반\s*상해/g,'상해').replace(/후유\s*장애/g,'후유장해').replace(/입원\s*(?:비|급여금?|보험금|일당|일당금)(?![가-힣])/g,'입원일당')
+   .replace(/(진단|수술|치료)\s*(?:보험금|급여금|자금|지원금|금)(?![가-힣])/g,'$1').replace(/사망\s*(?:보험금|보장)/g,'사망')
+   .replace(/[(（]?\s*\d+\s*(?:년|세)\s*(?:만기|갱신|납)\s*[)）]?/g,'').replace(/[(（]\s*\d+\s*(?:년|세)\s*[)）]/g,'').replace(/(\d+)\s*%\s*([~∼\-])/g,'$1$2').replace(/∼/g,'~')
+   .replace(/플러스|\bnew\b|\(\s*(?:기본|주계약|주)\s*\)|주계약|보장(?=$|\s|\()/gi,'').replace(/(진단|수술|치료)비/g,'$1');
   const z=norm(s);if(/^(일반)?암진단(유사암제외)?$/.test(z))s='일반암진단비';else if(/^(소액암|유사암)진단(유사암진단)?$/.test(z))s='유사암진단비';
   return s.replace(/\(\s*[·,\/]*\s*\)/g,'')}
 const covKey=n=>norm(covCanon(n));
@@ -1817,9 +1822,11 @@ function mergeDupCov(){if(!S?.cov)return;const out=[];
     else if(/자동차\s*(사고)?\s*부상|부상\s*치료비/.test(n)){row[0]='기타';row[1]='운전자'}/* v80 사용자 요청: 자동차부상치료비는 기타 · 운전자 */
     else if(row[0]==='질병'&&/상해/.test(n)&&!/질병/.test(n))row[0]='상해'});
   S.cov.forEach(row=>{if(/^\s*└/.test(row[2])){out.push(row);return}
-    const t=out.find(x=>!/^\s*└/.test(x[2])&&x[0]===row[0]&&covKey(x[2])===covKey(row[2])&&!Object.keys(row[3]).some(k=>row[3][k]!==''&&row[3][k]!=null&&x[3][k]!==''&&x[3][k]!=null));
-    if(t){Object.entries(row[3]).forEach(([k,v])=>{if(v!==''&&v!=null)t[3][k]=v});t[2]=covBetter(t[2],row[2])}else out.push(row)});
-  if(out.length!==S.cov.length)S.cov=out}
+    /* 같은 담보(이름만 다름)는 한 줄로. 같은 계약에 둘 다 금액이 있으면 「a+b」로 합산(v99 사용자 요청) — 글자(현물급부 등)끼리는 합치지 않음 */
+    const has=v=>v!==''&&v!=null,both=x=>Object.keys(row[3]).filter(k=>has(row[3][k])&&has(x[3][k]));
+    const t=out.find(x=>!/^\s*└/.test(x[2])&&x[0]===row[0]&&covKey(x[2])===covKey(row[2])&&both(x).every(k=>!isNaN(numOf(x[3][k]))&&!isNaN(numOf(row[3][k]))));
+    if(t){Object.entries(row[3]).forEach(([k,v])=>{if(!has(v))return;t[3][k]=has(t[3][k])?`${String(t[3][k]).replace(/,/g,'')}+${String(v).replace(/,/g,'')}`:v});t[2]=covBetter(t[2],row[2])}else out.push(row)});
+  if(out.length!==S.cov.length){S.cov=out;if(S.xo){delete S.xo['인쇄_2_보장비교'];delete S.xo['인쇄_4_보장한눈에']}}}
 const coKey=c=>norm(c).replace(/주식회사|무배당|화재해상|해상화재|화재|해상|손해보험|손해|손보|생명보험|생명|보험|공제/g,'').slice(0,2);
 const nmKey=n=>norm(n).replace(/무배당|보험|상품/g,'');
 const digs=n=>(String(n||'').match(/\d{3,}/g)||[]);
@@ -2461,13 +2468,16 @@ function drawFound(){
   const el=$('#found');if(!el)return;
   if(!pending||!pending.policies.length){el.innerHTML='';return}
   el.innerHTML=`<div class="found"><h3>읽은 결과 · 확인 후 반영</h3>
-    ${pending.policies.map((p,i)=>`<div class="pc"><div class="row"><b>${p.isNew?'<span class="chip new">신규</span>':'<span class="chip">기존</span>'} ${esc(p.co)} ${esc(p.nm)}</b><span class="num">${p.prem?won(p.prem)+'원':'보험료 없음'}</span></div>
+    <p class="note">☑ 체크된 계약만 반영됩니다. 잘못 읽었거나 두 번 읽힌 계약은 체크를 빼세요.</p>
+    ${pending.policies.map((p,i)=>`<div class="pc${p.skip?' off':''}"><div class="row"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-pk="${i}" ${p.skip?'':'checked'} style="width:20px;height:20px"><b>${p.isNew?'<span class="chip new">신규</span>':'<span class="chip">기존</span>'} ${esc(p.co)} ${esc(p.nm)}</b></label><span class="num">${p.prem?won(p.prem)+'원':'보험료 없음'}</span></div>
       <span class="note">${p.guide.color?`<i title="카드 색" style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;background:${/^#[0-9a-f]{6}$/i.test(p.guide.color)?p.guide.color:'transparent'}"></i> `:''}${esc(p.term)} ${p.start?'· '+esc(p.start):''} ${p.end?'~ '+esc(p.end):''} · 담보 ${p.coverages.length}개${p.coverages.some(c=>c.parent)?` (통합한도 항목 ${p.coverages.filter(c=>c.parent).length}개 포함)`:''} ${p.tags.map(t=>`<span class="chip warn">${esc(t)}</span>`).join('')}</span></div>`).join('')}
     ${pending.notes.length?`<div class="warnbox"><b>컨설턴트 메모로 넣을 내용</b><br>${pending.notes.map(esc).join('<br>')}</div>`:''}
     ${pending.checks?.length?`<div class="warnbox"><b>설계사 확인사항으로 넣을 내용</b><br>${pending.checks.map(esc).join('<br>')}</div>`:''}
-    <div class="btns"><button type="button" class="primary" id="apply">${S.example?'예시를 지우고 반영':'지금 고객에 더하기'}</button><button type="button" id="discard">버리기</button></div>
+    ${(()=>{const has=!S.example&&S.pol.length;return `<div class="btns"><button type="button" class="primary" id="apply">${has?'올린 자료로 새로 채우기':'반영하기'}</button>${has?'<button type="button" id="applyAdd">지금 계약에 더하기</button>':''}<button type="button" id="discard">버리기</button></div>
+    ${has?`<p class="note"><b>새로 채우기</b>: 지금 들어 있는 계약 ${S.pol.length}건 · 담보는 지우고 <b>올린 자료만</b> 넣습니다(고객정보 · 메모는 그대로). <b>더하기</b>: 저장된 고객에 제안서를 추가하거나, 새 보장분석과 달라진 점을 찾을 때.</p>`:''}`})()}
     <p class="note">반영한 뒤 3·5단계에서 숫자를 원본과 한 번 더 대조하세요.</p></div>`;
-  $('#apply').onclick=applyPending; $('#discard').onclick=()=>{pending=null;drawFound()};
+  $('#apply').onclick=()=>applyPending(true); $('#applyAdd')&&($('#applyAdd').onclick=()=>applyPending(false)); $('#discard').onclick=()=>{pending=null;drawFound()};
+  el.querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{pending.policies[+c.dataset.pk].skip=!c.checked;c.closest('.pc').classList.toggle('off',!c.checked)});
 }
 /* 흥국 플래티넘 리셋월렛: 예전 고객 작업과 같은 이름으로 통일
    한도 줄 「리셋월렛Ⅱ 통합한도(흥국화재)」(질병 · 주요치료비) + 「    └ 비급여 항암방사선(연1회)」 … 「    └ 수술동반입원 3종(6일)」 */
@@ -2482,9 +2492,14 @@ function platItem(nm){nm=String(nm||'').trim();
 function platFix(c,co){
   if(c.parent&&RESET.test(c.parent)){c.parent=platParent(c.parent,co);c.name=platItem(c.name);c.sec='질병';c.cat='주요치료비'}
   else if(!c.parent&&RESET.test(c.name)){c.name=platParent(c.name,co);c.sec='질병';c.cat='주요치료비'}}
-function applyPending(){
+function applyPending(fresh){
+  if(!pending)return;
+  pending.policies=pending.policies.filter(p=>!p.skip);
+  if(!pending.policies.length){toast('체크된 계약이 없습니다');return}
   if(S.example)S=BLANK();
-  for(const [k,v] of Object.entries(pending.customer))if(v&&!/YYYY|숫자/.test(v)&&!S.info[k])S.info[k]=k==='birth'?normBirth(v):v;
+  /* 새로 채우기: 계약 · 담보 · 달라진 점 · 인쇄 덮어쓰기를 비우고 올린 자료만 (고객정보 · 메모는 유지) */
+  else if(fresh){S.pol=[];S.cov=[];S.changes=null;S.hid={};if(S.xo){delete S.xo['인쇄_2_보장비교'];delete S.xo['인쇄_4_보장한눈에'];delete S.xo['인쇄_1_보험료']}}
+  for(const [k,v] of Object.entries(pending.customer))if(v&&!/YYYY|숫자/.test(v)&&(fresh||!S.info[k]))S.info[k]=k==='birth'?normBirth(v):v;
   {const a=ageInfo();if(a)S.info.age=String(a.man)}
   if(pending.notes.length)S.consult=[S.consult,...pending.notes].filter(Boolean).join('\n');
   if(pending.checks?.length)S.check=[S.check,...pending.checks].filter(Boolean).join('\n');
@@ -4030,8 +4045,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v98 · 2026.12.04';
+const APPVER='v99 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v99 자동 읽기 반영: 「올린 자료로 새로 채우기」(예전 계약 · 담보 지우고 올린 자료만) · 읽은 계약마다 ☑ 체크 / 담보 이름이 조금 달라도 같은 담보는 한 줄로 합산(일반상해=상해, 입원비=입원일당, 진단금=진단비, 갱신 · 만기 꼬리 등)'],
 ['2026.12.04','v98 청구서 작성 · 팩스: 보험사 청구서에 동의 체크 · 날짜 자동, 입력 · 서명만 → 팩스 표지 + 서류 묶은 PDF → 휴대폰 공유(모바일팩스)'],
 ['2026.12.04','v97 예외질환 검색 안내를 새로 정리(이렇게 쓰세요 · 꼭 알아둘 것 · 못 찾을 때) · 치질 이름 묶음 추가'],
 ['2026.12.04','v96 상단 탭 5칸 같은 크기 · 알릴의무에 입원 기간(시작~퇴원, 며칠)과 수술 날짜 · 수술명 · 병명 표시'],
