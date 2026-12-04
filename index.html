@@ -714,9 +714,20 @@ tr.st-r-old td{color:var(--muted)}
 .ex-co.ok b,.ex-r.ok{color:#1f7a45}.ex-co.cond b,.ex-r.cond{color:#b06a00}.ex-co.no b,.ex-r.no{color:#c0392b}.ex-co.none{opacity:.55}
 .ex-co.ok{background:#eef8f1}.ex-co.cond{background:#fff6e6}.ex-co.no{background:#fdeeee}
 .ex-card{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;display:grid;gap:8px;scroll-margin-top:80px}
-.ex-row{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:4px}
-.ex-r{font-weight:800;border:1.5px solid currentColor;border-radius:6px;padding:1px 8px;font-size:.88rem}
-.ex-cond{background:var(--soft);border-radius:8px;padding:5px 10px;font-size:.93rem}
+.ex-row{border:1px solid var(--line);border-left:6px solid #9aa5b1;border-radius:10px;padding:10px 12px;display:grid;gap:8px;background:var(--paper)}
+.ex-row.ok{border-left-color:#1f9d55}.ex-row.cond{border-left-color:#e08a00}.ex-row.no{border-left-color:#d64535}
+.ex-d{font-size:1.08rem}
+.ex-r{font-weight:800;border-radius:999px;padding:3px 12px;font-size:.95rem;color:#fff!important;background:#7d8894;white-space:nowrap;letter-spacing:.02em}
+.ex-r.ok{background:#1f9d55}.ex-r.cond{background:#e08a00}.ex-r.no{background:#d64535}
+.ex-cond{border-radius:8px;padding:8px 12px;font-size:.98rem;line-height:1.6;background:#f4f6f9;color:#1d2733;display:grid;gap:4px}
+.ex-row.cond .ex-cond{background:#fff4e0}.ex-row.no .ex-cond{background:#fdeceb}.ex-row.ok .ex-cond{background:#eaf7ef}
+.ex-cl{font-size:.8rem;font-weight:800;color:#5b6675;letter-spacing:.05em}
+.ex-cond ul{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+.ex-cond li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.ex-k{font-size:.85rem;color:#5b6675;font-weight:700;background:rgba(255,255,255,.75);border-radius:5px;padding:0 6px}
+.ex-v{font-weight:600;min-width:0}
+.ex-cond mark{border-radius:4px;padding:0 3px;font-weight:800}
+.ex-n{background:#ffe38a;color:#3a2a00}.ex-x{background:#ffd5d0;color:#a3170a}.ex-o{background:#cdeed9;color:#11643a}
 .exq-page #exQ{font-size:1.25rem;padding:14px 16px;border-radius:12px;border:2px solid var(--c-exq)}
 .exq-page #exGo{font-size:1.1rem;padding:12px 22px}
 .exq-page .ex-chips button{font-size:1rem;padding:7px 14px}
@@ -3994,8 +4005,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v94 · 2026.12.04';
+const APPVER='v95 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v95 예외질환 결과를 눈에 띄게: 가능·조건부·불가 색 배지, 조건을 줄마다 나누고 기간·불가·부담보 강조'],
 ['2026.12.04','v94 맨 위 시세 한 줄로 정리 · 예외질환 빠른 검색 순서 변경 · 외부 사이트 링크 정리'],
 ['2026.12.04','v93 예외질환 검색: 생보 · 손보 예외질환 리스트(2026.03 모음, 25개 시트 · 26,616건)를 넣어 두어 바로 검색 · 자료 넣기 칸 없앰'],
 ['2026.12.04','v92 예외질환 검색기를 맨 위 「🔎 예외질환 검색」 탭으로 따로 뺌 · 큰 검색칸 · 치는 대로 바로 검색'],
@@ -4286,6 +4298,13 @@ function exqFind(){const q=EX.q.trim();if(!q)return[];const g=EXQ_ALIAS.find(a=>
   const terms=[...new Set([q,...(g||[])])].map(exNorm).filter(Boolean);
   return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?(r._c.startsWith(t)||r._c.startsWith(t.replace('.',''))):(r._d.includes(t)||r._c===t)))}
 function exqExplain(r){return `[${r.co}${r.t?' · '+r.t:''}] '${r.d}'${r.c?'('+r.c+')':''}은(는) 보험사 자료에 「${r.r}」${r.cond?'로 정리돼 있습니다. 조건: '+r.cond:'로 정리돼 있습니다.'}${r.w?' / '+r.w:''}\n※ ${r.dt?r.dt+' 기준 ':''}보험사 자료를 정리한 참고용이며, 실제 가입 여부와 조건은 청약할 때 보험사 심사 결과에 따릅니다.`}
+/* 조건 글: 「항목: 값 / 항목: 값」을 줄마다 나누고 기간·불가·부담보 등 핵심 말을 강조 */
+function exHi(s){const t=String(s).trim();if(/^[O○Ｏ◯]$/.test(t))return '<mark class="ex-o">○</mark>';if(/^[X×ｘx]$/.test(t))return '<mark class="ex-x">✖</mark>';if(t==='△')return '<mark class="ex-n">△</mark>';
+  return esc(s).replace(/(\d+\s*(?:년|개월|일|회|주|세|cm|mm)(?:\s*(?:이내|이상|이하|경과|후|내|미만|초과))?)/g,'<mark class="ex-n">$1</mark>')
+  .replace(/(가입\s*불가|인수\s*불가|불가|거절|부담보|할증|미운영)/g,'<mark class="ex-x">$1</mark>')
+  .replace(/(모든\s*담보\s*가입\s*가능|가입\s*가능|즉시\s*인수|인수\s*가능|가능)(?![^<]*<\/mark>)/g,'<mark class="ex-o">$1</mark>')}
+function exCondHTML(t,lab){const ps=String(t).split(/\s+\/\s+/).filter(Boolean);
+  return `<div class="ex-cond"><span class="ex-cl">${lab}</span><ul>${ps.map(p=>{const m=p.match(/^([^:]{1,26}):\s*(.+)$/);return `<li>${m?`<span class="ex-k">${esc(m[1])}</span><span class="ex-v">${exHi(m[2])}</span>`:`<span class="ex-v">${exHi(p)}</span>`}</li>`}).join('')}</ul></div>`}
 function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort(),res=exqFind(),ts=[...new Set(all.map(r=>r.t).filter(Boolean))].sort();
   const by={};res.forEach(r=>(by[r.co]=by[r.co]||[]).push(r));
   const best=c=>by[c]?.reduce((m,r)=>Math.max(m,RK[r.r]||0),0)||0,lab=['정보없음','불가','조건부','가능'],cls=['none','no','cond','ok'];
@@ -4300,8 +4319,8 @@ function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort()
     ${Object.entries(by).sort((a,b)=>best(b[0])-best(a[0])||a[0].localeCompare(b[0])).map(([c,rs])=>`<div class="ex-card" id="exc-${esc(exNorm(c))}"><div class="row"><b style="font-size:1.05rem">${esc(c)}</b><span class="note">${rs.length}건</span></div>
       ${EXN[c]?`<details class="ex-note"><summary>${esc(c)} 공통 기준 (고지 개수 · 입원일수 · 재발 등) 보기</summary><div>${esc(EXN[c])}</div></details>`:''}
       ${rs.length>40?`<p class="note">비슷한 이름이 ${rs.length}건이라 앞 40건만 보입니다. 더 정확한 병명이나 코드로 찾아 주세요.</p>`:''}
-      ${rs.slice(0,40).map((r,i)=>`<div class="ex-row"><div class="row" style="gap:6px"><span class="ex-r ${cls[RK[r.r]||0]}">${esc(r.r||'확인')}</span><b>${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
-        ${r.cond?`<div class="ex-cond">조건 · ${esc(r.cond)}</div>`:''}${r.w?`<div class="ex-cond">담보별 · ${esc(r.w)}</div>`:''}<div class="note">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>`).join('')}</div>`).join('')}`
+      ${rs.slice(0,40).map((r,i)=>`<div class="ex-row ${cls[RK[r.r]||0]}"><div class="row" style="gap:8px"><span class="ex-r ${cls[RK[r.r]||0]}">${{가능:'✔ ',조건부:'△ ',불가:'✖ '}[r.r]||''}${esc(r.r||'확인')}</span><b class="ex-d">${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
+        ${r.cond?exCondHTML(r.cond,'조건'):''}${r.w?exCondHTML(r.w,'담보별'):''}<div class="note">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>`).join('')}</div>`).join('')}`
     :`<p>「${esc(EX.q)}」 자료가 없습니다. 다른 이름(예: 디스크 → 추간판탈출증)이나 질병코드로 찾아보거나, 그 회사 자료를 넣어 주세요.</p>`)
   :'<p class="note">위에 질병명을 넣거나 자주 찾는 질병을 누르세요.</p>'}
   <p class="note">⚠️ 보험사가 배포한 자료를 정리한 <b>참고용</b>입니다. 실제 인수 여부는 청약할 때 심사 결과에 따릅니다. 중요한 건은 보험사 심사팀에 확인하세요. 고객에게는 단정하지 말고 「심사 결과에 따라 달라질 수 있음」을 함께 안내하세요.</p>
