@@ -734,6 +734,7 @@ tr.st-r-old td{color:var(--muted)}
 .exq-page .ex-co{padding:10px 12px;font-size:1rem}
 .ex-note summary{cursor:pointer;color:var(--navy);font-size:.92rem}.ex-note div{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:.88rem;max-height:260px;overflow:auto;margin-top:6px}
 .ex-more{margin-top:8px;display:grid;gap:8px}.ex-more>summary{cursor:pointer;padding:6px 0}
+.ex-howto{background:var(--soft);border-radius:12px;padding:12px 16px;line-height:1.7}.ex-howto ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:4px}.ex-howto .ex-r{font-size:.82rem;padding:1px 8px}
 /* v96 상단 탭 5칸: 같은 너비 · 같은 높이, 제목 한 줄, 위아래 가운데 */
 body:not(.m-mobile) nav.tooltabs{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
 body:not(.m-mobile) nav.tooltabs a,body:not(.m-mobile) nav.tooltabs a#tabHome{height:60px;padding:0 12px;align-content:center;place-items:initial;align-items:center;row-gap:1px}
@@ -4019,8 +4020,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v96 · 2026.12.04';
+const APPVER='v97 · 2026.12.04';
 const UPDATES=[
+['2026.12.04','v97 예외질환 검색 안내를 새로 정리(이렇게 쓰세요 · 꼭 알아둘 것 · 못 찾을 때) · 치질 이름 묶음 추가'],
 ['2026.12.04','v96 상단 탭 5칸 같은 크기 · 알릴의무에 입원 기간(시작~퇴원, 며칠)과 수술 날짜 · 수술명 · 병명 표시'],
 ['2026.12.04','v95 예외질환 결과를 눈에 띄게: 가능·조건부·불가 색 배지, 조건을 줄마다 나누고 기간·불가·부담보 강조'],
 ['2026.12.04','v94 맨 위 시세 한 줄로 정리 · 예외질환 빠른 검색 순서 변경 · 외부 사이트 링크 정리'],
@@ -4292,7 +4294,7 @@ function sigCrop(){const c=sigCanvas(),g=c.getContext('2d'),d=g.getImageData(0,0
   if(x1<0)return null;x0=Math.max(0,x0-8);y0=Math.max(0,y0-8);x1=Math.min(c.width,x1+8);y1=Math.min(c.height,y1+8);
   const o=document.createElement('canvas');o.width=x1-x0;o.height=y1-y0;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o}
 /* ───────── v90 예외질환 심사 검색기 · 보험료 비교 (자료는 보험사 자료를 넣어 이 PC에 쌓음 · 고객 개인정보 없음) ───────── */
-const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','I10'],['당뇨','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','폴립','K63.5','D12'],['고지혈증','이상지질혈증','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1']];
+const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','I10'],['당뇨','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','폴립','K63.5','D12'],['고지혈증','이상지질혈증','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1'],['치질','치핵','치루','치열','K64','K60']];
 const EXQ_Q=['고혈압','대장용종','고지혈증','백내장','갑상선 결절','위염','디스크','자궁근종','당뇨','대상포진','지방간','신장결석','협심증','기흉','우울증'];
 const EX={q:'',co:'',t:'',busy:false,msg:''};
 /* 예외질환 자료는 메모리 사본(EXD)으로 검색 */
@@ -4330,16 +4332,24 @@ function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort()
   ${!all.length?`<div class="ex-empty">${EXS==='fail'?'<b>자료를 불러오지 못했습니다.</b> 인터넷 연결을 확인하고 새로고침해 주세요. (Claude 미리보기 화면에서는 안 되니 웹사이트 링크에서 써 주세요.)':'<b>자료를 불러오는 중…</b> 처음 한 번은 몇 초 걸릴 수 있습니다.'}</div>`
   :EX.q.trim()?(res.length?`<h3 style="margin:6px 0 0">「${esc(EX.q)}」 — ${Object.keys(by).length}개 보험사 · ${res.length}건</h3>
     <div class="ex-grid">${cos.filter(c=>!EX.co||c===EX.co).map(c=>`<button type="button" class="ex-co ${cls[best(c)]}" data-exc="${esc(c)}" ${by[c]?'':'disabled'}><span>${esc(c)}</span><b>${lab[best(c)]}</b></button>`).join('')}</div>
-    <p class="note">같은 회사에 자료가 여러 개면 가장 좋은 결과로 표시합니다. 회사를 누르면 그 회사 자료로 갑니다.</p>
+    <p class="note">회사 칸의 결과는 그 회사 기록 중 <b>가장 유리한 것</b> 하나입니다. 칸을 누르면 그 회사의 모든 기록으로 이동합니다.</p>
     ${Object.entries(by).sort((a,b)=>best(b[0])-best(a[0])||a[0].localeCompare(b[0])).map(([c,rs])=>`<div class="ex-card" id="exc-${esc(exNorm(c))}"><div class="row"><b style="font-size:1.05rem">${esc(c)}</b><span class="note">${rs.length}건</span></div>
       ${EXN[c]?`<details class="ex-note"><summary>${esc(c)} 공통 기준 (고지 개수 · 입원일수 · 재발 등) 보기</summary><div>${esc(EXN[c])}</div></details>`:''}
       ${rs.length>40?`<p class="note">비슷한 이름이 ${rs.length}건이라 앞 40건만 보입니다. 더 정확한 병명이나 코드로 찾아 주세요.</p>`:''}
       ${rs.slice(0,40).map((r,i)=>`<div class="ex-row ${cls[RK[r.r]||0]}"><div class="row" style="gap:8px"><span class="ex-r ${cls[RK[r.r]||0]}">${{가능:'✔ ',조건부:'△ ',불가:'✖ '}[r.r]||''}${esc(r.r||'확인')}</span><b class="ex-d">${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
         ${r.cond?exCondHTML(r.cond,'조건'):''}${r.w?exCondHTML(r.w,'담보별'):''}<div class="note">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>`).join('')}</div>`).join('')}`
-    :`<p>「${esc(EX.q)}」 자료가 없습니다. 다른 이름(예: 디스크 → 추간판탈출증)이나 질병코드로 찾아보거나, 그 회사 자료를 넣어 주세요.</p>`)
-  :'<p class="note">위에 질병명을 넣거나 자주 찾는 질병을 누르세요.</p>'}
-  <p class="note">⚠️ 보험사가 배포한 자료를 정리한 <b>참고용</b>입니다. 실제 인수 여부는 청약할 때 심사 결과에 따릅니다. 중요한 건은 보험사 심사팀에 확인하세요. 고객에게는 단정하지 말고 「심사 결과에 따라 달라질 수 있음」을 함께 안내하세요.</p>
-  <p class="note">병명이 헷갈리면: <a href="https://www.koicd.kr/" target="_blank" rel="noopener noreferrer">질병분류코드(KCD) 검색 ↗</a></p></section>`}
+    :`<div class="ex-empty"><b>「${esc(EX.q)}」로는 찾은 기록이 없습니다.</b><br>· 진단서에 적힌 정식 병명으로 바꿔 보세요 (예: 디스크 → 추간판탈출증, 치질 → 치핵)<br>· 진단서의 질병코드 앞 3자리만 넣어 보세요 (예: K63.5 → K63)<br>· 그래도 없으면 그 회사 목록에 없는 병입니다 — 간편심사 질문에 그대로 답하고 심사팀에 문의하세요.</div>`)
+  :`<div class="ex-howto"><b>이렇게 쓰세요</b><ol>
+    <li><b>고객 진단서</b>의 병명이나 질병코드를 넣습니다. 흔히 부르는 이름(디스크 · 치질 등)도 정식 병명으로 같이 찾습니다.</li>
+    <li>코드는 <b>앞자리만 넣어도</b> 아래 세부코드까지 모두 나옵니다 (K63 → K63.5 포함).</li>
+    <li>회사 칸 색으로 먼저 훑어봅니다 — <span class="ex-r ok">✔ 가능</span> <span class="ex-r cond">△ 조건부</span> <span class="ex-r no">✖ 불가</span></li>
+    <li>조건부는 <b>노란 표시(기간 · 일수)</b>와 <b>빨간 표시(불가 · 부담보)</b>만 읽어도 핵심이 보입니다.</li>
+  </ol></div>`}
+  <details class="ex-note"><summary>결과를 볼 때 꼭 알아둘 것</summary><div>· 이 결과는 보험사들이 설계사에게 배포한 예외질환 목록(2026.03 모음)을 한곳에 모아 정리한 것입니다. 실제 인수 여부는 청약 후 보험사 심사로 정해집니다.
+· 「가능」이어도 회사 공통 기준(고지 항목 수 · 입원 일수 · 재발 여부 등)을 넘으면 달라집니다 — 각 회사 「공통 기준 보기」를 같이 보세요.
+· 목록에 없는 병이 곧 「불가」라는 뜻은 아닙니다. 일반 간편심사 질문으로 판단합니다.
+· 고객에게는 「가입됩니다」라고 단정하지 말고 「심사 결과에 따라 달라질 수 있습니다」를 함께 안내하세요.</div></details>
+  <p class="note">병명이나 코드를 모를 때: <a href="https://www.koicd.kr/" target="_blank" rel="noopener noreferrer">질병분류코드(KCD) 찾기 ↗</a></p></section>`}
 async function loadXLSX(){if(window.XLSX)return window.XLSX;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('엑셀 읽기 도구를 불러오지 못했습니다'));document.head.append(s)});return window.XLSX}
 /* 파일 → AI에 보낼 조각들(글자 묶음 또는 그림 묶음) */
 async function fileChunks(f,maxPages=40){
