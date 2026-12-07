@@ -847,6 +847,14 @@ nav.tooltabs a[aria-current="page"] .ti{color:#fff}
 .rv-in{padding:8px 14px 12px;border-top:1px dashed var(--line);display:grid;gap:8px;font-size:.92rem} .rv-in ul{margin:4px 0 0;padding-left:1.2em}
 .chip.rv-s{background:var(--down-bg);color:var(--down)} .chip.rv-p{background:var(--warn-bg);color:var(--warn)} .chip.rv-i{background:var(--plus-bg);color:var(--plus)}
 tr.rv-in-r td{background:var(--plus-bg)}
+/* 알릴의무 한눈에 · 4가지 나란히 · 처방 약(v117) */
+.d-h{margin:6px 0 2px} .d-sum{display:grid;gap:6px;margin:6px 0 12px} .d-sum-r{display:flex;gap:8px;align-items:flex-start} .d-sum-k{min-width:8.5em;text-align:left;font-weight:700} .d-sum-c{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+button.chip{border:0;font:inherit;font-size:.86rem;cursor:pointer} .chip.d-c-yes{background:var(--down-bg);color:var(--down)} .chip.d-c-check{background:var(--warn-bg);color:var(--warn)} button.chip:focus-visible{outline:2px solid var(--navy)}
+.d-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:10px;margin-top:8px} .d-col{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--paper);min-width:0} .d-col h3{margin:4px 0} .d-col ul{list-style:none;margin:0;padding:0} .d-col li{padding:8px 0;border-top:1px dashed var(--line)}
+.rxc{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;background:var(--paper)} .rxc ul{margin:6px 0 0;padding-left:1.1em} .rxc li{margin:6px 0}
+.chip.rv-q{background:var(--down-bg);color:var(--down)} .rv-qs{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--warn-bg)}to{background:transparent}}
+@media (max-width:560px){.d-sum-r{flex-direction:column;gap:4px}}
 </style>
 
 <div class="wrap">
@@ -1319,6 +1327,26 @@ tr.rv-in-r td{background:var(--plus-bg)}
   }
   function casts(data) { return (data.details || []).filter(d => CAST_RE.test(d.item || '')); }
 
+  /* v117: 처방조제 약 이름 · 성분으로 꾸준히 먹는 약 분류(사용자 요청: 약은 처방조제 기준으로) */
+  const DRUG_CLS = [
+    { k: '고혈압 약', ten: '고혈압', re: /amlodipine|암로디핀|losartan|로사르탄|로살탄|valsartan|발사르탄|telmisartan|텔미사르탄|olmesartan|올메사르탄|candesartan|칸데사르탄|irbesartan|이르베사르탄|fimasartan|피마사르탄|azilsartan|아질사르탄|nifedipine|니페디핀|lercanidipine|레르카니디핀|cilnidipine|실니디핀|felodipine|펠로디핀|hydrochlorothiazide|히드로클로로티아지드|chlorthalidone|클로르탈리돈|indapamide|인다파미드|atenolol|아테놀올|bisoprolol|비소프롤롤|carvedilol|카르베딜롤|nebivolol|네비보롤|ramipril|라미프릴|perindopril|페린도프릴|enalapril|에날라프릴/i },
+    { k: '당뇨 약', ten: '당뇨병', re: /metformin|메트포르민|glimepiride|글리메피리드|gliclazide|글리클라지드|sitagliptin|시타글립틴|linagliptin|리나글립틴|gemigliptin|제미글립틴|evogliptin|에보글립틴|teneligliptin|테네리글립틴|vildagliptin|빌다글립틴|anagliptin|아나글립틴|dapagliflozin|다파글리플로진|empagliflozin|엠파글리플로진|ipragliflozin|이프라글리플로진|enavogliflozin|엔블로|pioglitazone|피오글리타존|lobeglitazone|로베글리타존|insulin|인슐린|dulaglutide|둘라글루타이드|semaglutide|세마글루타이드/i },
+    { k: '고지혈증 약', re: /atorvastatin|아토르바스타틴|rosuvastatin|로수바스타틴|simvastatin|심바스타틴|pitavastatin|피타바스타틴|pravastatin|프라바스타틴|fluvastatin|플루바스타틴|ezetimibe|에제티미브|fenofibrate|페노피브레이트|pemafibrate|페마피브레이트|omega-?3|오메가-?3/i },
+    { k: '항혈전 약', re: /clopidogrel|클로피도그렐|aspirin|아스피린|cilostazol|실로스타졸|ticagrelor|티카그렐러|prasugrel|프라수그렐|warfarin|와파린|rivaroxaban|리바록사반|apixaban|아픽사반|edoxaban|에독사반|dabigatran|다비가트란/i },
+    { k: '신경안정 · 수면 · 우울 약', re: /alprazolam|알프라졸람|lorazepam|로라제팜|clonazepam|클로나제팜|diazepam|디아제팜|etizolam|에티졸람|bromazepam|브로마제팜|zolpidem|졸피뎀|triazolam|트리아졸람|escitalopram|에스시탈로프람|sertraline|설트랄린|fluoxetine|플루옥세틴|paroxetine|파록세틴|trazodone|트라조돈|mirtazapine|미르타자핀|quetiapine|쿠에티아핀|duloxetine|둘록세틴|venlafaxine|벤라팍신|agomelatine|아고멜라틴/i },
+    { k: '치매 · 인지 관련 약', dem: true, re: /donepezil|도네페질|rivastigmine|리바스티그민|galantamine|갈란타민|memantine|메만틴|choline\s*alfoscerate|콜린알포세레이트/i },
+  ];
+  function rxClasses(rx, m3) {
+    const o = {};
+    rx.forEach(r => { const s = (r.drug || '') + ' ' + (r.ingredient || ''); DRUG_CLS.forEach(c => { if (!c.re.test(s)) return;
+      const x = o[c.k] = o[c.k] || { k: c.k, ten: c.ten || '', dem: !!c.dem, first: r.date, last: r.date, dates: new Set(), days: {}, drugs: {} };
+      if (r.date < x.first) x.first = r.date; if (r.date > x.last) x.last = r.date; x.dates.add(r.date);
+      x.days[r.date] = Math.max(x.days[r.date] || 0, num(r.days) || 0);
+      const n = String(r.drug || r.ingredient || '').replace(/\s*\(.*$/, '').replace(/[\d.]+\s*(mg|밀리그램|밀리그람).*$/i, '').trim(); if (n) x.drugs[n] = 1; }); });
+    return Object.values(o).map(x => ({ k: x.k, ten: x.ten, dem: x.dem, first: x.first, last: x.last, n: x.dates.size, days: Object.values(x.days).reduce((a, b) => a + b, 0), drugs: Object.keys(x.drugs), m3: addDays(x.last, Math.max(0, (x.days[x.last] || 1) - 1)) >= m3 }))
+      .sort((a, b) => b.days - a.days);
+  }
+  const rxClsOf = r => DRUG_CLS.filter(c => c.re.test((r.drug || '') + ' ' + (r.ingredient || ''))).map(c => c.k);
   function disclosure(data, baseDate, nYears) {
     const base = baseDate;
     const since = (m) => addMonths(base, -m);
@@ -1347,8 +1375,8 @@ tr.rv-in-r td{background:var(--plus-bg)}
     const q3 = visits.filter(v => v.date >= m3 && hospClass(v.hosp) !== '약국');
     std.push({ q: '최근 3개월 이내 의사의 진찰·검사(건강검진 포함)로 질병확정진단·질병의심소견·치료·입원·수술(제왕절개 포함)·투약', hits: q3.map(v => ({ text: fmtV(v), v })), level: q3.length ? 'yes' : 'check',
       memo: '심평원 자료는 보통 1~3개월 늦게 반영되고 건강검진 소견은 없음 → 최근 3개월 진료 · 검진 결과지 종합소견은 고객에게 직접 확인' });
-    const rx3 = rx.filter(r => r.date >= m3);
-    std.push({ q: '최근 3개월 이내 약물 상시 복용(혈압강하제 · 신경안정제 · 수면제 · 각성제 · 진통제 등)', hits: rx3.map(r => ({ text: `${r.date} ${r.drug || ''} ${r.days ? r.days + '일분' : ''}`.trim() })), level: rx3.length ? 'yes' : 'check',
+    const rx3 = rx.filter(r => r.date >= m3 || addDays(r.date, Math.max(0, num(r.days) - 1)) >= m3); /* v117: 3개월 전에 받았어도 3개월 안까지 먹은 약 포함 */
+    std.push({ q: '최근 3개월 이내 약물 상시 복용(혈압강하제 · 신경안정제 · 수면제 · 각성제 · 진통제 등)', hits: rx3.map(r => { const c = rxClsOf(r); return { text: `${r.date} ${r.drug || ''} ${r.days ? r.days + '일분' : ''}${c.length ? ' [' + c.join(' · ') + ']' : ''}`.replace(/\s+/g, ' ').trim() }; }), level: rx3.length ? 'yes' : 'check',
       memo: '한 번 처방도 위 3개월 질문(투약)에는 해당 · 지금도 먹고 있는 약은 자료와 상관없이 고객에게 확인' });
     std.push({ q: '최근 1년 이내 의사의 진찰·검사(건강검진 포함)로 추가검사(재검사)를 받은 적', hits: [], level: 'check', memo: '심평원 자료로 판단 불가 — 건강검진 결과지의 재검·추가검사 소견을 직접 확인(단순 추적관찰 혈액검사는 추가검사 아님: 금감원 분조위 2026.7)' });
     const hosp5 = visits.filter(v => v.date >= y5 && v.type === '입원');
@@ -1387,9 +1415,11 @@ tr.rv-in-r td{background:var(--plus-bg)}
       std.push({ q: '최근 5년 이내 계속하여 30일 이상 투약', hits: reps.map(x => ({ text: `${x.k} — ${x.first} ~ ${x.last} 반복 처방 ${x.n}회` })), level: reps.length ? 'check' : (rx5.length ? 'check' : 'no'),
         memo: '이 자료에는 투약일수가 없어 반복 처방만 표시 — 처방전·심평원 원본(총투약일수)으로 30일 이상인지 확인' });
     }
-    const ten = groupDisease(visits.filter(v => v.date >= y5 && v.code), TEN);
+    const rxCls = rxClasses(rx5, m3);
+    const ten = groupDisease(visits.filter(v => v.date >= y5 && v.code), TEN)
+      .concat(rxCls.filter(c => c.ten).map(c => ({ text: `[${c.ten} · 처방조제 약] ${c.drugs.slice(0, 3).join(', ')}${c.drugs.length > 3 ? ' 외 ' + (c.drugs.length - 3) : ''} — ${c.first}${c.last !== c.first ? ' ~ ' + c.last : ''} (처방 ${c.n}회${c.days ? ' · 총 ' + c.days + '일분' : ''})` })));
     std.push({ q: '최근 5년 이내 10대 질병(암·백혈병·고혈압·협심증·심근경색·심장판막증·간경화·뇌졸중·당뇨병·에이즈) 확정진단·치료·입원·수술·투약', hits: ten, level: ten.length ? 'yes' : 'no',
-      memo: ten.length ? '진료 코드 기준 — "의심(R/O)"으로만 적힌 진료는 확정진단인지 진단서로 확인' : '' });
+      memo: ten.length ? '진료 코드 + 처방조제 약(고혈압 · 당뇨 약) 기준 — "의심(R/O)"으로만 적힌 진료는 확정진단인지 진단서로 확인' : '' });
     std.push({ q: '그 밖의 질문 — 현재 장애(눈·코·귀·언어·씹는 기능 · 정신/신경) · 팔다리 손실/변형 · (여성) 임신 · 직업 · 운전 · 위험한 취미 · 다른 보험 가입', hits: [], level: 'check', memo: '심평원 자료로 알 수 없음 → 청약서 문구대로 고객에게 직접 확인' });
 
     // 간편심사 3.N.5
@@ -1438,7 +1468,23 @@ tr.rv-in-r td{background:var(--plus-bg)}
     const dv1 = dv.filter(v => v.date >= y1);
     dental.push({ q: '(간편형) 최근 1년 이내 치과 치료 · 투약 · 치료가 필요하다는 진단', hits: dH(dv1, dd.filter(d => d.date >= y1)), level: dv1.length ? 'yes' : 'no',
       memo: '스케일링 · 검진만 받은 경우 포함되는지는 청약서 문구로 확인' });
-    return { std, simple, yb, dental, base };
+    // 치매보험 (사전 180행: KB손보 안내 문구 · 현장 정보 — 상품마다 다름)
+    const isCog = v => anyRange(v.code, [['F00', 'F03'], ['G30', 'G31']]) || /^(F067|R41)/.test(c3(v));
+    const COGI = /간이정신상태|인지기능|신경인지|MMSE|CERAD|SNSB|치매/i;
+    const cogV = visits.filter(v => v.date >= y2 && v.code && isCog(v));
+    const cogD = (data.details || []).filter(d => d.date && d.date <= base && d.date >= y2 && COGI.test(d.item || ''));
+    const cogR = rx.filter(r => r.date >= y2 && rxClsOf(r).includes('치매 · 인지 관련 약'));
+    const dem = [];
+    dem.push({ q: '최근 2년 이내 경도 이상 인지기능장애 · 치매로 검사 · 소견 · 진단 · 치료 · 투약 (KB손보 치매 담보 안내 문구 예)',
+      hits: cogV.map(v => ({ text: fmtV(v) })).concat(cogD.map(d => ({ text: `${d.date} ${d.hosp || ''} [검사] ${d.item}`.replace(/\s+/g, ' ') })), cogR.map(r => ({ text: `${r.date} ${r.drug || ''} ${r.days ? r.days + '일분' : ''} [치매 · 인지 관련 약]`.replace(/\s+/g, ' ').trim() }))),
+      level: (cogV.length || cogD.length || cogR.length) ? 'yes' : 'check',
+      memo: '인지검사만 받고 정상이어도 "검사"에 해당할 수 있음 · 콜린알포세레이트(뇌기능 개선제)도 인지 관련 투약으로 볼 수 있어 청약서 문구로 확인 · 치매안심센터 선별검사는 자료에 없어 고객에게 확인' });
+    dem.push({ q: '최근 2년 이내 입원 · 수술 (현재 판매 치매보험에서 흔한 질문)', hits: h2.map(v => ({ text: fmtV(v) })).concat(sOrd(sNotIn(s2, h2)).map(s => ({ text: fmtS(s) }))), level: h2.length ? 'yes' : (s2.some(s => s.kind === '수술') ? 'yes' : s2.length ? 'check' : 'no') });
+    const NEU = [{ k: '파킨슨', t: c => anyRange(c, [['G20', 'G22']]) }, { k: '뇌혈관', t: c => anyRange(c, [['I60', 'I69']]) }, { k: '정신과', t: c => anyRange(c, [['F20', 'F48']]) || /^F51/.test(String(c).replace(/\W/g, '')) }];
+    const neu = groupDisease(visits.filter(v => v.date >= y5 && v.code), NEU).concat(rxCls.filter(c => /신경안정/.test(c.k)).map(c => ({ text: `[${c.k} · 처방조제] ${c.drugs.slice(0, 3).join(', ')} — ${c.first}${c.last !== c.first ? ' ~ ' + c.last : ''} (처방 ${c.n}회${c.days ? ' · 총 ' + c.days + '일분' : ''})` })));
+    dem.push({ q: '최근 5년 이내 파킨슨 · 뇌혈관 · 정신과(우울 · 불안 · 수면) 진료와 약 — 질문이 아니라 심사에 영향을 주는 기록', hits: neu, level: neu.length ? 'check' : 'no', memo: '회사별 추가 질문 원문은 청약서로 확인' });
+    dem.push({ q: '장기요양등급 신청 · 판정 이력', hits: [], level: 'check', memo: '심평원 자료에 없음 → 고객에게 직접 확인' });
+    return { std, simple, yb, dental, dem, rxCls, base };
   }
   function dedupeByText(arr) { const s = new Set(); return arr.filter(x => (s.has(x.text) ? false : (s.add(x.text), true))); }
   // 같은 질병군·같은 코드 반복 진료를 한 줄로: "[고혈압] I10 본태성 고혈압 — 바른내과의원 2024-11-20 ~ 2025-09-17 (외래 4회)"
@@ -1805,7 +1851,7 @@ tr.rv-in-r td{background:var(--plus-bg)}
 
   const API = { toDate, fmtDate, addDays, addYears, addMonths, diffDays, num, normDate, code3, anyRange, G, TEN, SIX, hospClass, isSurgItem, isCancer, isSimilarCancer, isInjury,
     SILSON, PREMIUM_RATIO, silsonVisit, silsonTotal, noncovPay, NONCOV_KINDS, COVER_TYPES, INSURERS, parseAmount, parseCoverageText, guessSilsonGen,
-    disclosure, hiddenClaims, parseRows, detectKind, won, surgeries };
+    disclosure, hiddenClaims, parseRows, detectKind, won, surgeries, rxClsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4443,8 +4489,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v116 · 2026.12.07';
+const APPVER='v117 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v117 알릴의무 한눈에 · 4가지 나란히 · 치매보험 · 처방조제 약 분류'],
   ['2026.12.07','v116 진료기록 정리해서 보기: 병명별·진료·세부·처방'],
   ['2026.12.07','v115 알릴의무 입원 이유 + 같은 기간 수술/시술 따로 표기'],
   ['2026.12.07','v114 인쇄_1 보험료: 월 증감·연 증감·총 납입예정·가입일·만기일·비고 선택'],
@@ -5176,7 +5223,13 @@ async function copyText(t,ok){
 /* 보험사 이름 → 바로가기 표의 고객센터 · 청구 팩스(내가 고친 값 우선) */
 function insInfo(co){const r=INS.find(r=>new RegExp(r[2],'i').test(co||''));if(!r)return null;
   const o=lkGet('bohum-lkown',{})[r[1]]||{},fx=INSFIX[r[1]]||{};return{name:r[1],tel:o.tel||r[7]||fx.tel||'',fax:o.fax||r[8]||fx.fax||''}}
-const DSETS=[['std','일반심사','표준체 질문'],['simple','간편심사','3·N·5'],['yb','유병력자 실손','질문은 판매사 청약서 확인'],['dental','치아보험','흔한 질문 형태']];
+const DSETS=[['std','일반심사','표준체 질문'],['simple','간편심사','3·N·5'],['yb','유병력자 실손','질문은 판매사 청약서 확인'],['dental','치아보험','흔한 질문 형태'],['dem','치매보험','흔한 질문 형태(KB 문구 예)']];
+const DSHORT={std:'일반',simple:'간편',yb:'유병자실손',dental:'치아',dem:'치매'};
+/* v117 질문 짧은 이름(한눈에 · 병명 카드 칩) */
+const QS=[[/3개월 이내 약물/,'3개월 약 복용'],[/^최근 3개월/,'3개월 진료 · 소견'],[/추가검사\(재검사\)를 받은/,'1년 재검사'],[/5년 이내 입원$/,'5년 입원'],[/5년 이내 수술/,'5년 수술'],[/2년 이내 계속하여 7일/,'2년 7일 치료'],[/7일 이상/,'5년 7일 치료'],[/30일 이상 투약/,'5년 30일 투약'],[/10대 질병/,'10대 질병'],[/그 밖의 질문/,'장애 · 직업 등'],[/(\d+)년 이내 질병 · 사고로 입원/,m=>m[1]+'년 입원 · 수술'],[/암 · 협심증/,'5년 중대질병'],[/인지기능장애/,'2년 인지 · 치매'],[/2년 이내 입원 · 수술/,'2년 입원 · 수술'],[/5년 이내 암 진단/,'5년 암'],[/충치/,'1년 충치'],[/발치/,'5년 발치 · 잇몸'],[/틀니/,'현재 보철'],[/치과 치료/,'1년 치과'],[/파킨슨/,'파킨슨 · 뇌 · 정신과'],[/장기요양/,'장기요양']];
+const qS=q=>{for(const [re,s] of QS){const m=q.q.match(re);if(m)return typeof s==='function'?s(m):s}return q.q.slice(0,14)};
+/* 근거 줄에 3개월 안 배지: 줄 안의 가장 늦은 날짜가 기준일 3개월 안 */
+const hitH=(h,m3)=>{const ds=(h.text.match(/\d{4}-\d{2}-\d{2}/g)||[]).sort(),d=ds[ds.length-1];return `<div class="hit">${d&&d>=m3?'<i class="lv yes">3개월 안</i> ':''}${esc(h.text)}</div>`};
 const dsName=k=>k==='simple'?`간편 3·${CL.n}·5`:DSETS.find(d=>d[0]===k)[1];
 const qLine=(k,q)=>`[${dsName(k)}] ${q.q} — ${LV[q.level][1]}`+(q.hits.length?'\n'+q.hits.map(h=>'  · '+h.text).join('\n'):'');
 /* 병원별 진료 정리 (보장분석 없이도) */
@@ -5251,12 +5304,25 @@ function drawClaim(){
   const copyAll=sets.flatMap(([k,l])=>l.filter(q=>q.level!=='no').map(q=>qLine(k,q))).join('\n\n');
   const hasCons=cons.length>0,hosp=clHosp(),w=n=>n?won(n)+'원':'—';
   /* ── ① 알릴의무 ── */
+  const m3=E.addMonths(CL.base,-3),dv=CL.dview==='col'?'col':'q';CL._dis=dis;
+  /* (1) 한눈에: 심사마다 해당 · 확인 질문을 칩으로 — 누르면 그 질문으로 */
+  const sumBox=`<div class="d-sum">${DSETS.map(([k])=>{const L=dis[k]||[],l=L.filter(q=>q.level!=='no');return `<div class="d-sum-r"><button type="button" class="ghost sm d-sum-k" data-dt="${k}">${esc(dsName(k))}</button><span class="d-sum-c">${l.length?l.map(q=>`<button type="button" class="chip d-c-${q.level}" data-dj="${k}|${L.indexOf(q)}">${q.level==='yes'?'해당':'확인'} · ${esc(qS(q))}${q.hits.length?` <b class="num">${q.hits.length}</b>`:''}</button>`).join(''):'<span class="note">해당 없음</span>'}</span></div>`}).join('')}</div>`;
+  /* (5) 처방조제에서 찾은 꾸준히 먹는 약 · 조합 */
+  const rc=(dis.rxCls||[]),met=rc.filter(c=>/고혈압|당뇨|고지혈/.test(c.k)),phN=CL.visits.filter(v=>v.type==='약국').length;
+  const rxBox=CL.rx.length?(rc.length?`<div class="rxc"><b>처방조제에서 찾은 꾸준히 먹는 약</b> <span class="note">최근 5년 · 약 이름 · 성분 기준</span>
+    ${met.length>=2?`<div class="warnbox"><b>${met.map(c=>c.k.replace(' 약','')).join(' · ')} 약을 함께 처방받은 기록</b> — 한 가지만 알리고 나머지를 빠뜨리기 쉽습니다. 질문마다 약 하나하나 해당되는지 따로 확인하세요.</div>`:''}
+    <ul>${rc.map(c=>`<li>${c.m3?'<i class="lv yes">3개월 안 복용</i> ':''}<b>${esc(c.k)}</b> ${esc(c.drugs.slice(0,3).join(', '))}${c.drugs.length>3?` 외 ${c.drugs.length-3}`:''} <span class="note num">${esc(c.first)}${c.last!==c.first?' ~ '+esc(c.last):''} · 처방 ${c.n}회${c.days?` · 총 ${c.days}일분`:''}</span>
+      <small class="memo">해당될 수 있는 질문: ${[c.m3?'일반 3개월 약 복용 · 3개월 진료(투약)':'',c.days>=30?'일반 5년 30일 투약':'',c.ten?`일반 10대 질병(${c.ten})`:'',c.dem?'치매 2년 인지 · 치매':''].filter(Boolean).join(' · ')||'투약 질문 문구로 확인'}</small></li>`).join('')}</ul></div>`:''):(phN?`<div class="warnbox">기본진료에 약국 ${phN}건이 있지만 <b>처방조제 PDF가 없어 약 이름 · 투약일수를 모릅니다.</b> 투약 질문(3개월 · 30일 · 10대 질병 약)은 처방조제 PDF를 함께 올려야 확인됩니다.</div>`:'');
+  /* (3) 3가지 심사 나란히 */
+  const colView=`<div class="d-cols">${['std','simple','yb','dem'].map(k=>{const L=(dis[k]||[]).filter(q=>q.level!=='no');return `<div class="d-col"><div class="row"><h3>${esc(dsName(k))} <small>${L.filter(q=>q.level==='yes').length}해당 · ${L.filter(q=>q.level==='check').length}확인</small></h3>${L.length?`<button type="button" class="ghost sm" data-dcp="${k}">복사</button>`:''}</div>
+    ${L.length?`<ul>${L.map(q=>`<li>${lv(q.level)} <b>${esc(qS(q))}</b><small class="memo">${esc(q.q)}</small>${q.hits.slice(0,3).map(h=>hitH(h,m3)).join('')}${q.hits.length>3?`<small class="note">외 ${q.hits.length-3}건 — 질문별 보기에서 전체</small>`:''}</li>`).join('')}</ul>`:'<p class="note">해당 · 확인할 질문 없음</p>'}</div>`}).join('')}</div>`;
   const dTabs=`<div class="d-tabs" role="tablist">${DSETS.map(([k,n,sub])=>{const c=cnt(dis[k]||[]);return `<button type="button" role="tab" data-dt="${k}" aria-selected="${k===tab}" class="${k===tab?'on':''}"><b>${esc(dsName(k))}</b><span>${c.y?`<i class="lv yes">해당 ${c.y}</i>`:''}${c.c?`<i class="lv check">확인 ${c.c}</i>`:''}${!c.y&&!c.c?'<i class="lv no">없음</i>':''}</span></button>`}).join('')}</div>`;
   const dBody=`<div class="tbl"><table class="qt d-qt"><thead><tr><th style="width:64px">판정</th><th>질문</th><th>진료기록 근거</th><th style="width:60px"></th></tr></thead><tbody>
-    ${cur.map((q,i)=>`<tr class="lv-${q.level}"><td>${lv(q.level)}</td><td><b>${esc(q.q)}</b>${q.memo?`<small class="memo">${esc(q.memo)}</small>`:''}</td>
-      <td>${q.hits.length?(q.hits.length>4?`${q.hits.slice(0,3).map(h=>`<div class="hit">${esc(h.text)}</div>`).join('')}<details><summary>외 ${q.hits.length-3}건 더 보기</summary>${q.hits.slice(3).map(h=>`<div class="hit">${esc(h.text)}</div>`).join('')}</details>`:q.hits.map(h=>`<div class="hit">${esc(h.text)}</div>`).join('')):'<span class="note">기록 없음</span>'}</td>
+    ${cur.map((q,i)=>`<tr class="lv-${q.level}" id="dq-${i}"><td>${lv(q.level)}</td><td><b>${esc(q.q)}</b>${q.memo?`<small class="memo">${esc(q.memo)}</small>`:''}</td>
+      <td>${q.hits.length?(q.hits.length>4?`${q.hits.slice(0,3).map(h=>hitH(h,m3)).join('')}<details><summary>외 ${q.hits.length-3}건 더 보기</summary>${q.hits.slice(3).map(h=>hitH(h,m3)).join('')}</details>`:q.hits.map(h=>hitH(h,m3)).join('')):'<span class="note">기록 없음</span>'}</td>
       <td>${q.level!=='no'?`<button type="button" class="ghost sm" data-qc="${i}">복사</button>`:''}</td></tr>`).join('')}</tbody></table></div>
     ${tab==='dental'?'<p class="note">치아보험 질문은 상품마다 다릅니다(흔한 형태: 1년 충치 · 5년 발치 · 치주 · 현재 틀니 · 결손치). 가입 전 5년 안에 충치 · 잇몸병으로 치료한 치아는 보장에서 빼는 상품이 있고, 면책기간(보통 90일) 안에 뺀 치아는 그 뒤 임플란트도 지급되지 않을 수 있습니다. 비급여(임플란트 · 크라운 · 레진 일부)는 심평원 기록에 없으니 고객에게 직접 확인하세요.</p>':''}
+    ${tab==='dem'?'<p class="note">치매보험 질문은 상품마다 다릅니다. KB손보 치매 담보 안내 문구(최근 2년 경도 이상 인지기능장애 · 치매)와 현장에서 흔한 「2년 입원 · 수술」을 기준으로 정리했습니다 — 청약서 문구로 확인하세요.</p>':''}
     ${tab==='simple'?'<p class="note">중대질병 범위와 N년은 상품마다 다릅니다 — 위 「간편심사 N년」 칸을 제안서 질문 기간에 맞춰 바꾸세요.</p>':''}`;
   /* ── ② 회사별 청구 (보장분석 있을 때) ── */
   const byCo={};claims.forEach(r=>(byCo[r.company]=byCo[r.company]||[]).push(r));
@@ -5310,9 +5376,11 @@ function drawClaim(){
   <section class="panel">
     <div class="row"><h2>① 계약 전 알릴의무</h2><button type="button" id="clCopy" ${copyAll?'':'disabled'}>‘해당 · 확인’ 전체 복사</button></div>
     ${easyNew.length?`<div class="warnbox">신규 ${easyNew.map(p=>esc(no(pidx(p.id))+' '+p.co+' '+p.nm)).join(', ')}은(는) 간편심사입니다. 「간편 3·${CL.n}·5」 결과를 보고, N년은 제안서의 질문 기간에 맞춰 바꿔 주세요.</div>`:''}
-    ${dTabs}
-    <div class="row d-sub"><span class="note">${esc(DSETS.find(d=>d[0]===tab)[2])} · 줄마다 「복사」로 그 질문만 옮길 수 있습니다</span><button type="button" class="ghost sm" id="clCopyTab" ${cur.some(q=>q.level!=='no')?'':'disabled'}>이 심사 ‘해당 · 확인’ 복사</button></div>
-    ${dBody}
+    <h3 class="d-h">한눈에 보기 <small>칩을 누르면 그 질문으로 갑니다</small></h3>
+    ${sumBox}
+    ${rxBox}
+    <div class="row d-sub"><div class="seg" role="group" aria-label="보는 방법"><button type="button" class="on" aria-pressed="${dv==='q'}" data-dv="q">질문별 표</button><button type="button" class="on" aria-pressed="${dv==='col'}" data-dv="col">심사 4가지 나란히</button></div>${dv==='q'?`<button type="button" class="ghost sm" id="clCopyTab" ${cur.some(q=>q.level!=='no')?'':'disabled'}>이 심사 ‘해당 · 확인’ 복사</button>`:''}</div>
+    ${dv==='q'?`${dTabs}<p class="note">${esc(DSETS.find(d=>d[0]===tab)[2])} · 줄마다 「복사」로 그 질문만 옮길 수 있습니다</p>${dBody}`:colView}
     ${recent.length?`<div class="qblk"><h3>최근 2년 안에 가입한 기존 계약 <small>그 가입일 기준으로 다시 본 결과</small></h3>${recent.map(x=>`<div class="warnbox"><b>${esc(no(pidx(x.p.id))+' '+x.p.co+' '+x.p.nm)}</b> (${esc(x.p.start)} 가입${x.easy?' · 간편':''}) — 아래 기록을 청약서에 알렸는지 확인해 보세요. 빠졌다면 보험사에 추가로 알리는 방법을 상담하세요.<br>${x.qs.map(q=>`· ${esc(q.q)}: ${esc(q.hits.slice(0,2).map(h=>h.text).join(' / '))}${q.hits.length>2?` 외 ${q.hits.length-2}건`:''}`).join('<br>')}</div>`).join('')}<p class="note">위반이라고 단정하지 않습니다. 상품마다 질문 문구가 다르고 이미 알렸을 수 있습니다. 계약 해지는 계약일부터 3년 안에만 가능합니다(상법 651조).</p></div>`:''}
     <div class="callout">심평원 기록(급여 진료, 약 3개월 늦게 반영)을 기준으로 한 참고 정리입니다. 실제 질문 문구는 상품마다 다르니 청약서 질문을 보고 <b>고객이 직접</b> 답하게 해 주세요. 애매하면 알리고 심사를 받는 것이 안전합니다. 설계사에게 말한 것만으로는 고지로 인정되지 않습니다(대법원 98다32564). 「이건 안 적어도 돼요」 같은 안내는 고지 방해(보험업법 97조)입니다.</div>
   </section>
@@ -5329,7 +5397,10 @@ function drawClaim(){
   ${hasCons?`<section class="panel"><details><summary><b>병원별 진료 · 금액 전체 보기</b> <span class="note">${hosp.length}곳</span></summary>${hospTable}</details></section>`:''}
   <section class="panel" id="genSec"></section>`;
   drawGen();drawRec();
-  out.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{CL.dtab=b.dataset.dt;drawClaim()});
+  out.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{CL.dtab=b.dataset.dt;CL.dview='q';drawClaim()});
+  out.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{CL.dview=b.dataset.dv;drawClaim()});
+  out.querySelectorAll('[data-dcp]').forEach(b=>b.onclick=()=>{const k=b.dataset.dcp;copyText((dis[k]||[]).filter(q=>q.level!=='no').map(q=>qLine(k,q)).join('\n\n'),dsName(k)+' 결과를 복사했습니다')});
+  out.querySelectorAll('[data-dj]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.dj.split('|');CL.dtab=k;CL.dview='q';drawClaim();const r=$('#dq-'+i);if(r){r.scrollIntoView({block:'center',behavior:'smooth'});r.classList.add('d-flash');setTimeout(()=>r.classList.remove('d-flash'),1800)}});
   out.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>copyText(qLine(tab,cur[+b.dataset.qc]),'이 질문을 복사했습니다'));
   $('#clCopy')&&($('#clCopy').onclick=()=>copyText(copyAll,'알릴의무 ‘해당 · 확인’을 모두 복사했습니다'));
   $('#clCopyTab')&&($('#clCopyTab').onclick=()=>copyText(cur.filter(q=>q.level!=='no').map(q=>qLine(tab,q)).join('\n\n'),dsName(tab)+' 결과를 복사했습니다'));
@@ -5340,6 +5411,8 @@ function drawClaim(){
   $('#clGenCopy')&&($('#clGenCopy').onclick=()=>copyText(genText,'청구 안내 문구를 복사했습니다 · 보내기 전에 확인하세요'));
 }
 /* v116 진료기록 보기(사용자 요청): 병명별 · 진료정보 · 세부정보 · 처방정보 — 검색 · 기간 · 약국 숨김, 병명 카드 누르면 입원 · 수술 · 시술 · 약 펼침 */
+/* v117 약 분류 → 맞는 병명 코드(같은 날 여러 병명일 때 고르기) */
+const RXC={'고혈압 약':/^I1[0-5]/,'당뇨 약':/^E1[0-4]/,'고지혈증 약':/^E78/,'치매 · 인지 관련 약':/^(F0[0-3]|G3[01]|F067|R41)/,'신경안정 · 수면 · 우울 약':/^(F|G47)/};
 const RV_PER=[['3','3개월'],['12','1년'],['24','2년'],['60','5년'],['all','전체']];
 function rvState(){return CL.rv=CL.rv||{tab:'dx',q:'',per:'60',ph:false,rxv:'drug',lim:200,open:{}}}
 function rvData(){
@@ -5355,7 +5428,7 @@ function rvData(){
   const cv=vis.filter(v=>v.code&&!isPh(v));
   const sDx=s=>cv.find(v=>v.hosp===s.hosp&&v.date===s.date)||cv.find(v=>v.hosp===s.hosp&&v.type==='입원'&&v.date<=s.date&&inEnd(v)>=s.date)||cv.find(v=>v.hosp===s.hosp&&v.date<=s.date&&E.diffDays(v.date,s.date)<=30);
   /* 처방 → 병명: 같은 날 병원 진료(약국 제외)의 병명 */
-  const rxDx=r=>cv.filter(v=>v.date===r.date);
+  const rxDx=r=>{const a=cv.filter(v=>v.date===r.date),c=E.rxClsOf(r).map(k=>RXC[k]).filter(Boolean),m=c.length?a.filter(v=>c.some(re=>re.test(String(v.code).replace(/\W/g,'')))):[],s=a.filter(v=>v.hosp===r.hosp);return m.length?m:s.length?s:a}; /* 처방조제 줄 → 그날 진료 병명(같은 병원 처방이면 그 병원 우선) */
   return {R,base,m3,isPh,vis,cv,sg,rx,det,inEnd,sDx,rxDx};
 }
 function rvGroups(D){
@@ -5371,6 +5444,7 @@ function rvGroups(D){
     .sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:0);
 }
 function rvLine(x){return `${x.k==='—'?'':x.k+' '}${x.name} (${x.first}${x.last!==x.first?' ~ '+x.last:''})${x.inN?` · 입원 ${x.inN}회 ${x.inD}일`:''}${x.nS?' · [수술] '+x.sg.filter(s=>s.kind==='수술').map(s=>s.item+' '+s.date).join(', '):''}${x.nP?' · [시술] '+x.sg.filter(s=>s.kind!=='수술').map(s=>s.item+' '+s.date).join(', '):''}${x.out.size?` · 통원 ${x.out.size}일`:''}${x.rxD?` · 투약 약 ${x.rxD}일`:''}`}
+function rvQs(k){const dis=CL._dis;if(!dis||!k||k==='—')return [];const out=[];['std','simple','yb','dem','dental'].forEach(s=>(dis[s]||[]).forEach(q=>{if(q.level!=='no'&&q.hits.some(h=>h.text.includes(k)))out.push({s,q})}));return out}
 function rvBody(D){
   const R=D.R,q=R.q.trim().toLowerCase(),hit=(...a)=>!q||a.join(' ').toLowerCase().includes(q),w=n=>n?won(n)+'원':'',more=(n)=>n>R.lim?`<div class="row"><span class="note">${R.lim}줄까지 보임 · 전체 ${n}줄</span><button type="button" class="ghost sm" data-rvmore>300줄 더 보기</button></div>`:'';
   const sgRow=s=>{const v=D.sDx(s);return `<tr><td class="num">${esc(s.date)}</td><td><span class="chip ${s.kind==='수술'?'rv-s':'rv-p'}">${esc(s.kind)}</span> ${esc(s.item)}</td><td>${esc(s.hosp||'')}</td><td><small>${v?esc([v.code,v.disease].filter(Boolean).join(' ')):'—'}</small></td></tr>`};
@@ -5379,15 +5453,16 @@ function rvBody(D){
     if(!gs.length)return '<p class="note">이 기간 · 검색어에 맞는 병명이 없습니다.</p>';
     return `<div class="row"><span class="note">${gs.length}개 병명 · 최근 진료 순 · 카드를 누르면 입원 · 수술 · 시술 · 약이 펼쳐집니다</span><button type="button" class="ghost sm" data-rvcp>보이는 병명 복사</button></div>
     ${gs.map(x=>{const o=!!R.open[x.k];return `<div class="rv-card${x.last>=D.m3?' rv-hot':''}"><button type="button" class="rv-h" data-rvo="${esc(x.k)}" aria-expanded="${o}"><b class="num">${esc(x.k)}</b> <b>${esc(x.name||'(병명 없음)')}</b> <span class="note num">${esc(x.first)}${x.last!==x.first?' ~ '+esc(x.last):''}</span>
-      <span class="rv-bd">${x.last>=D.m3?'<i class="lv yes">3개월 안</i>':''}${x.inN?`<span class="chip rv-i">입원 ${x.inN}회 · ${x.inD}일</span>`:''}${x.nS?`<span class="chip rv-s">수술 ${x.nS}</span>`:''}${x.nP?`<span class="chip rv-p">시술 ${x.nP}</span>`:''}${x.out.size?`<span class="chip">통원 ${x.out.size}일</span>`:''}${x.rxD?`<span class="chip">투약 약 ${x.rxD}일</span>`:''}</span><span class="rv-ar" aria-hidden="true">${o?'▴':'▾'}</span></button>
+      <span class="rv-bd">${x.last>=D.m3?'<i class="lv yes">3개월 안</i>':''}${x.inN?`<span class="chip rv-i">입원 ${x.inN}회 · ${x.inD}일</span>`:''}${x.nS?`<span class="chip rv-s">수술 ${x.nS}</span>`:''}${x.nP?`<span class="chip rv-p">시술 ${x.nP}</span>`:''}${x.out.size?`<span class="chip">통원 ${x.out.size}일</span>`:''}${x.rxD?`<span class="chip">약 ${x.rxD}일</span>`:''}${(()=>{const n=rvQs(x.k).length;return n?`<span class="chip rv-q">알릴 질문 ${n}</span>`:''})()}</span><span class="rv-ar" aria-hidden="true">${o?'▴':'▾'}</span></button>
       ${o?`<div class="rv-in">
         ${Object.keys(x.subs).length>1||Object.values(x.subs)[0]?.c!==x.k?`<div><b>세부 병명</b><ul>${Object.values(x.subs).map(s=>`<li><b class="num">${esc(s.c)}</b> ${esc(s.n)} <span class="note num">${esc(s.first)}${s.last!==s.first?' ~ '+esc(s.last):''} · ${s.cnt}회</span></li>`).join('')}</ul></div>`:''}
         ${x.ins.length?`<div><b>입원</b><ul>${x.ins.map(v=>`<li class="num">${esc(v.date)}${D.inEnd(v)!==v.date?' ~ '+esc(D.inEnd(v)):''} · ${E.num(v.days)||1}일 · ${esc(v.hosp||'')}</li>`).join('')}</ul></div>`:''}
         ${x.sg.length?`<div><b>수술 · 시술</b><ul>${[...x.sg].sort((a,b)=>(a.kind==='수술'?0:1)-(b.kind==='수술'?0:1)||(a.date<b.date?-1:1)).map(s=>`<li><span class="chip ${s.kind==='수술'?'rv-s':'rv-p'}">${esc(s.kind)}</span> <span class="num">${esc(s.date)}</span> ${esc(s.item)} · ${esc(s.hosp||'')}</li>`).join('')}</ul></div>`:''}
+        ${(()=>{const a=rvQs(x.k);return a.length?`<div><b>알릴의무 해당 · 확인 질문</b><div class="rv-qs">${a.map(o=>`<span class="chip d-c-${o.q.level}">${esc(DSHORT[o.s])} · ${esc(qS(o.q))}</span>`).join('')}</div></div>`:''})()}
         <div><b>병원</b> <small>${Object.entries(x.hosps).sort((a,b)=>b[1]-a[1]).map(([h,n])=>esc(h)+` ${n}회`).join(' · ')}</small></div>
-        ${Object.keys(x.drugs).length?`<div><b>그날 받은 약</b> <small>${Object.entries(x.drugs).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([d,n])=>esc(d)+(n>1?` ${n}회`:'')).join(' · ')}${Object.keys(x.drugs).length>10?` 외 ${Object.keys(x.drugs).length-10}개`:''}</small></div>`:''}
+        ${Object.keys(x.drugs).length?`<div><b>그날 받은 약 (처방조제)</b> <small>${Object.entries(x.drugs).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([d,n])=>esc(d)+(n>1?` ${n}회`:'')).join(' · ')}${Object.keys(x.drugs).length>10?` 외 ${Object.keys(x.drugs).length-10}개`:''}</small></div>`:''}
       </div>`:''}</div>`}).join('')}
-    <p class="note">통원 = 병원에 간 날 수(약국 제외) · 투약 = 그 병명으로 진료받은 날 약국에서 받은 약의 일수 합(같은 날 다른 병명도 진료했으면 양쪽에 들어가는 추정치) · 수술 · 시술은 세부진료 항목에서 찾은 것으로 수술확인서로 최종 확인.</p>`}
+    <p class="note">통원 = 병원에 간 날 수(약국 제외) · 약 n일 = 처방조제 PDF의 약 · 총투약일수를 그날 진료받은 병명에 연결한 것(고혈압 · 당뇨 · 고지혈증 등 약 종류에 맞는 병명 우선, 그다음 같은 병원 · 같은 날 진료)${CL.rx.length?'':' — 처방조제 PDF가 없어 약은 비어 있습니다'} · 수술 · 시술은 세부진료 항목에서 찾은 것으로 수술확인서로 최종 확인.</p>`}
   if(R.tab==='visit'){
     const rows=D.vis.filter(v=>(R.ph||!D.isPh(v))&&hit(v.date,v.hosp,v.type,v.code,v.disease));
     return `<div class="tbl"><table class="qt rv-t"><thead><tr><th>진료일</th><th>병원</th><th>구분</th><th>병명</th><th class="r">일수</th><th class="r">본인부담</th></tr></thead><tbody>
@@ -5401,12 +5476,13 @@ function rvBody(D){
       <details${q?' open':''}><summary><b>그 외 세부 항목</b> <span class="note">검사 · 처치 · 재료 · 마취 등 ${rest.length}줄</span></summary>
       <div class="tbl"><table class="qt rv-t"><thead><tr><th>날짜</th><th>병원</th><th>분류</th><th>항목</th></tr></thead><tbody>${rest.slice(0,R.lim).map(d=>`<tr><td class="num">${esc(d.date)}</td><td>${esc(d.hosp||'')}</td><td><small>${esc(d.section||'')}</small></td><td>${esc(d.item||'')}</td></tr>`).join('')}</tbody></table></div>${more(rest.length)}</details>`}
   /* 처방 */
+  if(!CL.rx.length)return '<p class="note">처방조제 PDF가 없습니다. 약 이름 · 성분 · 총투약일수는 처방조제 PDF에서만 읽습니다(기본진료의 약국 줄에는 약 이름이 없음) — 심평원 「내가 먹는 약」 처방조제 PDF를 함께 올려 주세요.</p>';
   const rx=D.rx.filter(r=>hit(r.date,r.hosp,r.drug,r.ingredient,D.rxDx(r).map(v=>v.code+' '+v.disease).join(' ')));
   const tg=`<div class="seg" role="group"><button type="button" class="on" aria-pressed="${R.rxv==='drug'}" data-rvx="drug">약별로 묶기</button><button type="button" class="on" aria-pressed="${R.rxv==='all'}" data-rvx="all">날짜순 전체</button></div>`;
   if(R.rxv==='all')return tg+`<div class="tbl"><table class="qt rv-t"><thead><tr><th>날짜</th><th>약국 · 병원</th><th>약</th><th class="r">투약일</th><th>그날 병명</th></tr></thead><tbody>${rx.slice(0,R.lim).map(r=>`<tr><td class="num">${esc(r.date)}</td><td>${esc(r.hosp||'')}</td><td>${esc(r.drug||'')}${r.ingredient?`<br><small>${esc(r.ingredient)}</small>`:''}</td><td class="r num">${esc(String(r.days||''))}</td><td><small>${esc(D.rxDx(r).map(v=>v.code).join(', '))}</small></td></tr>`).join('')}</tbody></table></div>${more(rx.length)}`;
   const dg={};rx.forEach(r=>{const n=(r.drug||'(약 이름 없음)').trim();const x=dg[n]=dg[n]||{n,ing:r.ingredient||'',first:r.date,last:r.date,cnt:0,days:0,dx:new Set()};x.cnt++;x.days+=E.num(r.days)||0;if(r.date<x.first)x.first=r.date;if(r.date>x.last)x.last=r.date;D.rxDx(r).forEach(v=>x.dx.add(E.code3(v.code)))});
   const ds=Object.values(dg).sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:b.days-a.days);
-  return tg+`<div class="tbl"><table class="qt rv-t"><thead><tr><th>약 (성분)</th><th>처음 ~ 마지막</th><th class="r">처방</th><th class="r">총 투약일</th><th>그날 병명</th></tr></thead><tbody>${ds.slice(0,R.lim).map(x=>`<tr><td>${x.last>=D.m3?'<i class="lv yes">3개월 안</i> ':''}${x.days>=90?'<span class="chip warn">오래 복용</span> ':''}<b>${esc(x.n)}</b>${x.ing?`<br><small>${esc(x.ing)}</small>`:''}</td><td class="num">${esc(x.first)}${x.last!==x.first?'<br>~ '+esc(x.last):''}</td><td class="r num">${x.cnt}회</td><td class="r num">${x.days}일</td><td><small>${esc([...x.dx].join(', '))}</small></td></tr>`).join('')}</tbody></table></div>${more(ds.length)}
+  return tg+`<div class="tbl"><table class="qt rv-t"><thead><tr><th>약 (성분)</th><th>처음 ~ 마지막</th><th class="r">처방</th><th class="r">총 투약일</th><th>그날 병명</th></tr></thead><tbody>${ds.slice(0,R.lim).map(x=>`<tr><td>${x.last>=D.m3?'<i class="lv yes">3개월 안</i> ':''}${x.days>=90?'<span class="chip warn">오래 복용</span> ':''}<b>${esc(x.n)}</b>${(()=>{const c=E.rxClsOf({drug:x.n,ingredient:x.ing});return c.length?' '+c.map(k=>`<span class="chip">${esc(k)}</span>`).join(' '):''})()}${x.ing?`<br><small>${esc(x.ing)}</small>`:''}</td><td class="num">${esc(x.first)}${x.last!==x.first?'<br>~ '+esc(x.last):''}</td><td class="r num">${x.cnt}회</td><td class="r num">${x.days}일</td><td><small>${esc([...x.dx].join(', '))}</small></td></tr>`).join('')}</tbody></table></div>${more(ds.length)}
     <p class="note">「오래 복용」 = 이 기간 총 투약일 90일 이상 · 「3개월 안」 = 기준일 3개월 안 처방(표준체 「3개월 투약」 질문). 지금도 먹는 약은 고객에게 직접 확인.</p>`;
 }
 function drawRec(){
