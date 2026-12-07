@@ -1318,9 +1318,17 @@ nav.tooltabs a[aria-current="page"] .ti{color:#fff}
     const surg = surgeries(data).filter(s => s.date <= base);
     /* 입원은 「시작일 ~ 퇴원일(n일)」, 수술은 「날짜 · 수술명 · 병원 (병명)」으로 */
     const inEnd = v => { const n = num(v.days); return n > 1 ? addDays(v.date, n - 1) : v.date; };
-    const fmtV = v => (v.type === '입원'
-      ? `${v.date}${inEnd(v) !== v.date ? ' ~ ' + inEnd(v) : ''} 입원${num(v.days) ? ' ' + num(v.days) + '일' : ''} · ${v.hosp || ''} · ${v.code || ''} ${v.disease || ''}`
-      : `${v.date} ${v.hosp || ''} ${v.type || ''} ${v.code || ''} ${v.disease || ''}`).replace(/\s+/g, ' ').replace(/ · $/, '').trim();
+    /* v115: 입원 이유(병명 · 코드) + 그 기간(외래는 그날) 같은 병원 수술 · 시술을 나눠 함께 표기(사용자 요청) */
+    const vSurg = v => surg.filter(s => s.hosp === v.hosp && s.date >= v.date && s.date <= (v.type === '입원' ? inEnd(v) : v.date));
+    const sTag = (arr, k, many) => { const a = arr.filter(s => s.kind === k); return a.length ? ` · [${k}] ` + a.map(s => s.item + (many ? ` (${s.date.slice(5)})` : '')).join(' / ') : ''; };
+    const vWhy = v => { const x = (v.code || v.disease) ? v : visits.find(y => y.hosp === v.hosp && y.date === v.date && (y.code || y.disease)); return x ? [x.code, x.disease].filter(Boolean).join(' ') : '병명 확인 필요(진료비 세부내역서)'; };
+    const fmtV = v => { const ss = vSurg(v), many = v.type === '입원' && inEnd(v) !== v.date;
+      return (v.type === '입원'
+      ? `${v.date}${many ? ' ~ ' + inEnd(v) : ''} 입원${num(v.days) ? ' ' + num(v.days) + '일' : ''} · ${v.hosp || ''} · 입원 이유: ${vWhy(v)}`
+      : `${v.date} ${v.hosp || ''} ${v.type || ''} ${v.code || ''} ${v.disease || ''}`).replace(/\s+/g, ' ').replace(/ · $/, '').trim() + sTag(ss, '수술', many) + sTag(ss, '시술', many); };
+    /* 수술 먼저, 시술 따로 뒤에 · 위 입원 줄에 이미 나온 수술/시술은 빼기 */
+    const sOrd = arr => arr.filter(s => s.kind === '수술').concat(arr.filter(s => s.kind !== '수술'));
+    const sNotIn = (arr, hs) => arr.filter(s => !hs.some(v => vSurg(v).includes(s)));
     const sDx = s => { const v = visits.find(x => x.date === s.date && x.hosp === s.hosp && (x.code || x.disease)) || visits.find(x => x.type === '입원' && x.hosp === s.hosp && x.date <= s.date && inEnd(x) >= s.date && (x.code || x.disease)) || visits.find(x => x.date === s.date && (x.code || x.disease)); return v ? ` (${[v.code, v.disease].filter(Boolean).join(' ')})` : ''; };
     const fmtS = (s, tail) => `${s.date} [${s.kind || '수술'}] ${s.item}${s.hosp ? ' · ' + s.hosp : ''}${sDx(s)}${tail || ''}`.replace(/\s+/g, ' ').trim();
 
@@ -1337,7 +1345,7 @@ nav.tooltabs a[aria-current="page"] .ti{color:#fff}
     const hosp5 = visits.filter(v => v.date >= y5 && v.type === '입원');
     std.push({ q: '최근 5년 이내 입원', hits: hosp5.map(v => ({ text: fmtV(v), v })), level: hosp5.length ? 'yes' : 'no' });
     const surg5 = surg.filter(s => s.date >= y5);
-    std.push({ q: '최근 5년 이내 수술(제왕절개 포함)', hits: surg5.map(s => ({ text: fmtS(s) })), level: surg5.some(s => s.kind === '수술') ? 'yes' : surg5.length ? 'check' : 'no', memo: surg5.length ? '세부진료 항목으로 찾은 [수술] ' + surg5.filter(s => s.kind === '수술').length + '건 · [시술] ' + surg5.filter(s => s.kind === '시술').length + '건 — 수술확인서로 최종 확인. 시술(내시경 용종 제거 · 레이저 · 신경차단 · 스텐트 등)도 약관상 수술로 보는 경우가 많아 알리는 것이 안전(금감원 사례: 검진 중 대장 용종 제거 = 수술)' : '' });
+    std.push({ q: '최근 5년 이내 수술(제왕절개 포함)', hits: sOrd(surg5).map(s => ({ text: fmtS(s) })), level: surg5.some(s => s.kind === '수술') ? 'yes' : surg5.length ? 'check' : 'no', memo: surg5.length ? '세부진료 항목으로 찾은 [수술] ' + surg5.filter(s => s.kind === '수술').length + '건 · [시술] ' + surg5.filter(s => s.kind === '시술').length + '건 — 수술확인서로 최종 확인. 시술(내시경 용종 제거 · 레이저 · 신경차단 · 스텐트 등)도 약관상 수술로 보는 경우가 많아 알리는 것이 안전(금감원 사례: 검진 중 대장 용종 제거 = 수술)' : '' });
     // 7일 이상 계속 치료: 같은 상병(3자리) 외래, 14일 이내 간격으로 이어진 내원일수 합 ≥ 7
     const out5 = visits.filter(v => v.date >= y5 && v.type !== '입원' && hospClass(v.hosp) !== '약국' && v.code);
     const eps7 = chainEpisodes(out5, v => code3(v.code), v => v.date, v => v.date, 14)
@@ -1379,11 +1387,11 @@ nav.tooltabs a[aria-current="page"] .ti{color:#fff}
     const N = nYears || 5;
     const simple = [];
     const h3 = visits.filter(v => v.date >= m3 && v.type === '입원'); const s3 = surg.filter(s => s.date >= m3);
-    simple.push({ q: '최근 3개월 이내 의사로부터 입원 필요 소견 · 수술 필요 소견 · 추가검사(재검사) 필요 소견', hits: h3.map(v => ({ text: fmtV(v) })).concat(s3.map(s => ({ text: fmtS(s) }))), level: (h3.length || s3.length) ? 'yes' : 'check',
+    simple.push({ q: '최근 3개월 이내 의사로부터 입원 필요 소견 · 수술 필요 소견 · 추가검사(재검사) 필요 소견', hits: h3.map(v => ({ text: fmtV(v) })).concat(sOrd(sNotIn(s3, h3)).map(s => ({ text: fmtS(s) }))), level: (h3.length || s3.length) ? 'yes' : 'check',
       memo: '"필요하다는 소견"을 묻는 질문 — 실제로 입원 · 수술을 안 했어도 소견을 받았으면 해당. 소견 · 검진 결과는 자료에 없어 고객에게 직접 확인' });
     const yN = since(12 * N);
     const hN = visits.filter(v => v.date >= yN && v.type === '입원'); const sN = surg.filter(s => s.date >= yN);
-    simple.push({ q: `최근 ${N}년 이내 질병 · 사고로 입원 · 수술(제왕절개 포함)`, hits: hN.map(v => ({ text: fmtV(v) })).concat(sN.map(s => ({ text: fmtS(s) }))), level: hN.length ? 'yes' : (sN.some(s => s.kind === '수술') ? 'yes' : sN.length ? 'check' : 'no') });
+    simple.push({ q: `최근 ${N}년 이내 질병 · 사고로 입원 · 수술(제왕절개 포함)`, hits: hN.map(v => ({ text: fmtV(v) })).concat(sOrd(sNotIn(sN, hN)).map(s => ({ text: fmtS(s) }))), level: hN.length ? 'yes' : (sN.some(s => s.kind === '수술') ? 'yes' : sN.length ? 'check' : 'no') });
     const six = groupDisease(visits.filter(v => v.date >= y5 && v.code), SIX);
     simple.push({ q: '최근 5년 이내 암 · 협심증 · 심근경색 · 심장판막증 · 간경화 · 뇌졸중(뇌출혈 · 뇌경색) 진단 · 입원 · 수술', hits: six, level: six.length ? 'yes' : 'no', memo: '가장 흔한 6대 질병 기준 — 상품에 따라 5대(간경화 제외) · 암만 · 7대(+투석 중 만성신장질환)로 다르니 청약서 문구로 확인' });
 
@@ -1393,7 +1401,7 @@ nav.tooltabs a[aria-current="page"] .ti{color:#fff}
       memo: '소견은 자료에 없어 고객에게 확인 · 만성질환으로 같은 약을 처방만 받으러 간 진료는 "치료"가 아님(금융위 2018)' });
     const y2 = since(24);
     const h2 = visits.filter(v => v.date >= y2 && v.type === '입원'); const s2 = surg.filter(s => s.date >= y2);
-    yb.push({ q: '최근 2년 이내 입원 · 수술(제왕절개 포함)', hits: h2.map(v => ({ text: fmtV(v) })).concat(s2.map(s => ({ text: fmtS(s) }))), level: h2.length ? 'yes' : (s2.some(s => s.kind === '수술') ? 'yes' : s2.length ? 'check' : 'no') });
+    yb.push({ q: '최근 2년 이내 입원 · 수술(제왕절개 포함)', hits: h2.map(v => ({ text: fmtV(v) })).concat(sOrd(sNotIn(s2, h2)).map(s => ({ text: fmtS(s) }))), level: h2.length ? 'yes' : (s2.some(s => s.kind === '수술') ? 'yes' : s2.length ? 'check' : 'no') });
     const e72 = eps7.filter(x => x.ep.end >= y2);
     yb.push({ q: '최근 2년 이내 계속하여 7일 이상 치료', hits: e72.map(x => ({ text: `${x.ep.start} ~ ${x.ep.end} ${x.ep.key} ${x.ep.items[0].disease || ''} — 이어서 내원 ${x.cnt}일` })), level: e72.length ? 'check' : 'no',
       memo: '만성질환 단순 처방 진료는 치료로 세지 않음(금융위 2018) — 처방만 받은 날을 빼고 확인' });
@@ -4426,8 +4434,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v114 · 2026.12.07';
+const APPVER='v115 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v115 알릴의무 입원 이유 + 같은 기간 수술/시술 따로 표기'],
   ['2026.12.07','v114 인쇄_1 보험료: 월 증감·연 증감·총 납입예정·가입일·만기일·비고 선택'],
   ['2026.12.07','v113 주민번호 가리기/다 표시 선택, 엑셀 미리보기 수정 고객자료 반영'],
   ['2026.12.07','v112 이모지 아이콘을 선 아이콘으로'],
