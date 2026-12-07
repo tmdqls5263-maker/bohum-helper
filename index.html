@@ -802,6 +802,30 @@ h1,h2,h3{font-weight:700} button{font-weight:600}
 .org{font-size:.875rem}
 .mkt .v,.mkt .up,.mkt .dn,.mkt .fl{font-size:max(12.5px,.95em)}
 .cnt,.op,.cal .wd,.erp-board .eb-n{font-size:.8125rem}.op,.cnt{font-weight:600}
+/* ── 색 · 버튼 정리(v111): 글자 대비 4.5 이상 · 버튼이 버튼처럼 보이게 · 높이 통일 ── */
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--muted:#586577;--warn:#8F5A12;--up:#23694B;--down:#A8432F;--btn-line:#C3CDD9}}
+:root[data-theme="light"]{--muted:#586577;--warn:#8F5A12;--up:#23694B;--down:#A8432F;--btn-line:#C3CDD9}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--plus:#2F5FB3;--gold:#80600F;--c-tool:#80600F}}
+:root[data-theme="light"]{--plus:#2F5FB3;--gold:#80600F;--c-tool:#80600F}
+.et-n i{background:color-mix(in srgb,var(--gc) 72%,#000)}.et-g span{color:var(--ink);opacity:.8}
+:root{--btn-line:color-mix(in srgb,var(--navy) 30%,var(--line))}
+button{min-height:42px;border-color:var(--btn-line);box-shadow:0 1px 0 rgba(16,32,56,.06);transition:background-color .15s,border-color .15s,box-shadow .15s,transform .08s}
+button:hover:not(:disabled){border-color:var(--navy);box-shadow:0 2px 6px rgba(16,32,56,.10)}
+button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+button.primary{box-shadow:0 2px 6px color-mix(in srgb,var(--brand) 30%,transparent)}
+button.primary:hover:not(:disabled){box-shadow:0 4px 10px color-mix(in srgb,var(--brand) 35%,transparent)}
+button.ghost{box-shadow:none;min-height:36px}button.ghost:hover:not(:disabled){background:var(--soft);border-color:transparent;color:var(--ink);box-shadow:none}
+button.sm{min-height:34px}
+button:disabled{opacity:.45;box-shadow:none}
+.seg{border-color:var(--btn-line);border-radius:10px;box-shadow:0 1px 0 rgba(16,32,56,.06)}
+.seg button{box-shadow:none;min-height:38px;border-radius:0;transform:none!important}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover:not(:disabled){box-shadow:none;background:var(--soft)}
+.seg button[aria-pressed="true"].keep{box-shadow:inset 0 0 0 2px var(--up);font-weight:700}
+.seg button[aria-pressed="true"].cut{box-shadow:inset 0 0 0 2px var(--down);font-weight:700}
+.seg button[aria-pressed="true"].on,.et-bar .seg button[aria-pressed="true"]{font-weight:700}
+.sec-head td{background:color-mix(in srgb,var(--sec) 16%,var(--paper));color:color-mix(in srgb,var(--sec) 40%,var(--ink));font-weight:700;letter-spacing:.04em}
+.chip{border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
 .mbox li em,.et-n em,.et-h,.lg-adm small{font-size:.8125rem}.erp-grid a em{font-size:.75rem}.et-n i{font-size:.75rem;font-weight:700}
 </style>
 
@@ -4300,8 +4324,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v110 · 2026.12.07';
+const APPVER='v111 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v111 색 대비·버튼 디자인 정리'],
   ['2026.12.07','v110 글자 크기·굵기 정리: 최소 13px, 본문 16px, 굵기 3단계, 인쇄물 글씨 키움'],
   ['2026.12.07','v109 상담 자료: 인쇄 버튼, 둘 다 저장, 같은 보장 빼기, 주요 변화 요약, 큰 글씨'],
   ['2026.12.07','v108 8단계 상담 자료: 고객용 전·후 비교(A4 큰 글씨 · 줄어드는 보장 포함 · 유의문구) + 설계사용 미팅 브리핑(목표 · 꼭 짚을 것 · 계약 판단 · 예상 질문 · 물어볼 것 · 챙길 서류) HTML 저장'],
