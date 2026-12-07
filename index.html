@@ -708,6 +708,11 @@ tr.st-r-old td{color:var(--muted)}
 .cat,.cat li,.cat .memo,.co-card,.co-card td,.d-qt td,.hit,.st-legend{overflow-wrap:anywhere;word-break:break-word}
 .cat ul{padding-left:16px;grid-template-columns:minmax(0,1fr)} .cat li{min-width:0} .cat,.cat *{white-space:normal} .cat .st{white-space:nowrap} .co-card{min-width:0} .co-list{grid-template-columns:minmax(0,1fr)}
 @media (max-width:760px){.d-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.co-meta>button{margin-left:0}}
+/* v107 고객정보: 개인정보 묶음 · 자동차 만기 5줄 */
+fieldset.pii{border:1px dashed var(--line);border-radius:10px;padding:8px 12px 12px;margin:4px 0 0;min-width:0}
+fieldset.pii legend{font-weight:800;padding:0 6px}fieldset.pii legend .note{font-weight:400;font-size:.84rem}
+.f.wide{grid-column:1/-1}
+.cars{display:grid;gap:6px}.car-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
 .ex-chips{display:flex;flex-wrap:wrap;gap:6px}.ex-chips button{padding:5px 12px;border-radius:999px;font-size:.92rem}
 .ex-chips button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .ex-empty{background:var(--soft);border-radius:10px;padding:12px 14px;line-height:1.7}
@@ -1808,6 +1813,12 @@ const loadList=()=>{try{return JSON.parse(localStorage.getItem(NS(LKEY)))||{}}ca
 const saveList=L=>{try{localStorage.setItem(NS(LKEY),JSON.stringify(L));return true}catch(e){return false}};
 const save=()=>{if(IS_SITE0&&!UID)return;try{localStorage.setItem(NS(KEY),JSON.stringify(S))}catch(e){}
   if(!S.example&&(S.info.name||S.pol.length)){S.cid=S.cid||uid();const L=loadList();L[S.cid]={name:S.info.name||'(이름 없음)',date:S.info.date||'',agent:S.info.agent||'',mode:S.mode,n:S.pol.length,t:Date.now(),S};saveList(L)}};
+/* v107 연락처 · 주민번호 · 주소: 고객 기록(S)과 따로 이 PC 브라우저에만 저장 — 금고 동기화 · 백업 파일 · 자동 읽기에 들어가지 않음 */
+const PIIK=()=>'bohum-pii'+(UID?'@'+UID:'');
+const piiAll=()=>{try{return JSON.parse(localStorage.getItem(PIIK()))||{}}catch(e){return{}}};
+const pii=()=>(S.cid&&piiAll()[S.cid])||{};
+function piiSet(k,v){S.cid=S.cid||uid();const A=piiAll(),o={...(A[S.cid]||{}),[k]:v};if(Object.values(o).some(Boolean))A[S.cid]=o;else delete A[S.cid];try{localStorage.setItem(PIIK(),JSON.stringify(A))}catch(e){}}
+function piiDel(id){const A=piiAll();if(A[id]){delete A[id];try{localStorage.setItem(PIIK(),JSON.stringify(A))}catch(e){}}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const won=n=>Math.round(n).toLocaleString('ko-KR');
@@ -2018,7 +2029,7 @@ function bindCust(){
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.open];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.open;openCov=-1;pending=null;clReset();render();toast(x.name+' 고객을 열었습니다')});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지웁니다';b.classList.remove('ghost');return}
-    const L=loadList(),id=b.dataset.del;delete L[id];saveList(L);if(S.cid===id)delete S.cid;vInfo();toast('목록에서 지웠습니다')});
+    const L=loadList(),id=b.dataset.del;delete L[id];saveList(L);piiDel(id);if(S.cid===id)delete S.cid;vInfo();toast('목록에서 지웠습니다')});
 }
 function vUpload(){
   $('#view').innerHTML=`<section class="panel">
@@ -2619,11 +2630,16 @@ function applyPending(fresh){
 
 /* ───────── 2. 고객정보 ───────── */
 function vInfo(){
-  const i=S.info, f=(k,l,ph='')=>`<label class="f">${l}<input id="i_${k}" data-k="${k}" value="${esc(i[k])}" placeholder="${ph}"></label>`;
+  const i=S.info, f=(k,l,ph='')=>`<label class="f">${l}<input id="i_${k}" data-k="${k}" value="${esc(i[k])}" placeholder="${ph}"></label>`,P=pii(),
+    pf=(k,l,ph)=>`<label class="f${k==='addr'?' wide':''}">${l}<input id="p_${k}" data-p="${k}" value="${esc(P[k])}" placeholder="${ph}" autocomplete="off"></label>`;
   $('#view').innerHTML=custPanel()+`<section class="panel yellow" style="margin-top:14px">
-    <div class="row"><h2>고객정보</h2><span class="note">새 고객은 「새 고객 시작」 후 여기부터 적습니다 · 주민번호·연락처·주소는 넣지 않습니다</span></div>
-    <div class="fields">${f('name','고객 이름')}${f('sex','성별','남 / 여')}${f('birth','생년월일','예: 1973-09-26')}${f('age','만 나이','생년월일을 넣으면 자동')}${f('job','직업')}${f('drive','운전')}${f('date','상담일','YYYY-MM-DD')}${f('agent','담당자')}${f('agentPhone','담당자 연락처')}</div>
+    <div class="row"><h2>고객정보</h2><span class="note">새 고객은 「새 고객 시작」 후 여기부터 적습니다 · 여기 적은 값이 엑셀 1번 시트(고객정보)와 인쇄_0에 그대로 들어갑니다</span></div>
+    <div class="fields">${f('name','고객 이름')}${f('sex','성별','남 / 여')}${f('birth','생년월일','예: 1973-09-26')}${f('age','만 나이','생년월일을 넣으면 자동')}${f('job','직업')}${f('income','월소득','예: 300만')}${f('drive','운전')}${f('carrier','통신사','예: SKT')}${f('date','상담일','YYYY-MM-DD')}${f('agent','담당자')}${f('agentPhone','담당자 연락처')}</div>
     <p class="note" id="ageNote"></p>
+    <fieldset class="pii"><legend>🔒 연락처 · 주민번호 · 주소 <span class="note">이 PC 브라우저에만 저장 · 금고 동기화 · 백업 파일 · 자동 읽기에 안 들어감 · 인쇄물 주민번호 뒷자리는 가려짐</span></legend>
+      <div class="fields">${pf('phone','고객 연락처','010-0000-0000')}${pf('rrn','주민번호','000000-0000000')}${pf('addr','주소','')}</div></fieldset>
+    <h3 style="margin-top:6px">자동차보험 만기 <span class="note">인쇄_0에 남은 일수까지 나옵니다</span></h3>
+    <div class="cars">${[0,1,2,3,4].map(k=>{const c=(S.cars||[])[k]||{};return `<div class="car-r"><input data-car="${k}|no" value="${esc(c.no)}" placeholder="차량번호" aria-label="${k+1}번 차량번호"><input data-car="${k}|co" value="${esc(c.co)}" placeholder="전가입사" aria-label="${k+1}번 전가입사"><input data-car="${k}|exp" value="${esc(c.exp)}" placeholder="만기일 YYYY-MM-DD" aria-label="${k+1}번 만기일"></div>`}).join('')}</div>
     <div class="fields">
       <label class="f">건강·상담 메모 (병력·복용약·입원)<textarea id="memo">${esc(S.memo)}</textarea></label>
       <label class="f">컨설턴트 메모 · 인쇄됨 (중요한 것만 6줄, 한 줄 50자 안팎)<textarea id="consult">${esc(S.consult)}</textarea><span class="note" id="cFit"></span></label>
@@ -2643,6 +2659,14 @@ function vInfo(){
     /* 생년월일 · 상담일: 631115 · 1963.11.15 · 2026.12.02 같은 모양도 YYYY-MM-DD로 바꿔 계산 */
     if(el.dataset.k==='birth'||el.dataset.k==='date')el.onchange=()=>{const v=normBirth(el.value);if(v!==el.value){el.value=v;S.info[el.dataset.k]=v;ageSync();save()}}});
   ageSync();
+  /* 연락처 · 주민번호 · 주소(이 PC에만). 주민번호를 넣고 생년월일이 비어 있으면 생년월일 · 성별 자동 */
+  $('#view').querySelectorAll('input[data-p]').forEach(el=>{el.oninput=()=>{piiSet(el.dataset.p,el.value.trim());S.example=false;save()};
+    if(el.dataset.p==='rrn')el.onchange=()=>{const d=el.value.replace(/\D/g,'');if(d.length<7)return;const g=+d[6],cen={1:1900,2:1900,5:1900,6:1900,3:2000,4:2000,7:2000,8:2000,9:1800,0:1800}[g];
+      if(!S.info.birth&&cen){S.info.birth=`${cen+ +d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4,6)}`;$('#i_birth').value=S.info.birth;ageSync()}
+      if(!S.info.sex&&cen){S.info.sex=g%2?'남':'여';$('#i_sex').value=S.info.sex}save()}});
+  $('#view').querySelectorAll('input[data-car]').forEach(el=>{const [k,f]=el.dataset.car.split('|');
+    el.oninput=()=>{S.cars=S.cars||[];while(S.cars.length<=+k)S.cars.push({});S.cars[+k][f]=el.value.trim();S.example=false;save()};
+    if(f==='exp')el.onchange=()=>{const v=normBirth(el.value);if(v&&v!==el.value){el.value=v;S.cars[+k].exp=v;save()}}});
   const fitNote=()=>{const m=fitMemo(xlines(S.memo),180),c=fitMemo(xlines(S.consult),216);
     $('#cFit').innerHTML=`인쇄되는 줄 ${c.fit.length}개 (칸 6줄 높이 중 ${Math.round(c.used/6*100)}% 사용)`+(c.rest.length?` · <b style="color:var(--bad,#D0604F)">${c.rest.length}줄은 넘쳐서 확인 시트로 갑니다</b>`:'')+(m.rest.length?` · 건강 메모 ${m.rest.length}줄도 넘침`:'')};
   fitNote();
@@ -3178,7 +3202,7 @@ function vExcel(){
   const nEd=Object.values(S.xo||{}).reduce((a,o)=>a+Object.keys(o).length,0);
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>엑셀 만들기 · 미리보기</h2><div class="btns"><button type="button" id="xlReset" ${nEd?'':'disabled'}>고친 칸 되돌리기${nEd?` (${nEd})`:''}</button><button type="button" class="primary" id="mkXlsx">엑셀 저장</button></div></div>
-    <p class="note">PC에서 만들던 보험분석 엑셀과 같은 구조입니다. <b>1~3번 시트(고객정보 · 보험목록 · 보장분석, 노란 탭)는 입력용</b>이고, 인쇄 시트(인쇄_0~4)가 수식으로 연결돼 있어 엑셀에서 입력 시트를 고치면 인쇄 시트가 자동으로 바뀝니다(나이 · 보험나이 · 상령일, 보험료 합계, 담보 금액, 신규가입 안내 보험료, 보장 한눈에 금액). 계약 · 담보를 새로 넣거나 빼는 것은 이 화면에서 하고 엑셀을 다시 저장하세요. 연락처 · 주민번호(뒷자리는 가려서 인쇄) · 주소는 엑셀 1번 시트에 직접 넣으세요.</p>
+    <p class="note">PC에서 만들던 보험분석 엑셀과 같은 구조입니다. <b>1~3번 시트(고객정보 · 보험목록 · 보장분석, 노란 탭)는 입력용</b>이고, 인쇄 시트(인쇄_0~4)가 수식으로 연결돼 있어 엑셀에서 입력 시트를 고치면 인쇄 시트가 자동으로 바뀝니다(나이 · 보험나이 · 상령일, 보험료 합계, 담보 금액, 신규가입 안내 보험료, 보장 한눈에 금액). 계약 · 담보를 새로 넣거나 빼는 것은 이 화면에서 하고 엑셀을 다시 저장하세요. 월소득 · 통신사 · 연락처 · 주민번호(뒷자리는 가려서 인쇄) · 주소 · 자동차 만기는 <a href="#info">1. 고객정보</a>에 넣으면 엑셀에 함께 들어갑니다.</p>
     <p class="note">아래 미리보기는 <b>칸을 눌러 바로 고칠 수 있고</b>, 고친 칸(노란 테두리)은 저장하는 엑셀에 그대로 들어갑니다. 빨간 점선은 쪽 나눔입니다. 합계·증감은 엑셀을 열면 다시 계산됩니다. 계약·담보 자체를 바꾸려면 3·5단계에서 고치는 편이 좋습니다(줄 위치가 바뀌면 여기서 고친 칸이 엉뚱한 줄에 남을 수 있음).</p>
     ${rem?`<div class="po-set" role="group" aria-label="인쇄 설정"><b>인쇄 설정</b>
       <label><input type="checkbox" data-po="m" ${S.po?.m!==false?'checked':''}> 보험료: 매월 차액</label>
@@ -3188,7 +3212,7 @@ function vExcel(){
     <div class="btns" role="tablist">${sheets.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===xlTab}" class="${i===xlTab?'primary':''}" data-xt="${i}">${esc(s.name)}</button>`).join('')}</div>
     ${sheets[xlTab]?.covAt||/인쇄_[24]/.test(sheets[xlTab]?.name||'')?`<p class="note">☑ <b>${sheets[xlTab]?.covCell?'담보 이름 앞':'표 왼쪽 「인쇄」 칸'}</b>의 체크를 빼면 그 담보가 인쇄_2 · 인쇄_4에서 빠집니다(금액은 보장분석 시트에 그대로 · 5단계 담보 비교의 체크와 같음).</p>`+hidPickHTML():''}
     <div class="xlwrap" id="xlwrap">${xlHTML(sheets[xlTab],xlTab)}</div>
-    <p class="note">파일 이름: ${esc(nm)}_보험분석.xlsx · Excel로 열어 주세요(한셀은 열리지 않을 수 있음). 주민번호·연락처·주소는 들어가지 않습니다.</p>
+    <p class="note">파일 이름: ${esc(nm)}_보험분석.xlsx · Excel로 열어 주세요(한셀은 열리지 않을 수 있음). 1. 고객정보에 연락처 · 주민번호 · 주소를 넣었다면 엑셀 1번 시트에 들어가니 파일을 밖으로 보낼 때 조심하세요(인쇄_0은 주민번호 뒷자리를 가림).</p>
     ${rem?'<div class="btns"><button type="button" id="mkGuide">신규가입 안내 저장(HTML)</button></div>':''}
   </section>`;
   fitXl();
@@ -3297,11 +3321,12 @@ function xInfo(){
   const L=infoLayout(),a=ageInfo(),G=(ref,v,date)=>({f:date?`IF(고객정보!${ref}="","",TEXT(고객정보!${ref},"yyyy-mm-dd"))`:`IF(고객정보!${ref}="","",고객정보!${ref})`,v:v||''});
   const kv=(r,a1,b,c2,d)=>{setC(sh,r,0,{v:a1,s:K});setC(sh,r,1,{...b,s:V});setC(sh,r,2,{v:c2,s:K});setC(sh,r,3,{...d,s:V});setH(sh,r,42)};
   subLink(sh,true);
-  kv(5,'고객명',G('B4',i.name),'최초상담일',G('B5',i.date,1));kv(6,'직업',G('B6',i.job),'월소득',G('B7'));kv(7,'운전여부',G('B8',i.drive),'연락처',G('B9'));
+  const P=pii(),rd=String(P.rrn||'').replace(/\D/g,'');
+  kv(5,'고객명',G('B4',i.name),'최초상담일',G('B5',i.date,1));kv(6,'직업',G('B6',i.job),'월소득',G('B7',i.income));kv(7,'운전여부',G('B8',i.drive),'연락처',G('B9',P.phone));
   kv(8,'생년월일',G('D7',a?a.birth:'',1),'성별 · 나이',{f:'IF(고객정보!D6="","",고객정보!D6)&IF(고객정보!D8="","",IF(고객정보!D6="",""," · ")&"만 "&고객정보!D8&"세")&IF(고객정보!D9="",""," (보험나이 "&고객정보!D9&"세)")',
     v:[i.sex,ageNum()?`만 ${ageNum()}세`+(a?` (보험나이 ${a.ins}세)`:''):''].filter(Boolean).join(' · ')});
-  kv(9,'상령일',G('D10',a?a.sang:'',1),'주민번호',{f:'IF(고객정보!B11="","",LEFT(SUBSTITUTE(고객정보!B11,"-",""),6)&"-"&MID(SUBSTITUTE(고객정보!B11,"-",""),7,1)&"******")',v:''});
-  setC(sh,10,0,{v:'주소',s:K});setC(sh,10,1,{...G('B12'),s:V});[2,3].forEach(c=>setC(sh,10,c,{v:'',s:V}));sh.merges.push('B10:D10');setH(sh,10,42);
+  kv(9,'상령일',G('D10',a?a.sang:'',1),'주민번호',{f:'IF(고객정보!B11="","",LEFT(SUBSTITUTE(고객정보!B11,"-",""),6)&"-"&MID(SUBSTITUTE(고객정보!B11,"-",""),7,1)&"******")',v:rd.length>=7?rd.slice(0,6)+'-'+rd[6]+'******':''});
+  setC(sh,10,0,{v:'주소',s:K});setC(sh,10,1,{...G('B12',P.addr),s:V});[2,3].forEach(c=>setC(sh,10,c,{v:'',s:V}));sh.merges.push('B10:D10');setH(sh,10,42);
   const MEMO={sz:15,color:'000000',h:'left',wrap:1,bd};
   /* 칸 높이 합(budget)을 넘지 않게: 넘친 줄은 확인_설계사용 시트로. 각 줄은 고객정보 시트의 같은 순서 줄을 읽는다 */
   const memoRows=(r,arr,budget,src0,srcN)=>{const {fit}=fitMemo(arr,budget);let used=0,k=0;
@@ -3311,10 +3336,10 @@ function xInfo(){
   let r=12;band(sh,r,3,'건강 · 상담 메모',SEC,30);r=memoRows(r+1,xlines(S.memo),180,15,L.mN);
   r++;band(sh,r,3,'자동차보험 만기',SEC,30);r++;
   const CH={sz:13,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1,bd};['차량번호','전가입사','만기일','남은 일수'].forEach((t,k)=>setC(sh,r,k,{v:t,s:CH}));setH(sh,r,33.75);r++;
-  for(let k=0;k<5;k++){const x=L.car0+k;
-    setC(sh,r,0,{f:`IF(고객정보!A${x}="","",고객정보!A${x})`,v:'',s:{sz:15,b:1,color:'000000',h:'center',wrap:1,bd}});setC(sh,r,1,{f:`IF(고객정보!B${x}="","",고객정보!B${x})`,v:'',s:{sz:15,color:'000000',h:'center',wrap:1,bd}});
-    setC(sh,r,2,{f:`IF(고객정보!C${x}="","",고객정보!C${x})`,v:'',s:{sz:15,b:1,color:'000000',h:'center',wrap:1,bd,nf:'yyyy\\-mm\\-dd'}});
-    setC(sh,r,3,{f:`IF(C${r}="","",IF(C${r}-TODAY()<0,"만기 지남",C${r}-TODAY()&"일 남음"))`,v:'',s:{sz:14,color:XR,h:'center',wrap:1,bd}});setH(sh,r,36);r++}
+  for(let k=0;k<5;k++){const x=L.car0+k,cr=(S.cars||[])[k]||{},ce=pd(normBirth(cr.exp||'')),left=ce?Math.round((ce-new Date(new Date().toDateString()))/864e5):null;
+    setC(sh,r,0,{f:`IF(고객정보!A${x}="","",고객정보!A${x})`,v:cr.no||'',s:{sz:15,b:1,color:'000000',h:'center',wrap:1,bd}});setC(sh,r,1,{f:`IF(고객정보!B${x}="","",고객정보!B${x})`,v:cr.co||'',s:{sz:15,color:'000000',h:'center',wrap:1,bd}});
+    setC(sh,r,2,{f:`IF(고객정보!C${x}="","",고객정보!C${x})`,v:ce?xdate(cr.exp):'',s:{sz:15,b:1,color:'000000',h:'center',wrap:1,bd,nf:'yyyy\\-mm\\-dd'}});
+    setC(sh,r,3,{f:`IF(C${r}="","",IF(C${r}-TODAY()<0,"만기 지남",C${r}-TODAY()&"일 남음"))`,v:left==null?'':left<0?'만기 지남':left+'일 남음',s:{sz:14,color:XR,h:'center',wrap:1,bd}});setH(sh,r,36);r++}
   r++;band(sh,r,3,'컨설턴트 메모',SEC,30);r=memoRows(r+1,xlines(S.consult),216,L.con0,L.cN);
   sh.area=`$A$1:$D$${r-1}`;sh.tab=XN;
   sh.widths[5]=60;setC(sh,1,5,{v:'※ 1번 시트(고객정보)와 연결돼 있습니다. 월소득·연락처·주민번호(뒷자리는 가려서 인쇄)·주소·자동차 만기도 1번 시트에 넣으면 여기에 나옵니다. F열은 인쇄되지 않습니다.',s:{sz:9,color:XR}});
@@ -3328,7 +3353,7 @@ function subLink(sh,first,post=''){const c=sh.rows[2]?.c?.[0];if(c)c.f=SUBF(firs
 function infoLayout(){const mN=Math.max(5,xlines(S.memo).length),cN=Math.max(8,xlines(S.consult).length),carT=15+mN+2,car0=carT+2,conT=car0+7;return{mN,cN,carT,car0,conT,con0:conT+1}}
 const polOrder=()=>[...S.pol.filter(p=>p.act!=='신규'),...(REMODEL()?S.pol.filter(p=>p.act==='신규'):[])];
 function xInInfo(){
-  const i=S.info,L=infoLayout(),a=ageInfo(),B='C9D3E0',bd={l:B,r:B,t:B,b:B};
+  const i=S.info,L=infoLayout(),a=ageInfo(),B='C9D3E0',bd={l:B,r:B,t:B,b:B},P=pii();
   const sh=newSheet('고객정보',{0:16,1:44,2:16,3:30});
   const K={sz:11,b:1,color:XN,fill:'EEF2F7',h:'center',wrap:1,bd},V={sz:12,color:'1F4E9E',fill:'FFF8E3',h:'left',wrap:1,bd},CALC={sz:12,b:1,color:'000000',fill:'F3F6FA',h:'left',bd};
   const SEC={sz:13,b:1,color:XN,fill:XBAND,h:'left'};
@@ -3338,11 +3363,11 @@ function xInInfo(){
   const rows=[[4,'고객명',{v:i.name||''},'담당자',{v:i.agent||''}],
     [5,'최초상담일',{v:xdate(i.date),nf:DNF},'담당자 연락처',{v:i.agentPhone||''}],
     [6,'직업',{v:i.job||''},'성별',{v:i.sex||''}],
-    [7,'월소득',{v:''},'생년월일',{v:hasB?xdate(i.birth):'',nf:DNF}],
+    [7,'월소득',{v:i.income||''},'생년월일',{v:hasB?xdate(i.birth):'',nf:DNF}],
     [8,'운전여부',{v:i.drive||''},'만 나이',hasB?{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y"))`,v:a?a.man:'',c:1}:{v:i.age?(+i.age||i.age):''}],
-    [9,'연락처',{v:''},'보험나이',{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y")+IF(MOD(DATEDIF(D7,${BASE},"M"),12)>=6,1,0))`,v:a?a.ins:'',c:1}],
-    [10,'통신사',{v:''},'상령일',{f:`IF(D7="","",EDATE(D7,6+12*INT((DATEDIF(D7,${BASE},"M")+6)/12)))`,v:a?xdate(a.sang):'',nf:DNF,c:1}],
-    [11,'주민번호',{v:''},'',null],[12,'주소',{v:''},'',null]];
+    [9,'연락처',{v:P.phone||''},'보험나이',{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y")+IF(MOD(DATEDIF(D7,${BASE},"M"),12)>=6,1,0))`,v:a?a.ins:'',c:1}],
+    [10,'통신사',{v:i.carrier||''},'상령일',{f:`IF(D7="","",EDATE(D7,6+12*INT((DATEDIF(D7,${BASE},"M")+6)/12)))`,v:a?xdate(a.sang):'',nf:DNF,c:1}],
+    [11,'주민번호',{v:P.rrn||''},'',null],[12,'주소',{v:P.addr||''},'',null]];
   rows.forEach(([r,k1,c1,k2,c2])=>{setC(sh,r,0,{v:k1,s:K});setC(sh,r,1,{v:c1.v,s:{...V,...(c1.nf?{nf:c1.nf,h:'left'}:{})}});
     if(k2){setC(sh,r,2,{v:k2,s:K});setC(sh,r,3,{v:c2.v,...(c2.f?{f:c2.f}:{}),s:{...(c2.c?CALC:V),...(c2.nf?{nf:c2.nf}:{})}})}
     else{setC(sh,r,2,{v:'',s:V});setC(sh,r,3,{v:'',s:V});sh.merges.push(`B${r}:D${r}`)}setH(sh,r,22)});
@@ -3352,7 +3377,7 @@ function xInInfo(){
   lines(15,L.mN,xlines(S.memo));
   band(sh,L.carT,3,'자동차 만기 리스트',SEC,24);
   const H={sz:11,b:1,color:'FFFFFF',fill:XN,h:'center',bd};['차량번호','전가입사','만기일'].forEach((t,k)=>setC(sh,L.carT+1,k,{v:t,s:H}));
-  for(let k=0;k<5;k++){const r=L.car0+k;setC(sh,r,0,{v:'',s:V});setC(sh,r,1,{v:'',s:V});setC(sh,r,2,{v:'',s:{...V,nf:DNF}});setH(sh,r,20)}
+  for(let k=0;k<5;k++){const r=L.car0+k,c=(S.cars||[])[k]||{};setC(sh,r,0,{v:c.no||'',s:V});setC(sh,r,1,{v:c.co||'',s:V});setC(sh,r,2,{v:c.exp?xdate(c.exp):'',s:{...V,nf:DNF}});setH(sh,r,20)}
   band(sh,L.conT,3,'컨설턴트 메모 (인쇄_0에 들어감 · 인쇄 칸을 넘는 줄은 확인_설계사용 시트)',SEC,24);
   lines(L.con0,L.cN,xlines(S.consult));
   sh.area=`$A$1:$D$${L.con0+L.cN-1}`;sh.tab=INTAB;sh.active=1;return sh}
@@ -4125,8 +4150,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v106 · 2026.12.07';
+const APPVER='v107 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v107 고객정보에 월소득 · 통신사 · 연락처 · 주민번호 · 주소 · 자동차 만기(5대) 입력 → 엑셀 1번 시트 · 인쇄_0 연동. 연락처 · 주민번호 · 주소는 이 PC에만 저장(동기화 · 백업 제외)'],
   ['2026.12.07','v106 예외질환 결과를 표로(결과 · 병명·코드 · 조건 · 복사, 휴대폰은 위아래로)'],
   ['2026.12.07','v105 화면 다듬기: 글자 대비(금색 회사명 · 예외질환 배지) · 시세 띠 글자 최소 11px · 휴대폰 가로 밀림 · 전화번호 누르기 쉽게'],
   ['2026.12.07','v104 자동 읽기 요금 절약: 쪽마다 반복되는 머리글 · 꼬리글 빼기, 필요한 자료에만 긴 지시 보내기, 금액 없는 법정 안내문 쪽 빼기, 한글 글꼴 PDF도 글자로 읽기(그림 읽기보다 쌈) — 같은 자료 기준 보내는 글자 약 9% 줄어듦'],
