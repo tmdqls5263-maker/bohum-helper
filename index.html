@@ -838,6 +838,15 @@ nav.tooltabs a[aria-current="page"] .ti{color:#fff}
 .quick a i{color:var(--tc,var(--navy))}.quick a i .ico{width:22px;height:22px}
 .erp-board>.row:first-child .eb-ic{color:#2A2110}.eb-ic .ico{width:20px;height:20px}h2.h-ic{display:flex;align-items:center;gap:8px}h2.h-ic>.ico{color:var(--c-tool)}
 .mbox li em,.et-n em,.et-h,.lg-adm small{font-size:.8125rem}.erp-grid a em{font-size:.75rem}.et-n i{font-size:.75rem;font-weight:700}
+/* 진료기록 보기(v116) */
+.rv-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center} .rv-head input[type=search]{flex:1 1 18em;min-width:0}
+.rv-ph{display:inline-flex;gap:6px;align-items:center;font-size:.9rem}
+.rv-card{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;margin:6px 0;background:var(--paper)} .rv-card.rv-hot{border-left-color:var(--down)}
+.rv-h{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;width:100%;padding:10px 12px;cursor:pointer;line-height:1.5} .rv-h:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+.rv-bd{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto} .rv-ar{color:var(--muted)}
+.rv-in{padding:8px 14px 12px;border-top:1px dashed var(--line);display:grid;gap:8px;font-size:.92rem} .rv-in ul{margin:4px 0 0;padding-left:1.2em}
+.chip.rv-s{background:var(--down-bg);color:var(--down)} .chip.rv-p{background:var(--warn-bg);color:var(--warn)} .chip.rv-i{background:var(--plus-bg);color:var(--plus)}
+tr.rv-in-r td{background:var(--plus-bg)}
 </style>
 
 <div class="wrap">
@@ -4434,8 +4443,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v115 · 2026.12.07';
+const APPVER='v116 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v116 진료기록 정리해서 보기: 병명별·진료·세부·처방'],
   ['2026.12.07','v115 알릴의무 입원 이유 + 같은 기간 수술/시술 따로 표기'],
   ['2026.12.07','v114 인쇄_1 보험료: 월 증감·연 증감·총 납입예정·가입일·만기일·비고 선택'],
   ['2026.12.07','v113 주민번호 가리기/다 표시 선택, 엑셀 미리보기 수정 고객자료 반영'],
@@ -5306,6 +5316,7 @@ function drawClaim(){
     ${recent.length?`<div class="qblk"><h3>최근 2년 안에 가입한 기존 계약 <small>그 가입일 기준으로 다시 본 결과</small></h3>${recent.map(x=>`<div class="warnbox"><b>${esc(no(pidx(x.p.id))+' '+x.p.co+' '+x.p.nm)}</b> (${esc(x.p.start)} 가입${x.easy?' · 간편':''}) — 아래 기록을 청약서에 알렸는지 확인해 보세요. 빠졌다면 보험사에 추가로 알리는 방법을 상담하세요.<br>${x.qs.map(q=>`· ${esc(q.q)}: ${esc(q.hits.slice(0,2).map(h=>h.text).join(' / '))}${q.hits.length>2?` 외 ${q.hits.length-2}건`:''}`).join('<br>')}</div>`).join('')}<p class="note">위반이라고 단정하지 않습니다. 상품마다 질문 문구가 다르고 이미 알렸을 수 있습니다. 계약 해지는 계약일부터 3년 안에만 가능합니다(상법 651조).</p></div>`:''}
     <div class="callout">심평원 기록(급여 진료, 약 3개월 늦게 반영)을 기준으로 한 참고 정리입니다. 실제 질문 문구는 상품마다 다르니 청약서 질문을 보고 <b>고객이 직접</b> 답하게 해 주세요. 애매하면 알리고 심사를 받는 것이 안전합니다. 설계사에게 말한 것만으로는 고지로 인정되지 않습니다(대법원 98다32564). 「이건 안 적어도 돼요」 같은 안내는 고지 방해(보험업법 97조)입니다.</div>
   </section>
+  <section class="panel" id="recSec"></section>
   ${hasCons?`<section class="panel">
     <div class="row"><h2>② 회사별 청구 — 어디에 무엇을</h2><span class="btns">${summ.length?'<button type="button" id="clCoAll">전체 청구 목록 복사</button>':''}</span></div>
     ${CL_LEGEND}
@@ -5317,7 +5328,7 @@ function drawClaim(){
   </section>`:`<section class="panel"><div class="row"><h2>② 병원별 진료 · 금액</h2><span class="note">보장분석 없이 진료기록만으로 정리</span></div>${hospTable}</section>${genHTML}`}
   ${hasCons?`<section class="panel"><details><summary><b>병원별 진료 · 금액 전체 보기</b> <span class="note">${hosp.length}곳</span></summary>${hospTable}</details></section>`:''}
   <section class="panel" id="genSec"></section>`;
-  drawGen();
+  drawGen();drawRec();
   out.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{CL.dtab=b.dataset.dt;drawClaim()});
   out.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>copyText(qLine(tab,cur[+b.dataset.qc]),'이 질문을 복사했습니다'));
   $('#clCopy')&&($('#clCopy').onclick=()=>copyText(copyAll,'알릴의무 ‘해당 · 확인’을 모두 복사했습니다'));
@@ -5327,6 +5338,100 @@ function drawClaim(){
   out.querySelectorAll('[data-coc]').forEach(b=>b.onclick=()=>copyText(coText(b.dataset.coc),b.dataset.coc+' 청구 목록을 복사했습니다'));
   $('#clCoAll')&&($('#clCoAll').onclick=()=>copyText(summ.map(x=>coText(x.co)).join('\n\n')+'\n\n공통 서류: 보험금 청구서, 신분증 사본, 통장 사본 · 금액은 예상치이며 약관 · 심사로 정해집니다.','회사별 청구 목록을 복사했습니다'));
   $('#clGenCopy')&&($('#clGenCopy').onclick=()=>copyText(genText,'청구 안내 문구를 복사했습니다 · 보내기 전에 확인하세요'));
+}
+/* v116 진료기록 보기(사용자 요청): 병명별 · 진료정보 · 세부정보 · 처방정보 — 검색 · 기간 · 약국 숨김, 병명 카드 누르면 입원 · 수술 · 시술 · 약 펼침 */
+const RV_PER=[['3','3개월'],['12','1년'],['24','2년'],['60','5년'],['all','전체']];
+function rvState(){return CL.rv=CL.rv||{tab:'dx',q:'',per:'60',ph:false,rxv:'drug',lim:200,open:{}}}
+function rvData(){
+  const R=rvState(),base=CL.base,since=R.per==='all'?'':E.addMonths(base,-(+R.per)),m3=E.addMonths(base,-3);
+  const inP=d=>d&&d<=base&&(!since||d>=since);
+  const isPh=v=>v.type==='약국'||E.hospClass(v.hosp)==='약국';
+  const vis=CL.visits.filter(v=>inP(v.date)&&!v.auto).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  const sg=E.surgeries({details:CL.details}).filter(s=>inP(s.date));
+  const rx=CL.rx.filter(r=>inP(r.date)).sort((a,b)=>a.date<b.date?1:-1);
+  const det=CL.details.filter(d=>inP(d.date)).sort((a,b)=>a.date<b.date?1:-1);
+  const inEnd=v=>{const n=E.num(v.days);return n>1?E.addDays(v.date,n-1):v.date};
+  /* 수술 · 시술 → 병명: 같은 날 같은 병원 진료, 그 병원 입원 기간, 30일 안 그 병원 진료 순 */
+  const cv=vis.filter(v=>v.code&&!isPh(v));
+  const sDx=s=>cv.find(v=>v.hosp===s.hosp&&v.date===s.date)||cv.find(v=>v.hosp===s.hosp&&v.type==='입원'&&v.date<=s.date&&inEnd(v)>=s.date)||cv.find(v=>v.hosp===s.hosp&&v.date<=s.date&&E.diffDays(v.date,s.date)<=30);
+  /* 처방 → 병명: 같은 날 병원 진료(약국 제외)의 병명 */
+  const rxDx=r=>cv.filter(v=>v.date===r.date);
+  return {R,base,m3,isPh,vis,cv,sg,rx,det,inEnd,sDx,rxDx};
+}
+function rvGroups(D){
+  const g={},G=k=>g[k]=g[k]||{k,name:'',first:'9999',last:'',subs:{},inN:0,inD:0,out:new Set(),hosps:{},ins:[],sg:[],rxDays:{},drugs:{}};
+  const span=(x,d)=>{if(d<x.first)x.first=d;if(d>x.last)x.last=d};
+  D.cv.forEach(v=>{const x=G(E.code3(v.code));span(x,v.date);if(!x.name&&v.disease)x.name=v.disease;
+    const s=x.subs[v.code]=x.subs[v.code]||{c:v.code,n:v.disease||'',first:v.date,last:v.date,cnt:0};s.cnt++;span(s,v.date);
+    if(v.type==='입원'){x.inN++;x.inD+=E.num(v.days)||1;x.ins.push(v);span(x,D.inEnd(v))}else x.out.add(v.date);
+    x.hosps[v.hosp||'(병원 미확인)']=(x.hosps[v.hosp||'(병원 미확인)']||0)+1});
+  D.sg.forEach(s=>{const v=D.sDx(s);const x=G(v?E.code3(v.code):'—');if(!v)x.name='병명과 연결 안 된 수술 · 시술';span(x,s.date);x.sg.push(s)});
+  D.rx.forEach(r=>{new Set(D.rxDx(r).map(v=>E.code3(v.code))).forEach(k=>{const x=g[k];if(!x)return;x.rxDays[r.date]=Math.max(x.rxDays[r.date]||0,E.num(r.days)||1);const n=(r.drug||'').replace(/\s*\(.*$/,'').trim();if(n)x.drugs[n]=(x.drugs[n]||0)+1})});
+  return Object.values(g).map(x=>Object.assign(x,{rxD:Object.values(x.rxDays).reduce((a,b)=>a+b,0),rxN:Object.keys(x.rxDays).length,nS:x.sg.filter(s=>s.kind==='수술').length,nP:x.sg.filter(s=>s.kind!=='수술').length}))
+    .sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:0);
+}
+function rvLine(x){return `${x.k==='—'?'':x.k+' '}${x.name} (${x.first}${x.last!==x.first?' ~ '+x.last:''})${x.inN?` · 입원 ${x.inN}회 ${x.inD}일`:''}${x.nS?' · [수술] '+x.sg.filter(s=>s.kind==='수술').map(s=>s.item+' '+s.date).join(', '):''}${x.nP?' · [시술] '+x.sg.filter(s=>s.kind!=='수술').map(s=>s.item+' '+s.date).join(', '):''}${x.out.size?` · 통원 ${x.out.size}일`:''}${x.rxD?` · 투약 약 ${x.rxD}일`:''}`}
+function rvBody(D){
+  const R=D.R,q=R.q.trim().toLowerCase(),hit=(...a)=>!q||a.join(' ').toLowerCase().includes(q),w=n=>n?won(n)+'원':'',more=(n)=>n>R.lim?`<div class="row"><span class="note">${R.lim}줄까지 보임 · 전체 ${n}줄</span><button type="button" class="ghost sm" data-rvmore>300줄 더 보기</button></div>`:'';
+  const sgRow=s=>{const v=D.sDx(s);return `<tr><td class="num">${esc(s.date)}</td><td><span class="chip ${s.kind==='수술'?'rv-s':'rv-p'}">${esc(s.kind)}</span> ${esc(s.item)}</td><td>${esc(s.hosp||'')}</td><td><small>${v?esc([v.code,v.disease].filter(Boolean).join(' ')):'—'}</small></td></tr>`};
+  if(R.tab==='dx'){
+    const gs=rvGroups(D).filter(x=>hit(x.k,x.name,Object.values(x.subs).map(s=>s.c+' '+s.n).join(' '),Object.keys(x.hosps).join(' '),x.sg.map(s=>s.item).join(' '),Object.keys(x.drugs).join(' ')));
+    if(!gs.length)return '<p class="note">이 기간 · 검색어에 맞는 병명이 없습니다.</p>';
+    return `<div class="row"><span class="note">${gs.length}개 병명 · 최근 진료 순 · 카드를 누르면 입원 · 수술 · 시술 · 약이 펼쳐집니다</span><button type="button" class="ghost sm" data-rvcp>보이는 병명 복사</button></div>
+    ${gs.map(x=>{const o=!!R.open[x.k];return `<div class="rv-card${x.last>=D.m3?' rv-hot':''}"><button type="button" class="rv-h" data-rvo="${esc(x.k)}" aria-expanded="${o}"><b class="num">${esc(x.k)}</b> <b>${esc(x.name||'(병명 없음)')}</b> <span class="note num">${esc(x.first)}${x.last!==x.first?' ~ '+esc(x.last):''}</span>
+      <span class="rv-bd">${x.last>=D.m3?'<i class="lv yes">3개월 안</i>':''}${x.inN?`<span class="chip rv-i">입원 ${x.inN}회 · ${x.inD}일</span>`:''}${x.nS?`<span class="chip rv-s">수술 ${x.nS}</span>`:''}${x.nP?`<span class="chip rv-p">시술 ${x.nP}</span>`:''}${x.out.size?`<span class="chip">통원 ${x.out.size}일</span>`:''}${x.rxD?`<span class="chip">투약 약 ${x.rxD}일</span>`:''}</span><span class="rv-ar" aria-hidden="true">${o?'▴':'▾'}</span></button>
+      ${o?`<div class="rv-in">
+        ${Object.keys(x.subs).length>1||Object.values(x.subs)[0]?.c!==x.k?`<div><b>세부 병명</b><ul>${Object.values(x.subs).map(s=>`<li><b class="num">${esc(s.c)}</b> ${esc(s.n)} <span class="note num">${esc(s.first)}${s.last!==s.first?' ~ '+esc(s.last):''} · ${s.cnt}회</span></li>`).join('')}</ul></div>`:''}
+        ${x.ins.length?`<div><b>입원</b><ul>${x.ins.map(v=>`<li class="num">${esc(v.date)}${D.inEnd(v)!==v.date?' ~ '+esc(D.inEnd(v)):''} · ${E.num(v.days)||1}일 · ${esc(v.hosp||'')}</li>`).join('')}</ul></div>`:''}
+        ${x.sg.length?`<div><b>수술 · 시술</b><ul>${[...x.sg].sort((a,b)=>(a.kind==='수술'?0:1)-(b.kind==='수술'?0:1)||(a.date<b.date?-1:1)).map(s=>`<li><span class="chip ${s.kind==='수술'?'rv-s':'rv-p'}">${esc(s.kind)}</span> <span class="num">${esc(s.date)}</span> ${esc(s.item)} · ${esc(s.hosp||'')}</li>`).join('')}</ul></div>`:''}
+        <div><b>병원</b> <small>${Object.entries(x.hosps).sort((a,b)=>b[1]-a[1]).map(([h,n])=>esc(h)+` ${n}회`).join(' · ')}</small></div>
+        ${Object.keys(x.drugs).length?`<div><b>그날 받은 약</b> <small>${Object.entries(x.drugs).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([d,n])=>esc(d)+(n>1?` ${n}회`:'')).join(' · ')}${Object.keys(x.drugs).length>10?` 외 ${Object.keys(x.drugs).length-10}개`:''}</small></div>`:''}
+      </div>`:''}</div>`}).join('')}
+    <p class="note">통원 = 병원에 간 날 수(약국 제외) · 투약 = 그 병명으로 진료받은 날 약국에서 받은 약의 일수 합(같은 날 다른 병명도 진료했으면 양쪽에 들어가는 추정치) · 수술 · 시술은 세부진료 항목에서 찾은 것으로 수술확인서로 최종 확인.</p>`}
+  if(R.tab==='visit'){
+    const rows=D.vis.filter(v=>(R.ph||!D.isPh(v))&&hit(v.date,v.hosp,v.type,v.code,v.disease));
+    return `<div class="tbl"><table class="qt rv-t"><thead><tr><th>진료일</th><th>병원</th><th>구분</th><th>병명</th><th class="r">일수</th><th class="r">본인부담</th></tr></thead><tbody>
+      ${rows.slice(0,R.lim).map(v=>`<tr class="${v.type==='입원'?'rv-in-r':''}"><td class="num">${esc(v.date)}${v.type==='입원'&&D.inEnd(v)!==v.date?`<br><small>~ ${esc(D.inEnd(v))}</small>`:''}</td><td>${esc(v.hosp||'')}</td><td>${v.type==='입원'?'<span class="chip rv-i">입원</span>':esc(v.type||'')}</td><td><b class="num">${esc(v.code||'')}</b> <small>${esc(v.disease||'')}</small></td><td class="r num">${esc(String(v.days||''))}</td><td class="r num">${w(E.num(v.selfPay))}</td></tr>`).join('')||'<tr><td colspan="6" class="note">해당 진료가 없습니다.</td></tr>'}</tbody></table></div>${more(rows.length)}`}
+  if(R.tab==='det'){
+    const S1=D.sg.filter(s=>hit(s.date,s.hosp,s.item)).sort((a,b)=>a.date<b.date?1:-1),sk=new Set(D.sg.map(s=>s.date+'|'+s.hosp+'|'+s.item));
+    const sS=S1.filter(s=>s.kind==='수술'),sP=S1.filter(s=>s.kind!=='수술'),rest=D.det.filter(d=>!sk.has(d.date+'|'+d.hosp+'|'+d.item)&&hit(d.date,d.hosp,d.item,d.section));
+    const tb=(a)=>`<div class="tbl"><table class="qt rv-t"><thead><tr><th>날짜</th><th>항목</th><th>병원</th><th>그때 병명</th></tr></thead><tbody>${a.map(sgRow).join('')}</tbody></table></div>`;
+    return `<h3>수술 <small>${sS.length}건</small></h3>${sS.length?tb(sS):'<p class="note">없음</p>'}
+      <h3>시술 <small>${sP.length}건 · 내시경 용종 제거 · 레이저 · 신경차단 · 스텐트 등</small></h3>${sP.length?tb(sP):'<p class="note">없음</p>'}
+      <details${q?' open':''}><summary><b>그 외 세부 항목</b> <span class="note">검사 · 처치 · 재료 · 마취 등 ${rest.length}줄</span></summary>
+      <div class="tbl"><table class="qt rv-t"><thead><tr><th>날짜</th><th>병원</th><th>분류</th><th>항목</th></tr></thead><tbody>${rest.slice(0,R.lim).map(d=>`<tr><td class="num">${esc(d.date)}</td><td>${esc(d.hosp||'')}</td><td><small>${esc(d.section||'')}</small></td><td>${esc(d.item||'')}</td></tr>`).join('')}</tbody></table></div>${more(rest.length)}</details>`}
+  /* 처방 */
+  const rx=D.rx.filter(r=>hit(r.date,r.hosp,r.drug,r.ingredient,D.rxDx(r).map(v=>v.code+' '+v.disease).join(' ')));
+  const tg=`<div class="seg" role="group"><button type="button" class="on" aria-pressed="${R.rxv==='drug'}" data-rvx="drug">약별로 묶기</button><button type="button" class="on" aria-pressed="${R.rxv==='all'}" data-rvx="all">날짜순 전체</button></div>`;
+  if(R.rxv==='all')return tg+`<div class="tbl"><table class="qt rv-t"><thead><tr><th>날짜</th><th>약국 · 병원</th><th>약</th><th class="r">투약일</th><th>그날 병명</th></tr></thead><tbody>${rx.slice(0,R.lim).map(r=>`<tr><td class="num">${esc(r.date)}</td><td>${esc(r.hosp||'')}</td><td>${esc(r.drug||'')}${r.ingredient?`<br><small>${esc(r.ingredient)}</small>`:''}</td><td class="r num">${esc(String(r.days||''))}</td><td><small>${esc(D.rxDx(r).map(v=>v.code).join(', '))}</small></td></tr>`).join('')}</tbody></table></div>${more(rx.length)}`;
+  const dg={};rx.forEach(r=>{const n=(r.drug||'(약 이름 없음)').trim();const x=dg[n]=dg[n]||{n,ing:r.ingredient||'',first:r.date,last:r.date,cnt:0,days:0,dx:new Set()};x.cnt++;x.days+=E.num(r.days)||0;if(r.date<x.first)x.first=r.date;if(r.date>x.last)x.last=r.date;D.rxDx(r).forEach(v=>x.dx.add(E.code3(v.code)))});
+  const ds=Object.values(dg).sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:b.days-a.days);
+  return tg+`<div class="tbl"><table class="qt rv-t"><thead><tr><th>약 (성분)</th><th>처음 ~ 마지막</th><th class="r">처방</th><th class="r">총 투약일</th><th>그날 병명</th></tr></thead><tbody>${ds.slice(0,R.lim).map(x=>`<tr><td>${x.last>=D.m3?'<i class="lv yes">3개월 안</i> ':''}${x.days>=90?'<span class="chip warn">오래 복용</span> ':''}<b>${esc(x.n)}</b>${x.ing?`<br><small>${esc(x.ing)}</small>`:''}</td><td class="num">${esc(x.first)}${x.last!==x.first?'<br>~ '+esc(x.last):''}</td><td class="r num">${x.cnt}회</td><td class="r num">${x.days}일</td><td><small>${esc([...x.dx].join(', '))}</small></td></tr>`).join('')}</tbody></table></div>${more(ds.length)}
+    <p class="note">「오래 복용」 = 이 기간 총 투약일 90일 이상 · 「3개월 안」 = 기준일 3개월 안 처방(표준체 「3개월 투약」 질문). 지금도 먹는 약은 고객에게 직접 확인.</p>`;
+}
+function drawRec(){
+  const sec=$('#recSec');if(!sec)return;
+  if(!(CL.visits.length||CL.details.length||CL.rx.length)){sec.hidden=true;return}
+  sec.hidden=false;const D=rvData(),R=D.R;
+  const nDx=new Set(D.cv.map(v=>E.code3(v.code))).size,nV=D.vis.filter(v=>R.ph||!D.isPh(v)).length;
+  const T=[['dx','병명별',nDx+'개'],['visit','진료정보',nV+'건'],['det','세부정보',`수술 ${D.sg.filter(s=>s.kind==='수술').length} · 시술 ${D.sg.filter(s=>s.kind!=='수술').length}`],['rx','처방정보',D.rx.length+'건']];
+  sec.innerHTML=`<div class="row"><h2>진료기록 정리해서 보기</h2><span class="note">기준일 ${esc(CL.base)}까지 · 심평원 자료</span></div>
+    <div class="d-tabs" role="tablist">${T.map(([k,n,c])=>`<button type="button" role="tab" data-rvt="${k}" aria-selected="${k===R.tab}" class="${k===R.tab?'on':''}"><b>${n}</b><span><i class="lv no">${esc(c)}</i></span></button>`).join('')}</div>
+    <div class="rv-head"><input type="search" id="rvQ" value="${esc(R.q)}" placeholder="병명 · 코드 · 병원 · 수술 · 약 이름으로 찾기" aria-label="진료기록 찾기">
+      <div class="seg" role="group" aria-label="기간">${RV_PER.map(([k,n])=>`<button type="button" class="on" aria-pressed="${R.per===k}" data-rvp="${k}">${n}</button>`).join('')}</div>
+      ${R.tab==='visit'?`<label class="rv-ph"><input type="checkbox" id="rvPh" ${R.ph?'checked':''}> 약국 줄도 보기</label>`:''}</div>
+    <div id="rvBody">${rvBody(D)}</div>`;
+  const body=()=>{$('#rvBody').innerHTML=rvBody(rvData());bindB()};
+  const bindB=()=>{const b=$('#rvBody');
+    b.querySelectorAll('[data-rvo]').forEach(x=>x.onclick=()=>{R.open[x.dataset.rvo]=!R.open[x.dataset.rvo];body()});
+    b.querySelectorAll('[data-rvmore]').forEach(x=>x.onclick=()=>{R.lim+=300;body()});
+    b.querySelectorAll('[data-rvx]').forEach(x=>x.onclick=()=>{R.rxv=x.dataset.rvx;R.lim=200;body()});
+    b.querySelectorAll('[data-rvcp]').forEach(x=>x.onclick=()=>{const q=R.q.trim().toLowerCase(),D2=rvData();const gs=rvGroups(D2).filter(g=>!q||rvLine(g).toLowerCase().includes(q));copyText(`진료기록 병명별 정리 (기준일 ${CL.base}, ${RV_PER.find(p=>p[0]===R.per)[1]})\n`+gs.map(g=>'- '+rvLine(g)).join('\n'),'병명별 정리를 복사했습니다')})};
+  bindB();
+  sec.querySelectorAll('[data-rvt]').forEach(x=>x.onclick=()=>{R.tab=x.dataset.rvt;R.lim=200;drawRec()});
+  sec.querySelectorAll('[data-rvp]').forEach(x=>x.onclick=()=>{R.per=x.dataset.rvp;R.lim=200;drawRec()});
+  $('#rvPh')&&($('#rvPh').onchange=e=>{R.ph=e.target.checked;drawRec()});
+  let t;$('#rvQ').oninput=e=>{R.q=e.target.value;R.lim=200;clearTimeout(t);t=setTimeout(body,200)};
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2200)}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;openCov=-1;render()});
