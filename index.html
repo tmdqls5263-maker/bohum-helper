@@ -826,6 +826,15 @@ button:disabled{opacity:.45;box-shadow:none}
 .seg button[aria-pressed="true"].on,.et-bar .seg button[aria-pressed="true"]{font-weight:700}
 .sec-head td{background:color-mix(in srgb,var(--sec) 16%,var(--paper));color:color-mix(in srgb,var(--sec) 40%,var(--ink));font-weight:700;letter-spacing:.04em}
 .chip{border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+/* ── 아이콘(v112): 선 아이콘 크기 · 색 통일 ── */
+.ico{display:block;flex:none}
+button:has(>.ico){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button>.ico{width:18px;height:18px}
+nav.tooltabs a .ti{color:var(--tc)}nav.tooltabs a .ti .ico{width:22px;height:22px}
+nav.tooltabs a[aria-current="page"] .ti{color:#fff}
+.m-mobile nav.tooltabs a .ti .ico{width:24px;height:24px}.m-mobile nav.tooltabs a[aria-current="page"] .ti{color:var(--tc)}
+.quick a i{color:var(--tc,var(--navy))}.quick a i .ico{width:22px;height:22px}
+.erp-board>.row:first-child .eb-ic{color:#2A2110}.eb-ic .ico{width:20px;height:20px}h2.h-ic{display:flex;align-items:center;gap:8px}h2.h-ic>.ico{color:var(--c-tool)}
 .mbox li em,.et-n em,.et-h,.lg-adm small{font-size:.8125rem}.erp-grid a em{font-size:.75rem}.et-n i{font-size:.75rem;font-weight:700}
 </style>
 
@@ -853,11 +862,11 @@ button:disabled{opacity:.45;box-shadow:none}
   </header>
 
   <nav class="tooltabs" aria-label="업무">
-    <a href="#home" id="tabHome" style="--tc:var(--c-home)"><i class="ti" aria-hidden="true">🏠</i><b>홈</b><span class="ts">홈</span></a>
-    <a href="#info" id="tabRemodel" style="--tc:var(--c-rem)"><i class="ti" aria-hidden="true">📊</i><b>보장분석 리모델링</b><small>계약 · 보험료 · 담보 비교 · 엑셀</small><span class="ts">보장분석</span></a>
-    <a href="#claims" id="tabClaims" style="--tc:var(--c-clm)"><i class="ti" aria-hidden="true">🏥</i><b>청구 · 알릴의무</b><small>심평원 진료기록 · 숨은 보험금 · 실손 세대비교</small><span class="ts">청구</span></a>
-    <a href="#exq" id="tabExq" style="--tc:var(--c-exq)"><i class="ti" aria-hidden="true">🔎</i><b>예외질환 검색</b><small>질병명 · 코드로 보험사별 간편심사</small><span class="ts">예외질환</span></a>
-    <a href="#tools" id="tabTools" style="--tc:var(--c-tool)"><i class="ti" aria-hidden="true">🧰</i><b>업무 도구</b><small>PDF 합치기 · 개인정보 가리기 · 계산기</small><span class="ts">도구</span></a>
+    <a href="#home" id="tabHome" style="--tc:var(--c-home)"><i class="ti" data-ic="home" aria-hidden="true"></i><b>홈</b><span class="ts">홈</span></a>
+    <a href="#info" id="tabRemodel" style="--tc:var(--c-rem)"><i class="ti" data-ic="chart" aria-hidden="true"></i><b>보장분석 리모델링</b><small>계약 · 보험료 · 담보 비교 · 엑셀</small><span class="ts">보장분석</span></a>
+    <a href="#claims" id="tabClaims" style="--tc:var(--c-clm)"><i class="ti" data-ic="med" aria-hidden="true"></i><b>청구 · 알릴의무</b><small>심평원 진료기록 · 숨은 보험금 · 실손 세대비교</small><span class="ts">청구</span></a>
+    <a href="#exq" id="tabExq" style="--tc:var(--c-exq)"><i class="ti" data-ic="search" aria-hidden="true"></i><b>예외질환 검색</b><small>질병명 · 코드로 보험사별 간편심사</small><span class="ts">예외질환</span></a>
+    <a href="#tools" id="tabTools" style="--tc:var(--c-tool)"><i class="ti" data-ic="tools" aria-hidden="true"></i><b>업무 도구</b><small>PDF 합치기 · 개인정보 가리기 · 계산기</small><span class="ts">도구</span></a>
   </nav>
   <nav class="steps" aria-label="작업 단계">
     <a href="#info"><b>1</b><span>고객정보</span></a><i class="sep"></i>
@@ -3068,6 +3077,27 @@ const GCSS=`.gdoc{font-family:'Malgun Gothic','맑은 고딕','Nanum Gothic',san
 .gdoc .pno{position:absolute;right:12mm;bottom:2.5mm;font-size:10.5px;color:#94A3B8}`;
 (()=>{const st=document.createElement('style');st.textContent=GCSS+`.gprev{overflow:auto;background:var(--soft);padding:12px;border-radius:10px;max-height:80vh}.gprev .sheet{margin:0 auto 12px;box-shadow:0 1px 6px rgba(0,0,0,.18)}`;document.head.append(st)})();
 const MMPX=96/25.4;
+/* 선 아이콘(v112): 이모지 대신 같은 굵기 · 같은 크기 · 글자색을 따르는 SVG */
+function ic(n){const P={
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
+  list:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/>',
+  med:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM12 10v6M9 13h6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  tools:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  building:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M8 9l2 6 2-5 2 5 2-6M7.5 12h9"/>',
+  clip:'<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.5 7"/>',
+  mask:'<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="10" width="8" height="4" rx="1" fill="currentColor" stroke="none"/><path d="M16 12h2"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v3H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  fax:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 15h10v6H7z"/>',
+  qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  print:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+  folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/>'};
+  return `<svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[n]||''}</svg>`}
 function guidePages(blocks=guideBlocks(),cls=''){
   const meas=document.createElement('div');
   meas.className='gdoc '+cls;meas.style.cssText='position:absolute;left:-10000px;top:0;width:186mm;visibility:hidden';document.body.append(meas);
@@ -3281,9 +3311,9 @@ const MCSS=`.gdoc .mt-kpi{display:flex;gap:3mm;align-items:stretch}.gdoc .mt-kpi
 function vMeet(){
   const nm=esc(S.info.name||'고객'),isB=meetTab==='brief';
   $('#view').innerHTML=`<section class="panel">
-    <div class="row"><h2>상담 자료 · ${nm} 님</h2><div class="btns">${IS_SITE?'<button type="button" class="primary" id="mtPrint">🖨️ 인쇄 · PDF</button>':''}<button type="button" class="${IS_SITE?'':'primary'}" id="mtSave">${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button><button type="button" id="mtBoth">둘 다 저장</button></div></div>
+    <div class="row"><h2>상담 자료 · ${nm} 님</h2><div class="btns">${IS_SITE?'<button type="button" class="primary" id="mtPrint">'+ic('print')+'인쇄 · PDF</button>':''}<button type="button" class="${IS_SITE?'':'primary'}" id="mtSave">${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button><button type="button" id="mtBoth">둘 다 저장</button></div></div>
     ${!isB&&REMODEL()?`<label class="note" style="display:flex;gap:8px;align-items:center;cursor:pointer;min-height:32px"><input type="checkbox" id="mtSame" ${S.mtSame?'checked':''} style="width:22px;height:22px"> 금액이 같은 보장은 표에서 빼기 (바뀌는 보장만 보여 쪽 수가 줄어듭니다)</label>`:''}
-    <div class="btns" role="tablist"><button type="button" role="tab" aria-selected="${!isB}" class="${!isB?'primary':''}" data-mt="cmp">👥 고객용 ${REMODEL()?'전 · 후 비교':'보장 현황'}</button><button type="button" role="tab" aria-selected="${isB}" class="${isB?'primary':''}" data-mt="brief">🗂️ 설계사용 미팅 브리핑</button></div>
+    <div class="btns" role="tablist"><button type="button" role="tab" aria-selected="${!isB}" class="${!isB?'primary':''}" data-mt="cmp">${ic('users')}고객용 ${REMODEL()?'전 · 후 비교':'보장 현황'}</button><button type="button" role="tab" aria-selected="${isB}" class="${isB?'primary':''}" data-mt="brief">${ic('folder')}설계사용 미팅 브리핑</button></div>
     <p class="note">${isB?'미팅 전에 보는 <b>내부 자료</b>입니다(고객에게 주지 마세요). 오른쪽 「컨설턴트 점검」, 3단계 유지/해지, 5단계 담보 비교, 1단계 메모 · 확인사항을 모아 체크리스트로 만듭니다.':'고객에게 드리는 A4 자료입니다(60대 눈높이 큰 글씨). 보험료 → 계약 정리 → 보장 전 · 후(구분 · 분류별, 줄어드는 보장도 모두) → 꼭 확인하실 점 → 유의 문구 순서입니다. 5단계에서 「표기 안 함」으로 뺀 담보는 나오지 않습니다. 주민번호 · 연락처 · 주소는 넣지 않습니다.'} 저장한 HTML을 열어 <b>Ctrl+P → PDF로 저장</b>하면 A4로 인쇄됩니다.</p>
     ${S.pol.length?'':'<p class="note">계약이 없습니다. 2단계 「자료 올리기」나 3단계에서 계약을 넣어 주세요.</p>'}
     <div class="gprev" id="mtprev" aria-label="미리보기"></div></section>`;
@@ -4324,8 +4354,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v111 · 2026.12.07';
+const APPVER='v112 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v112 이모지 아이콘을 선 아이콘으로'],
   ['2026.12.07','v111 색 대비·버튼 디자인 정리'],
   ['2026.12.07','v110 글자 크기·굵기 정리: 최소 13px, 본문 16px, 굵기 3단계, 인쇄물 글씨 키움'],
   ['2026.12.07','v109 상담 자료: 인쇄 버튼, 둘 다 저장, 같은 보장 빼기, 주요 변화 요약, 큰 글씨'],
@@ -4430,7 +4461,7 @@ function vHome(){
   const recent=Object.entries(loadList()).sort((x,y)=>(y[1].t||0)-(x[1].t||0)).slice(0,5),sang=homeSang(),fav=lkGet('bohum-lkfav',[]);
   const today=new Date(),wd='일월화수목금토'[today.getDay()];
   const fold=lkGet('bohum-erpfold',false);
-  $('#view').innerHTML=`${bkNudge()}<section class="panel erp-board${fold?' folded':''}"><div class="row"><h2><span class="eb-ic" aria-hidden="true">🏢</span>보험사 전산 · 고객센터 · 인콜 · 청구 팩스 <span class="eb-n">${INS.length}곳</span></h2><a href="#links" class="note" style="margin-left:auto">★즐겨찾기 · 주소 고치기 →</a><button type="button" class="eb-fold" id="ebFold" aria-expanded="${!fold}">${fold?'펼치기 ▾':'접기 ▴'}</button></div>
+  $('#view').innerHTML=`${bkNudge()}<section class="panel erp-board${fold?' folded':''}"><div class="row"><h2><span class="eb-ic" aria-hidden="true">${ic('building')}</span>보험사 전산 · 고객센터 · 인콜 · 청구 팩스 <span class="eb-n">${INS.length}곳</span></h2><a href="#links" class="note" style="margin-left:auto">★즐겨찾기 · 주소 고치기 →</a><button type="button" class="eb-fold" id="ebFold" aria-expanded="${!fold}">${fold?'펼치기 ▾':'접기 ▴'}</button></div>
     <div class="row et-bar"><span class="seg" role="group" aria-label="보험사 종류">${[['all','전체',INS.length],['손해','손해',0],['생명','생명',0],['공제','공제',0]].map(([k,t,n])=>`<button type="button" data-erpg="${k}" aria-pressed="${erpG===k}">${t} ${n||INS.filter(r=>r[0]===k).length}</button>`).join('')}</span><input type="search" id="hlQ" value="${esc(hlQ)}" placeholder="보험사 이름으로 찾기 (예: 삼성, DB)" aria-label="보험사 찾기"></div>
     <div class="et" id="erpB">${erpBoard()}</div>
     <p class="note">회사 이름을 누르면 설계사 전산이 새 탭으로 열립니다(「홈」은 전산 주소가 없어 홈페이지). 전화번호는 누르면 걸리고, 팩스 번호는 누르면 복사됩니다. 번호는 바뀔 수 있으니 처음 쓸 때 한 번 확인하세요. <b>내 전산코드 · 메모</b>는 적는 즉시 로그인한 이름별로 저장됩니다(☁️ 금고를 켜면 다른 PC에서도 보임). 비밀번호는 적지 마세요.</p></section>
@@ -4450,16 +4481,16 @@ function vHome(){
     </section></div>
   <section class="panel" style="margin-top:14px"><div class="row"><h2>업무 바로 시작</h2><span class="note">누르면 그 화면으로</span></div>
     <div class="quick">
-      <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>📊</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
-      <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>📋</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
-      <a href="#claims" style="--tc:var(--c-clm)"><i>🏥</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
-      <a href="#exq" style="--tc:var(--c-exq)"><i>🔎</i><b>예외질환 심사 검색</b>질병명 · 코드로 보험사별 간편심사</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tPc"><i>💰</i><b>보험료 비교</b>회사별 설계서 → 비교표 · 최저 조합</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDoc"><i>📎</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMask"><i>⬛</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDocs"><i>🧾</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tCalc"><i>🧮</i><b>계산기</b>보험나이 · 해지/유지 · 실손 전환 · 노후</a>
-      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMsg"><i>💬</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
+      <a href="#info" style="--tc:var(--c-rem)" data-hmode="리모델링"><i>${ic('chart')}</i><b>리모델링 전·후 비교</b>기존 + 신규 제안서 → 엑셀 · 안내문</a>
+      <a href="#info" style="--tc:var(--c-rem)" data-hmode="현황"><i>${ic('list')}</i><b>현재 가입현황 안내</b>보장분석만 받았을 때</a>
+      <a href="#claims" style="--tc:var(--c-clm)"><i>${ic('med')}</i><b>심평원 진료기록 분석</b>알릴의무 · 숨은 보험금 · 실손 비교</a>
+      <a href="#exq" style="--tc:var(--c-exq)"><i>${ic('search')}</i><b>예외질환 심사 검색</b>질병명 · 코드로 보험사별 간편심사</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tPc"><i>${ic('coin')}</i><b>보험료 비교</b>회사별 설계서 → 비교표 · 최저 조합</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDoc"><i>${ic('clip')}</i><b>PDF 합치기 · 사진 줄이기</b>청구 서류 묶어 보내기</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMask"><i>${ic('mask')}</i><b>개인정보 가리기 · 서명</b>주민번호 가리고 서명 넣기</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tDocs"><i>${ic('receipt')}</i><b>청구 서류 · 고객 권리</b>담보별 서류 · 청약철회 · 기한</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tCalc"><i>${ic('calc')}</i><b>계산기</b>보험나이 · 해지/유지 · 실손 전환 · 노후</a>
+      <a href="#tools" style="--tc:var(--c-tool)" data-tj="tMsg"><i>${ic('chat')}</i><b>카톡 안내 문구</b>상담 후 · 청구 서류 · 청약철회</a>
     </div>
     <div class="h-sites"><span class="note">자주 쓰는 사이트</span>${LKCOMMON.slice(0,8).map(([,t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t.replace(/\(.*\)/,''))}</a>`).join('')}<a href="#links" class="more">전체 · 상급종합병원 · 메모 →</a></div></section>
   <div class="home-dash">
@@ -4709,7 +4740,7 @@ function pcHTML(){const d=pcData(),rows=pcRows(d),on=rows.filter(r=>!d.off[r.k])
   const tot=d.cos.map((c,i)=>{let s=0,miss=0;on.forEach(r=>{const x=pcCell(c,r);if(x)s+=x.s;else miss++});return{i,s,miss}}).sort((a,b)=>a.miss-b.miss||a.s-b.s);
   const rank={};tot.forEach((t,j)=>rank[t.i]=j+1);const combos=pcCombos(d,rows,PC.k);
   const nm=c=>esc(c.co||'(회사)')+(c.t?` <span class="chip">${esc(c.t)}</span>`:'');
-  return `<section class="panel" style="margin-top:14px" id="tPc"><div class="row"><h2>💰 보험료 비교</h2><span class="note">회사별 가입설계서 · 제안서를 넣으면 담보별로 나란히 · 가장 싼 조합까지</span></div>
+  return `<section class="panel" style="margin-top:14px" id="tPc"><div class="row"><h2 class="h-ic">${ic('coin')} 보험료 비교</h2><span class="note">회사별 가입설계서 · 제안서를 넣으면 담보별로 나란히 · 가장 싼 조합까지</span></div>
   <label class="drop" id="pcDrop"><strong>가입설계서 · 제안서 PDF(사진)를 회사별로 넣으세요</strong><span class="note">같은 고객 · 같은 조건(나이 · 성별 · 고지유형)으로 뽑은 설계서끼리 비교하세요 · 이름 · 주민번호는 읽지 않음</span><input type="file" id="pcIn" multiple accept="application/pdf,image/*"></label>
   ${PC.msg?`<div class="out" id="pcMsg">${esc(PC.msg)}</div>`:'<div id="pcMsg"></div>'}
   ${!d.cos.length?'<p class="note">아직 넣은 설계서가 없습니다. 2개사 이상 넣으면 비교표가 나옵니다.</p>':`
@@ -4813,7 +4844,7 @@ async function cfShare(bytes,name){const f=new File([bytes],name,{type:'applicat
   return false}
 function cfHTML(){const cos=INS.map(r=>r[1]),f=CF.form,me=lkGet('bohum-cf-me',{});
   const labels=f?[...new Set(f.fields.filter(x=>x.t==='text').map(x=>x.l))]:[];
-  return `<section class="panel" style="margin-top:14px" id="tFax"><div class="row"><h2>📠 청구서 작성 · 팩스 보내기</h2><span class="note">보험사 청구서에 체크 · 날짜 자동 → 입력 · 서명만 → PDF → 휴대폰 모바일팩스</span></div>
+  return `<section class="panel" style="margin-top:14px" id="tFax"><div class="row"><h2 class="h-ic">${ic('fax')} 청구서 작성 · 팩스 보내기</h2><span class="note">보험사 청구서에 체크 · 날짜 자동 → 입력 · 서명만 → PDF → 휴대폰 모바일팩스</span></div>
   <ol class="cf-steps"><li class="${CF.co?'on':''}">보험사 고르기</li><li class="${f?'on':''}">청구서 양식 (처음 한 번)</li><li>입력 · 서명</li><li>PDF 저장 · 휴대폰으로 보내기</li></ol>
   <div class="row"><label class="f n" style="min-width:220px">보험사<select id="cfCo"><option value="">고르세요</option>${cos.map(c=>`<option value="${esc(c)}" ${CF.co===c?'selected':''}>${esc(c)}${CF.saved.includes(c)?' ✓':''}</option>`).join('')}</select></label>
     <span class="note">✓ = 이 PC에 청구서 양식 저장됨 (${CF.saved.length}개사)</span></div>
@@ -4897,7 +4928,7 @@ function bindCf(){const f=CF.form;
   $('#cfSend')&&($('#cfSend').onclick=e=>go(true,e.target));
   $('#cfSave')&&($('#cfSave').onclick=e=>go(false,e.target))}
 function vTools(){
-  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tFax','📠 청구서 · 팩스'],['tPc','💰 보험료 비교'],['tDoc','📎 PDF · 사진'],['tMask','⬛ 가리기 · 서명'],['tDocs','🧾 청구 서류'],['tCalc','🧮 계산기'],['tMsg','💬 카톡 문구'],['tQR','▦ QR코드']].map(([k,t])=>`<button type="button" data-jmp="${k}">${t}</button>`).join('')}</nav>
+  $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tFax','fax','청구서 · 팩스'],['tPc','coin','보험료 비교'],['tDoc','clip','PDF · 사진'],['tMask','mask','가리기 · 서명'],['tDocs','receipt','청구 서류'],['tCalc','calc','계산기'],['tMsg','chat','카톡 문구'],['tQR','qr','QR코드']].map(([k,i,t])=>`<button type="button" data-jmp="${k}">${ic(i)}${t}</button>`).join('')}</nav>
   ${cfHTML()}${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
     <p class="note">청구서 · 진단서 · 영수증 사진을 PDF 하나로 묶거나, 보내기 전에 주민번호 · 계좌 같은 개인정보를 검게 가릴 때 씁니다. 새로고침하면 올린 파일은 지워집니다.</p>
     <div class="calc-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
@@ -5223,6 +5254,7 @@ addEventListener('hashchange',()=>{render();scrollTo({top:0})});
 function applyFs(v){v=String(v||0);if(document.body.dataset.fs!==v)document.body.dataset.fs=v;document.querySelectorAll('[data-fs]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.fs===v)})}
 document.querySelectorAll('button[data-fs]').forEach(b=>b.onclick=()=>{lkSet('bohum-fs',b.dataset.fs);applyFs(b.dataset.fs);toast(['글자를 보통으로','글자를 크게','글자를 아주 크게'][+b.dataset.fs]+' 봅니다')});
 applyFs(lkGet('bohum-fs','0'));
+document.querySelectorAll('i[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 {const tt=$('#toTop');tt.onclick=()=>scrollTo({top:0,behavior:'smooth'});addEventListener('scroll',()=>{const s=scrollY>700;if(tt.hidden===s)tt.hidden=!s},{passive:true})}
 /* PC · 모바일 화면: 기본은 화면 폭으로 자동(760px 미만 = 모바일). 버튼으로 바꾸면 이 기기에서만 기억 */
 let viewPref=(()=>{try{return localStorage.getItem('bohum-view')||'auto'}catch(e){return 'auto'}})();
