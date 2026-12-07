@@ -825,7 +825,8 @@ body:not(.m-mobile) nav.tooltabs a small{line-height:1.2}
     <a href="#premium"><b>4</b><span>보험료</span></a><i class="sep"></i>
     <a href="#coverage"><b>5</b><span>담보 비교</span></a><i class="sep"></i>
     <a href="#guide"><b>6</b><span>신규가입 안내</span></a><i class="sep"></i>
-    <a href="#excel"><b>7</b><span>엑셀 만들기</span></a>
+    <a href="#excel"><b>7</b><span>엑셀 만들기</span></a><i class="sep"></i>
+    <a href="#meet"><b>8</b><span>상담 자료</span></a>
   </nav>
 
   <div class="sumbar" id="sumbar"></div>
@@ -1971,7 +1972,7 @@ function render(){try{mergeDupCov()}catch(e){}
   document.querySelectorAll('nav.steps a').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
   $('#dataBadge').textContent=S.example?'예시 데이터 · 가상 고객':(S.mode==='현황'?'현재 현황 안내':'리모델링 전·후 비교')+(S.info.name?' · '+S.info.name:'');
-  ({home:vHome,upload:vUpload,info:vInfo,policies:vPol,premium:vPrem,coverage:vCov,claims:vClaim,links:vLinks,tools:vTools,exq:vExq,guide:vGuide,excel:vExcel}[id]||vInfo)();
+  ({home:vHome,upload:vUpload,info:vInfo,policies:vPol,premium:vPrem,coverage:vCov,claims:vClaim,links:vLinks,tools:vTools,exq:vExq,guide:vGuide,excel:vExcel,meet:vMeet}[id]||vInfo)();
   renderAlerts(); renderChrome(id); save();
 }
 /* 단계 완료 표시 · 요약 띠 · 이전/다음 단계 */
@@ -3026,8 +3027,8 @@ const GCSS=`.gdoc{font-family:'Malgun Gothic','맑은 고딕','Nanum Gothic',san
 .gdoc .pno{position:absolute;right:12mm;bottom:2.5mm;font-size:9.5px;color:#94A3B8}`;
 (()=>{const st=document.createElement('style');st.textContent=GCSS+`.gprev{overflow:auto;background:var(--soft);padding:12px;border-radius:10px;max-height:80vh}.gprev .sheet{margin:0 auto 12px;box-shadow:0 1px 6px rgba(0,0,0,.18)}`;document.head.append(st)})();
 const MMPX=96/25.4;
-function guidePages(){
-  const blocks=guideBlocks(),meas=document.createElement('div');
+function guidePages(blocks=guideBlocks()){
+  const meas=document.createElement('div');
   meas.className='gdoc';meas.style.cssText='position:absolute;left:-10000px;top:0;width:186mm;visibility:hidden';document.body.append(meas);
   const lim=277*MMPX+1,pages=[[]];
   for(const b of blocks){
@@ -3127,6 +3128,126 @@ async function saveGuide(){
   const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(S.info.name||'고객')}님 신규 가입 보험 안내</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}${GCSS}</style></head><body><div class="gdoc">${guidePages()}</div></body></html>`;
   await saveFile(`${S.info.name||'고객'}_신규가입_안내.html`,html);
 }
+
+/* ───────── 8. 상담 자료 (v108 사용자 요청): 고객용 전·후 비교 + 설계사용 미팅 브리핑 ─────────
+   신규가입 안내와 같은 A4 틀(guidePages)을 쓴다. 주민번호 · 연락처 · 주소는 넣지 않는다 */
+let meetTab='cmp';
+const manW=n=>{n=Math.round(n*10)/10;if(Math.abs(n)>=10000){const e=Math.trunc(n/10000),r=Math.abs(n%10000);return e+'억'+(r?' '+won(r)+'만':'')}return won(n)+'만'};
+const covShow=v=>v.s?manW(v.s):(v.txt||'–');
+function covDiff(c){const b=covVal(c,isOld),a=covVal(c,isAfter),hb=!!(b.s||b.txt),ha=!!(a.s||a.txt);
+  if(!hb&&!ha)return null;
+  if(!hb)return{b,a,k:'new',t:'새로 생김'};if(!ha)return{b,a,k:'gone',t:'없어짐'};
+  if(a.s>b.s)return{b,a,k:'up',t:'+'+manW(a.s-b.s)};if(a.s<b.s)return{b,a,k:'down',t:'−'+manW(b.s-a.s)};return{b,a,k:'same',t:'같음'}}
+function meetRows(){const H=hidSet();return S.cov.filter(c=>!H.has(c)).map(c=>({c,d:covDiff(c)})).filter(x=>x.d)}
+function meetNums(){const rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),n=k=>S.pol.filter(p=>p.act===k).length,R=meetRows();
+  const cnt=k=>R.filter(x=>x.d.k===k).length;
+  return{rem,now,after,d:after-now,keep:n('유지'),cut:n('해지'),nw:n('신규'),R,up:cnt('up'),down:cnt('down'),add:cnt('new'),gone:cnt('gone')}}
+const actCls=a=>({유지:'mk-keep',해지:'mk-cut',신규:'mk-new'}[a]||'');
+function cmpBlocks(){
+  const i=S.info,N=meetNums(),d=i.date||'',ym=d?d.slice(0,4)+'년 '+(+d.slice(5,7))+'월':'';
+  const B=[`<div class="top">${N.rem?'보험 리모델링 전 · 후 비교':'내 보험 보장 현황'}</div><div class="top2">${esc(i.name||'고객')} 님${[i.sex,ageNum()?'만 '+ageNum()+'세':''].filter(Boolean).length?' ('+[i.sex,ageNum()?'만 '+ageNum()+'세':''].filter(Boolean).join(' · ')+')':''}${d?` &nbsp; | &nbsp; 상담일 ${esc(d)}`:''}${i.agent?` &nbsp; | &nbsp; 담당자 : ${esc(i.agent)}`:''}</div>`];
+  /* 보험료 한눈에 */
+  B.push(N.rem?`<h2>보험료 한눈에</h2><div class="mt-kpi"><div><span>지금 월보험료</span><b>${won(N.now)}원</b></div><div class="ar">→</div><div><span>바꾼 뒤 월보험료</span><b>${won(N.after)}원</b></div><div class="${N.d>0?'mk-cut':N.d<0?'mk-keep':''}"><span>매월 차이</span><b>${N.d>0?'+':N.d<0?'−':''}${won(Math.abs(N.d))}원</b><small>1년이면 ${N.d>0?'+':N.d<0?'−':''}${won(Math.abs(N.d)*12)}원</small></div></div>
+    <div class="mini">납입이 끝난 계약은 월보험료에서 뺐습니다. 갱신형은 갱신 때 보험료가 달라질 수 있습니다.</div>`
+    :`<h2>보험료 한눈에</h2><div class="mt-kpi"><div><span>가입한 보험</span><b>${S.pol.length}건</b></div><div><span>지금 월보험료</span><b>${won(N.now)}원</b></div></div>`);
+  /* 계약 정리 */
+  B.push(`<h2>${N.rem?'계약 정리':'가입한 보험'}</h2><table class="ov"><tr><th style="width:8%">No</th><th style="width:16%">보험사</th><th>상품</th><th style="width:16%">월보험료</th>${N.rem?'<th style="width:13%">결정</th>':''}</tr>${S.pol.map((p,k)=>`<tr><td class="c">${no(k)}</td><td class="c">${esc(p.co)}</td><td>${esc(p.nm)}${tags(p).length?`<br><span class="mini">${esc(tags(p).join(' · '))}</span>`:''}</td><td class="r">${live(p)?won(+p.prem||0)+'원':'납입완료'}</td>${N.rem?`<td class="c"><b class="${actCls(p.act)}">${esc(p.act)}</b></td>`:''}</tr>`).join('')}</table>`);
+  if(N.rem)B.push(`<h2>보장이 이렇게 바뀝니다</h2><div class="mt-cnt"><span class="mk-new">새로 생김 ${N.add}</span><span class="mk-up">늘어남 ${N.up}</span><span class="mk-cut">줄어듦 ${N.down}</span><span class="mk-cut">없어짐 ${N.gone}</span></div><div class="mini">금액 단위: 만원(1억 = 10,000만). 파란색은 새로 생기거나 늘어나는 보장, 빨간색은 줄어들거나 없어지는 보장입니다.</div>`,{brk:1});
+  else B.push(`<h2>보장 내용</h2><div class="mini">금액 단위: 만원(1억 = 10,000만).</div>`);
+  /* 구분(질병 · 상해 …) → 분류별 표. 분류 하나가 한 덩어리(쪽을 넘어 끊기지 않게) */
+  const secs=[...new Set(N.R.map(x=>x.c[0]))];
+  secs.forEach(sec=>{const col='#'+(SECFILL[sec]||'8A94A2'),cats=[...new Set(N.R.filter(x=>x.c[0]===sec).map(x=>x.c[1]))];
+    cats.forEach((cat,ci)=>{const rows=N.R.filter(x=>x.c[0]===sec&&x.c[1]===cat);
+      B.push(`${ci===0?`<div class="mt-sec" style="background:${col}">${esc(sec)}</div>`:''}<table class="mt-cmp"><tr><th class="cat" colspan="${N.rem?4:2}" style="border-left:5px solid ${col}">${esc(cat)}</th></tr><tr class="h"><th>보장</th>${N.rem?'<th>지금</th><th>바꾼 뒤</th><th>변화</th>':'<th>가입금액</th>'}</tr>${rows.map(({c,d})=>`<tr class="${d.k}"><td>${esc(noRed(c[2]))}</td>${N.rem?`<td class="r">${esc(covShow(d.b))}</td><td class="r"><b>${esc(covShow(d.a))}</b></td><td class="c mk-${d.k}">${esc(d.t)}</td>`:`<td class="r"><b>${esc(covShow(d.b))}</b></td>`}</tr>`).join('')}</table>`)})});
+  /* 꼭 확인하실 점(고객용 · 단정 · 과장 없이) */
+  const nw=S.pol.filter(p=>p.act==='신규'),cut=S.pol.filter(p=>p.act==='해지');
+  const pts=[];
+  if(N.rem&&cut.length&&nw.length)pts.push('기존 보험은 **새 보험이 승인되고 보장이 시작된 뒤**에 정리합니다. 새 보험은 심사 결과에 따라 거절되거나 조건이 붙을 수 있습니다.');
+  if(N.rem&&N.d>0)pts.push(`보험료가 **매월 ${won(N.d)}원(1년 ${won(N.d*12)}원) 늘어납니다.** 꾸준히 낼 수 있는 금액인지 함께 살펴 주세요.`);
+  if(N.rem&&N.d<0)pts.push(`보험료가 매월 ${won(-N.d)}원 줄어듭니다. 대신 줄어들거나 없어지는 보장이 있는지 위 표의 빨간 줄을 확인해 주세요.`);
+  if(N.rem&&(N.down||N.gone))pts.push(`**줄어들거나 없어지는 보장 ${N.down+N.gone}개**가 있습니다(표의 빨간 줄). 꼭 필요한 보장인지 함께 확인해 주세요.`);
+  if(N.rem&&cut.length)pts.push('보험을 해지하면 낸 보험료보다 돌려받는 돈이 적거나 없을 수 있고, 나이 · 건강 상태 때문에 같은 조건으로 다시 가입하기 어려울 수 있습니다.');
+  if(nw.length)pts.push('새 보험은 가입 직후 일부 보장이 바로 시작되지 않거나(면책기간) 줄여서 지급될 수 있습니다(감액기간). 자세한 조건은 신규가입 안내를 보세요.');
+  if(S.pol.some(p=>isAfter(p)&&tags(p).includes('갱신')))pts.push('갱신형 보장은 갱신할 때 보험료가 오를 수 있습니다.');
+  pts.push('병력 · 직업 · 운전 여부는 청약서에 **사실대로** 적어야 보험금을 받을 때 문제가 생기지 않습니다.');
+  B.push(`<h2>꼭 확인하실 점</h2><ul class="dot">${pts.map(gli).join('')}</ul>`);
+  B.push(`<div class="mini" style="margin-top:4mm">${ym?ym+' ':''}받은 보장분석 · 가입제안서를 쉽게 정리한 자료이며 실제 보장과 지급 조건은 상품설명서와 약관을 따릅니다. 금액은 가입금액 기준이고 같은 보장이 여러 보험에 있으면 더한 값입니다(실손 · 배상책임처럼 실제 손해만큼 받는 보장은 더해도 그만큼 받지 않습니다). 갱신형은 갱신 때 보험료가 오를 수 있고, 중도 해지 시 해약환급금이 낸 보험료보다 적거나 없을 수 있습니다. 이 보험계약은 예금자보호법에 따라 해약환급금(또는 만기 시 보험금이나 사고보험금)에 기타지급금을 합하여 1인당 1억원까지(본 보험회사의 여타 보호상품과 합산) 보호됩니다. · 준법감시인 확인필 제＿＿＿＿호</div>`);
+  return B}
+/* 설계사용 미팅 브리핑: 고객에게 주지 않는 내부 자료 */
+function briefBlocks(){
+  const i=S.info,N=meetNums(),a=ageInfo(),A=(typeof LASTA!=='undefined'&&LASTA)||[];
+  const B=[`<div class="top" style="background:#3A3F4B">고객 미팅 브리핑</div><div class="top2" style="background:#B3741F">설계사용 내부 자료 · 고객에게 주지 마세요 &nbsp; | &nbsp; ${esc(i.name||'고객')} 님${i.date?' · 상담일 '+esc(i.date):''}</div>`];
+  const sangSoon=a&&(pd(a.sang)-pd(normBirth(i.date)||ymd(new Date())))/864e5<=90;
+  B.push(`<h2>고객 한눈에</h2><table class="g">${[
+    ['고객',[esc(i.name||''),esc(i.sex||''),a?`만 ${a.man}세 (보험나이 ${a.ins}세)`:(i.age?esc(i.age)+'세':'')].filter(Boolean).join(' · ')],
+    ['상령일',a?`${a.sang}${sangSoon?' <b class="mk-cut">← 90일 안: 이 날 뒤에는 보험나이가 올라 보험료가 오를 수 있음</b>':''}`:'생년월일을 넣으면 자동'],
+    ['직업 · 운전',[i.job,i.drive].filter(Boolean).map(esc).join(' · ')||'확인 필요'],
+    ['보험료',N.rem?`월 ${won(N.now)}원 → <b>${won(N.after)}원</b> (${N.d>=0?'+':'−'}${won(Math.abs(N.d))}원 · 연 ${N.d>=0?'+':'−'}${won(Math.abs(N.d)*12)}원)`:`월 ${won(N.now)}원 · ${S.pol.length}건`],
+    ['계약',N.rem?`유지 ${N.keep} · 해지 ${N.cut} · 신규 ${N.nw}`:`${S.pol.length}건`],
+    ...(N.rem?[['보장 변화',`새로 생김 ${N.add} · 늘어남 ${N.up} · <b class="mk-cut">줄어듦 ${N.down} · 없어짐 ${N.gone}</b>`]]:[])
+  ].map(([k,v])=>`<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>`);
+  /* 오늘 목표 */
+  const goal=N.rem?[N.nw?`신규 ${N.nw}건 설명 · 청약 (상품설명서 · 비교안내확인서 자필)`:'',N.cut?`해지 ${N.cut}건: 신규 승인 · 보장 시작 뒤 정리하도록 순서 안내`:'',N.d>0?`보험료 증가(월 +${won(N.d)}원) 납득 · 감당 가능 여부 확인`:'',(N.down+N.gone)?`줄어드는 · 없어지는 보장 ${N.down+N.gone}개 하나씩 설명하고 동의 받기`:''].filter(Boolean)
+    :['지금 가입한 보장 설명 · 부족한 보장 짚기','다음 상담 약속 잡기'];
+  B.push(`<h2>오늘 미팅 목표</h2><ul class="dot chk">${goal.map(s=>`<li>☐ ${esc(s)}</li>`).join('')}</ul>`);
+  /* 꼭 짚을 것: 오른쪽 「컨설턴트 점검」과 같은 내용 */
+  const hot=A.filter(x=>x[0]==='down'||x[0]==='warn');
+  if(hot.length)B.push(`<h2>꼭 짚을 것 <span class="mini">(오른쪽 「컨설턴트 점검」)</span></h2><table class="g">${hot.map(([c,t,m])=>`<tr><td class="k ${c==='down'?'mk-cut':''}">☐ ${esc(t)}</td><td>${esc(m)}</td></tr>`).join('')}</table>`);
+  /* 계약별 판단 */
+  if(N.rem){const rows=S.pol.map((p,k)=>[p,k]).filter(([p])=>p.act!=='신규').map(([p,k])=>{const op=opinion(p),diff=op&&((p.act==='해지'&&op[0]==='keep')||(p.act==='유지'&&op[0]==='cut'));
+      return `<tr><td class="c">${no(k)}</td><td>${esc(p.co)} ${esc(p.nm)}</td><td class="c"><b class="${actCls(p.act)}">${esc(p.act)}</b></td><td>${op?esc(op[1]+' · '+op[2]):''}${diff?' <b class="mk-cut">← 결정과 의견이 다름: 불이익 설명</b>':''}</td></tr>`}).join('');
+    if(rows)B.push(`<h2>기존 계약 판단</h2><table class="ov"><tr><th style="width:8%">No</th><th>계약</th><th style="width:10%">결정</th><th style="width:42%">도우미 의견</th></tr>${rows}</table>`)}
+  /* 크게 바뀌는 보장 */
+  if(N.rem){const big=(k,f)=>N.R.filter(x=>k.includes(x.d.k)).sort((x,y)=>f(y)-f(x)).slice(0,6);
+    const dn=big(['down','gone'],x=>x.d.b.s-x.d.a.s),up=big(['up','new'],x=>x.d.a.s-x.d.b.s);
+    const li=x=>`<li>${esc(noRed(x.c[2]))}: ${esc(covShow(x.d.b))} → <b>${esc(covShow(x.d.a))}</b></li>`;
+    B.push(`<h2>크게 바뀌는 보장</h2><div class="mt-2c"><div><div class="mt-h mk-cut">줄어듦 · 없어짐</div><ul class="dot">${dn.map(li).join('')||'<li>없음</li>'}</ul></div><div><div class="mt-h mk-up">늘어남 · 새로 생김</div><ul class="dot">${up.map(li).join('')||'<li>없음</li>'}</ul></div></div>`)}
+  /* 예상 질문 */
+  const qa=[];
+  if(N.rem&&N.d>0)qa.push(['보험료가 왜 올라요?',`늘어나는 보장(${N.up+N.add}개)을 표로 보여 주고, 월 +${won(N.d)}원 · 연 +${won(N.d*12)}원을 그대로 말씀드립니다. 부담되면 납입기간 · 담보를 줄인 안도 비교.`]);
+  if(N.rem&&N.cut)qa.push(['지금 보험 깨면 손해 아니에요?','해약환급금 조회 결과(낸 돈 vs 받을 돈)를 숫자로 보여 드립니다. 납입완료 · 옛 실손은 유지 권장. 감액완납 등 다른 방법도 안내.']);
+  if(N.nw)qa.push(['언제부터 보장돼요?','청약 · 승인 뒤 시작. 암 등은 면책 90일 · 감액 기간이 있을 수 있음 → 그동안 기존 계약 유지.']);
+  if(S.pol.some(p=>tags(p).includes('갱신')))qa.push(['갱신형이 뭐예요?','정해진 기간마다 보험료를 다시 계산합니다. 나이가 들수록 오를 수 있음을 숨기지 말고 설명.']);
+  if(S.pol.some(p=>tags(p).includes('무해지')))qa.push(['중간에 깨면 돈 돌려받아요?','무해지 · 미지급형은 납입 기간 중 해지하면 돌려받는 돈이 없거나 적습니다(그래서 보험료가 낮음).']);
+  qa.push(['다른 데가 더 싸던데요?','특정 회사를 깎아내리지 말고, 같은 보장 · 같은 기간 기준으로 비교한 표를 보여 드립니다.']);
+  B.push(`<h2>예상 질문 · 답변 준비</h2><table class="g">${qa.map(([q,ans])=>`<tr><td class="k">${esc(q)}</td><td>${esc(ans)}</td></tr>`).join('')}</table><div class="mini">단정(“무조건”, “반드시 나온다”) · 과장 · 불안 조장 · 다른 회사 비방은 금소법 위반이 될 수 있습니다.</div>`);
+  /* 물어볼 것 · 챙길 것 */
+  const ask=[...xlines(S.check),'최근 3개월 · 1년 · 5년 안의 진찰 · 입원 · 수술 · 추가검사 · 투약(간편심사면 그 상품 고지 기간)','직업 · 직무 변경, 영업용 운전 · 오토바이 여부'];
+  B.push(`<h2>고객에게 물어볼 것</h2><ul class="dot chk">${ask.map(s=>`<li>☐ ${esc(s)}</li>`).join('')}</ul>`);
+  const docs=['신분증','기존 보험증권(또는 보장분석 리포트)',N.nw?'가입제안서 · 상품설명서 · 약관':'',N.nw?'보험료 자동이체 계좌':'',N.rem&&N.cut&&N.nw?'비교안내확인서(갈아타기 안내 · 고객 자필)':'','고객용 「전 · 후 비교」 자료 · 「신규가입 안내」 출력본'].filter(Boolean);
+  B.push(`<h2>챙길 서류</h2><ul class="dot chk">${docs.map(s=>`<li>☐ ${esc(s)}</li>`).join('')}</ul>`);
+  const memo=[...xlines(S.consult),...xlines(S.memo)];
+  if(memo.length)B.push(`<h2>상담 메모</h2><ul class="dot">${memo.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`);
+  B.push(`<div class="mini" style="margin-top:4mm">설계사 도우미가 입력 자료로 자동 정리한 내부 자료입니다. 숫자는 원본 증권 · 제안서와 대조한 뒤 쓰세요.</div>`);
+  return B}
+const MCSS=`.gdoc .mt-kpi{display:flex;gap:3mm;align-items:stretch}.gdoc .mt-kpi>div{flex:1;border:1px solid #CBD5E1;padding:3mm;text-align:center;background:#F8FAFC}
+.gdoc .mt-kpi>div.ar{flex:0 0 6mm;border:0;background:none;display:grid;place-items:center;font-size:22px;color:#64748B;padding:0}
+.gdoc .mt-kpi span{display:block;font-size:12.5px;color:#475569}.gdoc .mt-kpi b{display:block;font-size:22px;margin-top:1mm}.gdoc .mt-kpi small{display:block;font-size:11.5px;margin-top:.5mm}
+.gdoc .mt-cnt{display:flex;gap:3mm;flex-wrap:wrap;font-size:14px;font-weight:600}.gdoc .mt-cnt span{border:1px solid #CBD5E1;padding:1.2mm 3mm;border-radius:2mm}
+.gdoc .mt-sec{color:#fff;font-size:17px;font-weight:600;padding:1.6mm 3mm;margin-top:3mm}
+.gdoc .mt-cmp{margin-top:1.5mm}.gdoc .mt-cmp th,.gdoc .mt-cmp td{border:1px solid #CBD5E1;padding:1.5mm 2.2mm;font-size:13.4px;line-height:1.35}
+.gdoc .mt-cmp th.cat{background:#EEF2F7;color:#213A5C;font-size:14px}.gdoc .mt-cmp tr.h th{background:#F8FAFC;color:#475569;font-size:11.5px;font-weight:600;text-align:center}
+.gdoc .mt-cmp{table-layout:fixed}.gdoc .mt-cmp tr.h th{width:18%}.gdoc .mt-cmp tr.h th:first-child{width:46%}.gdoc .mt-cmp th.cat{width:auto}.gdoc .mt-cmp td.r{text-align:right;white-space:nowrap}.gdoc .mt-cmp td.c{text-align:center;white-space:nowrap;font-weight:600}
+.gdoc .mt-cmp tr.gone td,.gdoc .mt-cmp tr.down td{background:#FCEFEC}.gdoc .mt-cmp tr.new td,.gdoc .mt-cmp tr.up td{background:#EAF1FB}
+.gdoc .mk-new,.gdoc .mk-up{color:#2F5FB3}.gdoc .mk-cut,.gdoc .mk-down,.gdoc .mk-gone{color:#B4412F}.gdoc .mk-keep{color:#2F7D5B}.gdoc .mk-same{color:#64748B;font-weight:400!important}
+.gdoc ul.chk{list-style:none;padding-left:1mm}.gdoc .mt-2c{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.gdoc .mt-h{font-weight:600;font-size:13.5px;margin-bottom:1mm}`;
+(()=>{const st=document.createElement('style');st.textContent=MCSS;document.head.append(st)})();
+function vMeet(){
+  const nm=esc(S.info.name||'고객'),isB=meetTab==='brief';
+  $('#view').innerHTML=`<section class="panel">
+    <div class="row"><h2>상담 자료 · ${nm} 님</h2><div class="btns"><button type="button" class="primary" id="mtSave">${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button></div></div>
+    <div class="btns" role="tablist"><button type="button" role="tab" aria-selected="${!isB}" class="${!isB?'primary':''}" data-mt="cmp">👥 고객용 ${REMODEL()?'전 · 후 비교':'보장 현황'}</button><button type="button" role="tab" aria-selected="${isB}" class="${isB?'primary':''}" data-mt="brief">🗂️ 설계사용 미팅 브리핑</button></div>
+    <p class="note">${isB?'미팅 전에 보는 <b>내부 자료</b>입니다(고객에게 주지 마세요). 오른쪽 「컨설턴트 점검」, 3단계 유지/해지, 5단계 담보 비교, 1단계 메모 · 확인사항을 모아 체크리스트로 만듭니다.':'고객에게 드리는 A4 자료입니다(60대 눈높이 큰 글씨). 보험료 → 계약 정리 → 보장 전 · 후(구분 · 분류별, 줄어드는 보장도 모두) → 꼭 확인하실 점 → 유의 문구 순서입니다. 5단계에서 「표기 안 함」으로 뺀 담보는 나오지 않습니다. 주민번호 · 연락처 · 주소는 넣지 않습니다.'} 저장한 HTML을 열어 <b>Ctrl+P → PDF로 저장</b>하면 A4로 인쇄됩니다.</p>
+    ${S.pol.length?'':'<p class="note">계약이 없습니다. 2단계 「자료 올리기」나 3단계에서 계약을 넣어 주세요.</p>'}
+    <div class="gprev" id="mtprev" aria-label="미리보기"></div></section>`;
+  document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{meetTab=b.dataset.mt;vMeet()});
+  $('#mtSave').onclick=saveMeet;
+  const draw=()=>{const el=$('#mtprev');if(!el)return;el.innerHTML=`<div class="gdoc">${guidePages(isB?briefBlocks():cmpBlocks())}</div>`;el.firstElementChild.style.zoom=Math.min(1,(el.clientWidth-24)/(210*MMPX))};
+  (document.fonts?.ready||Promise.resolve()).then(()=>setTimeout(draw,0));
+}
+async function saveMeet(){const isB=meetTab==='brief',nm=S.info.name||'고객',t=isB?`${nm}님 미팅 브리핑(설계사용)`:`${nm}님 보험 ${REMODEL()?'전·후 비교':'보장 현황'}`;
+  const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(t)}</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}${GCSS}${MCSS}</style></head><body><div class="gdoc">${guidePages(isB?briefBlocks():cmpBlocks())}</div></body></html>`;
+  await saveFile(isB?`${nm}_미팅브리핑_설계사용.html`:`${nm}_${REMODEL()?'리모델링_전후비교':'보장현황'}.html`,html)}
 
 /* ── 엑셀 미리보기: 시트 모델을 그대로 표로 그리고, 칸을 고치면 S.xo(시트별 칸 덮어쓰기)에 저장 → 엑셀에도 반영 ── */
 let xlTab=0;
@@ -4150,8 +4271,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v107 · 2026.12.07';
+const APPVER='v108 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v108 8단계 상담 자료: 고객용 전·후 비교(A4 큰 글씨 · 줄어드는 보장 포함 · 유의문구) + 설계사용 미팅 브리핑(목표 · 꼭 짚을 것 · 계약 판단 · 예상 질문 · 물어볼 것 · 챙길 서류) HTML 저장'],
   ['2026.12.07','v107 고객정보에 월소득 · 통신사 · 연락처 · 주민번호 · 주소 · 자동차 만기(5대) 입력 → 엑셀 1번 시트 · 인쇄_0 연동. 연락처 · 주민번호 · 주소는 이 PC에만 저장(동기화 · 백업 제외)'],
   ['2026.12.07','v106 예외질환 결과를 표로(결과 · 병명·코드 · 조건 · 복사, 휴대폰은 위아래로)'],
   ['2026.12.07','v105 화면 다듬기: 글자 대비(금색 회사명 · 예외질환 배지) · 시세 띠 글자 최소 11px · 휴대폰 가로 밀림 · 전화번호 누르기 쉽게'],
