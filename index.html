@@ -826,6 +826,7 @@ button:disabled{opacity:.45;box-shadow:none}
 .seg button[aria-pressed="true"].on,.et-bar .seg button[aria-pressed="true"]{font-weight:700}
 .sec-head td{background:color-mix(in srgb,var(--sec) 16%,var(--paper));color:color-mix(in srgb,var(--sec) 40%,var(--ink));font-weight:700;letter-spacing:.04em}
 .chip{border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.po-grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.po-grp>b{flex-basis:100%}.po-grp .po-sub{font-weight:600;color:var(--muted);margin-left:4px}.po-grp label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}.po-grp input{width:20px;height:20px;min-height:0;margin:0}
 .rrn-pick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:4px 0}.rrn-pick label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}.rrn-pick input{width:20px;height:20px;min-height:0;margin:0}
 /* ── 아이콘(v112): 선 아이콘 크기 · 색 통일 ── */
 .ico{display:block;flex:none}
@@ -3452,13 +3453,15 @@ function vExcel(){
   const nEd=Object.values(S.xo||{}).reduce((a,o)=>a+Object.keys(o).length,0);
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>엑셀 만들기 · 미리보기</h2><div class="btns"><button type="button" id="xlReset" ${nEd?'':'disabled'}>고친 칸 되돌리기${nEd?` (${nEd})`:''}</button><button type="button" class="primary" id="mkXlsx">엑셀 저장</button></div></div>
-    <p class="note">PC에서 만들던 보험분석 엑셀과 같은 구조입니다. <b>1~3번 시트(고객정보 · 보험목록 · 보장분석, 노란 탭)는 입력용</b>이고, 인쇄 시트(인쇄_0~4)가 수식으로 연결돼 있어 엑셀에서 입력 시트를 고치면 인쇄 시트가 자동으로 바뀝니다(나이 · 보험나이 · 상령일, 보험료 합계, 담보 금액, 신규가입 안내 보험료, 보장 한눈에 금액). 계약 · 담보를 새로 넣거나 빼는 것은 이 화면에서 하고 엑셀을 다시 저장하세요. 월소득 · 통신사 · 연락처 · 주민번호(뒷자리는 가려서 인쇄) · 주소 · 자동차 만기는 <a href="#info">1. 고객정보</a>에 넣으면 엑셀에 함께 들어갑니다.</p>
+    <p class="note">PC에서 만들던 보험분석 엑셀과 같은 구조입니다. <b>1~3번 시트(고객정보 · 보험목록 · 보장분석, 노란 탭)는 입력용</b>이고, 인쇄 시트(인쇄_0~4)가 수식으로 연결돼 있어 엑셀에서 입력 시트를 고치면 인쇄 시트가 자동으로 바뀝니다(나이 · 보험나이 · 상령일, 보험료 합계, 담보 금액, 신규가입 안내 보험료, 보장 한눈에 금액). 계약 · 담보를 새로 넣거나 빼는 것은 이 화면에서 하고 엑셀을 다시 저장하세요. 월소득 · 통신사 · 연락처 · 주민번호 · 주소 · 자동차 만기는 <a href="#info">1. 고객정보</a>에 넣으면 엑셀에 함께 들어갑니다.</p>
     <p class="note">아래 미리보기는 <b>칸을 눌러 바로 고칠 수 있고</b>, 고친 칸(노란 테두리)은 저장하는 엑셀에 그대로 들어갑니다. 빨간 점선은 쪽 나눔입니다. 합계·증감은 엑셀을 열면 다시 계산됩니다. 계약·담보 자체를 바꾸려면 3·5단계에서 고치는 편이 좋습니다(줄 위치가 바뀌면 여기서 고친 칸이 엉뚱한 줄에 남을 수 있음).</p>
-    ${rem?`<div class="po-set" role="group" aria-label="인쇄 설정"><b>인쇄 설정</b>
-      <label><input type="checkbox" data-po="m" ${S.po?.m!==false?'checked':''}> 보험료: 매월 차액</label>
-      <label><input type="checkbox" data-po="y" ${S.po?.y!==false?'checked':''}> 보험료: 연(매년) 차액</label>
-      <label><input type="checkbox" data-po="d" ${S.po?.d!==false?'checked':''}> 보장비교: 증감 칸</label>
-      <span class="note">체크를 빼면 인쇄_1 · 인쇄_2에서 빠집니다 · 이 고객에 저장</span></div>`:''}
+    ${(()=>{const P=S.po||{},on=k=>P[k]!==false,ck=(k,l,v=on(k))=>`<label><input type="checkbox" data-po="${k}" ${v?'checked':''}> ${l}</label>`,hasR=S.pol.filter(isOld).some(p=>nOf(p.remain)>0);
+      return `<div class="po-set po-grp" role="group" aria-label="인쇄_1 보험료 표기"><b>인쇄_1 보험료 · 표기할 것</b>
+      ${rem?ck('m','월 증감 (매월 얼마 늘고 줄어드는지)')+ck('y','연 증감 (1년이면 얼마)'):ck('y','연 보험료 (월 × 12)')}
+      ${rem&&hasR||!rem?ck('t',rem?'총 납입예정 보험료 (앞으로 낼 돈 전·후)':'앞으로 낼 보험료'):''}
+      <span class="po-sub">표 칸:</span>${ck('cs','가입일',!!P.cs)}${ck('ce','만기일',!!P.ce)}${ck('cn','비고 (갱신 · 무해지 · 납입완료 등)')}
+      <span class="note">${rem?`월 · 연 증감을 둘 다 빼면 요약 줄이 없어집니다. `:''}가입일 · 만기일을 넣으면 상품명 칸이 좁아집니다 · 이 고객에 저장</span></div>
+      ${rem?`<div class="po-set po-grp" role="group" aria-label="인쇄_2 보장비교 표기"><b>인쇄_2 보장비교 · 표기할 것</b>${ck('d','증감 칸')}<span class="note">이 고객에 저장</span></div>`:''}`})()}
     <div class="po-set">${rrnPick('rrnX')}<span class="note">${S.rrnFull?'엑셀에 주민번호 전체가 들어갑니다(1번 시트 · 인쇄_0). 파일을 밖으로 보낼 때 조심하세요.':'엑셀 어디에도 뒷자리 6자리가 들어가지 않습니다.'} 1. 고객정보의 선택과 같습니다.</span></div>
     <div class="btns" role="tablist">${sheets.map((s,i)=>`<button type="button" role="tab" aria-selected="${i===xlTab}" class="${i===xlTab?'primary':''}" data-xt="${i}">${esc(s.name)}</button>`).join('')}</div>
     ${sheets[xlTab]?.covAt||/인쇄_[24]/.test(sheets[xlTab]?.name||'')?`<p class="note">☑ <b>${sheets[xlTab]?.covCell?'담보 이름 앞':'표 왼쪽 「인쇄」 칸'}</b>의 체크를 빼면 그 담보가 인쇄_2 · 인쇄_4에서 빠집니다(금액은 보장분석 시트에 그대로 · 5단계 담보 비교의 체크와 같음).</p>`+hidPickHTML():''}
@@ -3471,7 +3474,7 @@ function vExcel(){
   $('#mkXlsx').onclick=makeXlsx; if(rem)$('#mkGuide').onclick=saveGuide;
   $('#xlReset').onclick=()=>{S.xo={};save();vExcel();toast('고친 칸을 모두 되돌렸습니다')};
   document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{xlTab=+b.dataset.xt;vExcel()});
-  document.querySelectorAll('[data-po]').forEach(b=>b.onchange=()=>keepScroll(()=>{S.po={...(S.po||{}),[b.dataset.po]:b.checked};save();vExcel()}));
+  document.querySelectorAll('[data-po]').forEach(b=>b.onchange=()=>keepScroll(()=>{S.po={...(S.po||{}),[b.dataset.po]:b.checked};/* 칸 위치가 바뀌므로 인쇄_1 · 인쇄_2에서 고친 칸은 지움 */if(S.xo){delete S.xo[b.dataset.po==='d'?'인쇄_2_보장비교':'인쇄_1_보험료']}save();vExcel()}));
   document.querySelectorAll('#view input[data-hid]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>keepScroll(()=>{setHid(S.cov[+el.dataset.hid],!el.checked);vExcel()})});
   document.querySelectorAll('#view [data-unhid]').forEach(b=>b.onclick=()=>keepScroll(()=>{setHid(S.cov[+b.dataset.unhid],false);vExcel()}));
   if($('#hidAll2'))$('#hidAll2').onclick=()=>keepScroll(()=>{S.hid={};save();vExcel()});
@@ -3721,62 +3724,80 @@ function xCheck(){
   sh.area=`$A$1:$B$${r-1}`;sh.tab='C2703A';return sh}
 
 function xPrem(){
-  const ST=!REMODEL();
+  const ST=!REMODEL(),PO=S.po||{};
   const pols=polOrder();
   const oldP=S.pol.filter(isOld);
-  const HR=!ST&&oldP.some(p=>nOf(p.remain)>0),SH=HR?3:0;
+  /* v114 인쇄 설정: m 월 증감 · y 연 증감 · t 총 납입예정 · cs 가입일 · ce 만기일 · cn 비고 (cs·ce 기본 끔, 나머지 기본 켬) */
+  const pm=PO.m!==false,py=PO.y!==false,pt=PO.t!==false,cS=!!PO.cs,cE=!!PO.ce,cN=PO.cn!==false;
+  const HR=!ST&&pt&&oldP.some(p=>nOf(p.remain)>0),SH=HR?3:0;
+  /* 표 칸: 조치(No) · 보험사 · 상품명 · 납입기간 · [가입일] · [만기일] · 월보험료 · [비고] */
+  const COLS=[{k:'act',h:ST?'No':'조치',w:8},{k:'co',h:'보험사',w:11},{k:'nm',h:'상품명',w:41},{k:'term',h:'납입기간',w:16},...(cS?[{k:'start',h:'가입일',w:12}]:[]),...(cE?[{k:'end',h:'만기일',w:12}]:[]),{k:'prem',h:'월보험료(원)',w:13},...(cN?[{k:'note',h:'비고',w:12}]:[])];
+  COLS[2].w=Math.max(25,41-(cS?12:0)-(cE?12:0)+(cN?0:12));
+  const LC=COLS.length-1,W={};COLS.forEach((c,i)=>W[i]=c.w);
+  /* 위쪽 4칸 상자: 칸 수에 맞춰 나눔 */
+  const BX={4:[[0,1],[2,2],[3,3],[4,4]],5:[[0,1],[2,2],[3,3],[4,5]],6:[[0,1],[2,2],[3,4],[5,6]],7:[[0,1],[2,2],[3,4],[5,7]]}[LC];
+  const A1=c=>xcol(BX[c][0])+'';
   /* v84: 빈 줄은 3줄만 남기고(엑셀에서 추가용), 줄 높이 · 글씨를 키워 A4 한 쪽을 채움 */
   const cap=Math.max(pols.length+3,HR?10:12),R1=10+SH,RN=R1+cap-1;
   const TOP=46+30+7.5+24+45.75+36+(HR?24+45.75+36:0)+7.5+30+27.75+(HR?34:20),RHP=Math.max(24,Math.min(56,Math.floor((1040-TOP)/cap))),FZ=RHP>=34?15:RHP>=28?14:12;
-  const sh=newSheet('인쇄_1_보험료',{0:8,1:11,2:41,3:16,4:13,5:12});sh.fitH=1;
-  band(sh,1,5,ST?'보험 보장분석 · 가입 현황':'보험 보장분석 · 리모델링 제안서',{sz:24,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},46);
-  band(sh,2,5,subLine(),{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,7.5);
+  const sh=newSheet('인쇄_1_보험료',W);sh.fitH=1;
+  band(sh,1,LC,ST?'보험 보장분석 · 가입 현황':'보험 보장분석 · 리모델링 제안서',{sz:24,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},46);
+  band(sh,2,LC,subLine(),{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,7.5);
   const bx={l:'DDE3EA',r:'DDE3EA',t:'DDE3EA',b:'DDE3EA'},LB={sz:12,b:1,color:XN,fill:XBAND,h:'center',wrap:1,bd:bx};
   const VB=(color,nf)=>({sz:18,b:1,color,fill:'F8FAFC',h:'center',shrink:1,bd:bx,nf});
   const put=(r,c0,c1,cell,st)=>{setC(sh,r,c0,cell);if(c1>c0){for(let c=c0+1;c<=c1;c++)setC(sh,r,c,{v:'',s:st});sh.merges.push(`${xcol(c0)}${r}:${xcol(c1)}${r}`)}};
-  const rg=col=>`$${col}$${R1}:$${col}$${RN}`,SI=k=>`SUMIF(${rg('A')},"${k}",${rg('E')})`;
+  const box=(r,i,cell,st)=>put(r,BX[i][0],BX[i][1],cell,st);
+  const PC=COLS.findIndex(c=>c.k==='prem'),PCL=xcol(PC);
+  const rg=col=>`$${col}$${R1}:$${col}$${RN}`,SI=k=>`SUMIF(${rg('A')},"${k}",${rg(PCL)})`;
   const nowv=premSum(isOld),canv=premSum(p=>p.act==='해지'),newv=premSum(p=>p.act==='신규'),aftv=premSum(isAfter);
   const s1=VB('000000','#,##0\\원;\\-#,##0\\원;\\-'),s2=VB(XR,'\\-#,##0\\원;\\-#,##0\\원;\\-'),s3=VB(XB,'\\+#,##0\\원;\\-#,##0\\원;\\-'),s4=VB(XN,'#,##0\\원;\\-#,##0\\원;\\-');
   const MS={sz:16,b:1,color:XN,fill:'FFFFFF',h:'center',wrap:1};
+  const a5=A1(0),b5=A1(1),c5=A1(2),d5=A1(3);/* 4칸 상자의 첫 칸 주소(열) */
   if(ST){
     const remv=oldP.reduce((a,p)=>a+nOf(p.remain),0);
-    put(4,0,1,{v:'보유 계약',s:LB},LB);put(4,2,2,{v:'현재 월보험료',s:LB},LB);put(4,3,3,{v:'연 보험료',s:LB},LB);put(4,4,5,{v:'앞으로 낼 보험료',s:LB},LB);setH(sh,4,24);
-    const sc=VB('000000','0\\건');put(5,0,1,{f:`COUNTA(${rg('B')})`,v:pols.length,s:sc},sc);put(5,2,2,{f:`SUM(${rg('E')})`,v:nowv,s:s4},s4);put(5,3,3,{f:'C5*12',v:nowv*12,s:s1},s1);put(5,4,5,{f:'보험목록!K3',v:remv,s:s1},s1);setH(sh,5,45.75);
-    put(6,0,5,{f:`"연 보험료 "&TEXT(C5*12,"#,##0")&"원"&IF(E5>0,"  ·  앞으로 낼 보험료 "&TEXT(E5,"#,##0")&"원","")`,v:`연 보험료 ${nfmt(nowv*12)}원`+(remv?`  ·  앞으로 낼 보험료 ${nfmt(remv)}원`:''),s:MS},{sz:16,fill:'FFFFFF'});setH(sh,6,36);
+    box(4,0,{v:'보유 계약',s:LB},LB);box(4,1,{v:'현재 월보험료',s:LB},LB);box(4,2,{v:'연 보험료',s:LB},LB);box(4,3,{v:'앞으로 낼 보험료',s:LB},LB);setH(sh,4,24);
+    const sc=VB('000000','0\\건');box(5,0,{f:`COUNTA(${rg('B')})`,v:pols.length,s:sc},sc);box(5,1,{f:`SUM(${rg(PCL)})`,v:nowv,s:s4},s4);box(5,2,{f:`${b5}5*12`,v:nowv*12,s:s1},s1);box(5,3,{f:'보험목록!K3',v:remv,s:s1},s1);setH(sh,5,45.75);
+    if(py||(pt&&remv)){put(6,0,LC,{f:(py?`"연 보험료 "&TEXT(${b5}5*12,"#,##0")&"원"`:'""')+(pt?`&IF(${d5}5>0,"${py?'  ·  ':''}앞으로 낼 보험료 "&TEXT(${d5}5,"#,##0")&"원","")`:''),v:[py?`연 보험료 ${nfmt(nowv*12)}원`:'',pt&&remv?`앞으로 낼 보험료 ${nfmt(remv)}원`:''].filter(Boolean).join('  ·  '),s:MS},{sz:16,fill:'FFFFFF'});setH(sh,6,36)}
+    else setH(sh,6,7.5);
   }else{
-    put(4,0,1,{v:'현재 월보험료',s:LB},LB);put(4,2,2,{v:'해지 보험료',s:LB},LB);put(4,3,3,{v:'신규 보험료',s:LB},LB);put(4,4,5,{v:'컨설팅 후 월보험료',s:LB},LB);setH(sh,4,24);
-    put(5,0,1,{f:`${SI('유지')}+${SI('해지')}`,v:nowv,s:s1},s1);put(5,2,2,{f:SI('해지'),v:canv,s:s2},s2);put(5,3,3,{f:SI('신규'),v:newv,s:s3},s3);put(5,4,5,{f:'A5-C5+D5',v:aftv,s:s4},s4);setH(sh,5,45.75);
-    /* 인쇄 설정(엑셀 화면 체크): 매월 · 매년 차액을 넣고 뺌 */
-    const pm=S.po?.m!==false,py=S.po?.y!==false,dl=aftv-nowv;
-    const lj=(d,w)=>pm?`매월 ${nfmt(d)}원 ${w}`+(py?`  (연 ${nfmt(d*12)}원)`:''):`매년 ${nfmt(d*12)}원 ${w}`;
-    const lf=(d,w)=>pm?`"매월 "&TEXT(${d},"#,##0")&"원 ${w}"`+(py?`&"  (연 "&TEXT((${d})*12,"#,##0")&"원)"`:''):`"매년 "&TEXT((${d})*12,"#,##0")&"원 ${w}"`;
-    if(pm||py){const msg=dl<0?'▼ '+lj(-dl,'절감'):dl>0?'▲ '+lj(dl,'증가'):'변동 없음';
-      put(6,0,5,{f:`IF(E5<A5,"▼ "&${lf('A5-E5','절감')},IF(E5>A5,"▲ "&${lf('E5-A5','증가')},"변동 없음"))`,v:msg,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,6,36)}
+    box(4,0,{v:'현재 월보험료',s:LB},LB);box(4,1,{v:'해지 보험료',s:LB},LB);box(4,2,{v:'신규 보험료',s:LB},LB);box(4,3,{v:'컨설팅 후 월보험료',s:LB},LB);setH(sh,4,24);
+    box(5,0,{f:`${SI('유지')}+${SI('해지')}`,v:nowv,s:s1},s1);box(5,1,{f:SI('해지'),v:canv,s:s2},s2);box(5,2,{f:SI('신규'),v:newv,s:s3},s3);box(5,3,{f:`${a5}5-${b5}5+${c5}5`,v:aftv,s:s4},s4);setH(sh,5,45.75);
+    /* 월 증감 · 연 증감: 둘 다 · 하나만 · 둘 다 안 함 */
+    const dl=aftv-nowv,w=d=>d<0?'절감':'증가';
+    const lj=d=>[pm?`월 ${nfmt(Math.abs(d))}원 ${w(d)}`:'',py?`연 ${nfmt(Math.abs(d)*12)}원 ${w(d)}`:''].filter(Boolean).join('  ·  ');
+    const lf=(x,ww)=>[pm?`"월 "&TEXT(${x},"#,##0")&"원 ${ww}"`:'',py?`"연 "&TEXT((${x})*12,"#,##0")&"원 ${ww}"`:''].filter(Boolean).join('&"  ·  "&');
+    if(pm||py){const msg=dl<0?'▼ '+lj(dl):dl>0?'▲ '+lj(dl):'보험료 변동 없음';
+      put(6,0,LC,{f:`IF(${d5}5<${a5}5,"▼ "&${lf(`${a5}5-${d5}5`,'절감')},IF(${d5}5>${a5}5,"▲ "&${lf(`${d5}5-${a5}5`,'증가')},"보험료 변동 없음"))`,v:msg,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,6,36)}
     else setH(sh,6,7.5);
   }
   if(HR){
     const now=oldP.reduce((a,p)=>a+nOf(p.remain),0),cut=S.pol.filter(p=>p.act==='해지').reduce((a,p)=>a+nOf(p.remain),0);
     const nw=S.pol.filter(p=>p.act==='신규').reduce((a,p)=>a+(nOf(p.remain)||(+p.prem||0)*months(p.term)),0),aft=now-cut+nw;
-    put(7,0,1,{v:'현재 총 납입예정',s:LB},LB);put(7,2,2,{v:'해지 납입예정',s:LB},LB);put(7,3,3,{v:'신규 납입예정',s:LB},LB);put(7,4,5,{v:'컨설팅 후 총 납입예정',s:LB},LB);setH(sh,7,24);
-    put(8,0,1,{f:'보험목록!K3',v:now,s:s1},s1);put(8,2,2,{f:'보험목록!K4',v:cut,s:s2},s2);put(8,3,3,{f:'보험목록!K5',v:nw,s:s3},s3);put(8,4,5,{f:'A8-C8+D8',v:aft,s:s4},s4);setH(sh,8,45.75);
+    box(7,0,{v:'현재 총 납입예정',s:LB},LB);box(7,1,{v:'해지 납입예정',s:LB},LB);box(7,2,{v:'신규 납입예정',s:LB},LB);box(7,3,{v:'컨설팅 후 총 납입예정',s:LB},LB);setH(sh,7,24);
+    box(8,0,{f:'보험목록!K3',v:now,s:s1},s1);box(8,1,{f:'보험목록!K4',v:cut,s:s2},s2);box(8,2,{f:'보험목록!K5',v:nw,s:s3},s3);box(8,3,{f:`${a5}8-${b5}8+${c5}8`,v:aft,s:s4},s4);setH(sh,8,45.75);
     const d2=aft-now,pc=now?Math.abs(d2)/now*100:0,m2=d2<0?`▼ 총 납입예정 보험료 ${nfmt(-d2)}원 절감  (${pc.toFixed(1)}% 감소)`:d2>0?`▲ 총 납입예정 보험료 ${nfmt(d2)}원 증가  (${pc.toFixed(1)}% 증가)`:'총 납입예정 보험료 변동 없음';
-    put(9,0,5,{f:'IF(E8<A8,"▼ 총 납입예정 보험료 "&TEXT(A8-E8,"#,##0")&"원 절감  ("&TEXT(IF(A8=0,0,(A8-E8)/A8),"0.0%")&" 감소)",IF(E8>A8,"▲ 총 납입예정 보험료 "&TEXT(E8-A8,"#,##0")&"원 증가  ("&TEXT(IF(A8=0,0,(E8-A8)/A8),"0.0%")&" 증가)","총 납입예정 보험료 변동 없음"))',v:m2,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,9,36);
+    const A=a5+'8',E=d5+'8';
+    put(9,0,LC,{f:`IF(${E}<${A},"▼ 총 납입예정 보험료 "&TEXT(${A}-${E},"#,##0")&"원 절감  ("&TEXT(IF(${A}=0,0,(${A}-${E})/${A}),"0.0%")&" 감소)",IF(${E}>${A},"▲ 총 납입예정 보험료 "&TEXT(${E}-${A},"#,##0")&"원 증가  ("&TEXT(IF(${A}=0,0,(${E}-${A})/${A}),"0.0%")&" 증가)","총 납입예정 보험료 변동 없음"))`,v:m2,s:MS},{sz:16,fill:'FFFFFF'});setH(sh,9,36);
   }
   setH(sh,7+SH,7.5);
-  band(sh,8+SH,5,'가입 보험 내역',{sz:15,b:1,color:XN,fill:XBAND,h:'left',wrap:1,bd:{b:XN,w:'medium'}},30);
-  const HD={sz:13,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1,bd:bx};[ST?'No':'조치','보험사','상품명','납입기간','월보험료(원)','비고'].forEach((t,k)=>setC(sh,9+SH,k,{v:t,s:HD}));setH(sh,9+SH,27.75);
-  const STY=[{sz:FZ,b:1,color:'000000',h:'center',wrap:1},{sz:FZ,b:1,color:'000000',h:'left',shrink:1},{sz:FZ,b:1,color:'000000',h:'left',shrink:1},{sz:FZ,b:1,color:'000000',h:'center',shrink:1},{sz:FZ,b:1,color:'000000',h:'right',shrink:1,nf:'#,##0;\\-#,##0;\\-'},{sz:FZ-1,b:1,color:'000000',h:'center',shrink:1}];
+  band(sh,8+SH,LC,'가입 보험 내역',{sz:15,b:1,color:XN,fill:XBAND,h:'left',wrap:1,bd:{b:XN,w:'medium'}},30);
+  const HD={sz:13,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1,bd:bx};COLS.forEach((c,k)=>setC(sh,9+SH,k,{v:c.h,s:HD}));setH(sh,9+SH,27.75);
+  const ST1={act:{sz:FZ,b:1,color:'000000',h:'center',wrap:1},co:{sz:FZ,b:1,color:'000000',h:'left',shrink:1},nm:{sz:FZ,b:1,color:'000000',h:'left',shrink:1},term:{sz:FZ,b:1,color:'000000',h:'center',shrink:1},
+    start:{sz:FZ-1,b:1,color:'000000',h:'center',shrink:1,nf:DNF},end:{sz:FZ-1,b:1,color:'000000',h:'center',shrink:1,nf:DNF},prem:{sz:FZ,b:1,color:'000000',h:'right',shrink:1,nf:'#,##0;\\-#,##0;\\-'},note:{sz:FZ-1,b:1,color:'000000',h:'center',shrink:1}};
   /* 각 줄은 2번 시트(보험목록)의 같은 순서 줄을 읽는다 */
   for(let k=0;k<cap;k++){const r=R1+k,x=pols[k],q=11+k,E=`보험목록!$C${q}&보험목록!$D${q}=""`;setH(sh,r,RHP);
-    const vals=x?[ST?k+1:x.act,x.co||'',String(x.nm||'').replace(/\(무배당\)|\(무\)|무배당/g,'').trim(),x.term||'',live(x)?(+x.prem||0):0,live(x)?(x.note||'').replace(/,/g,'·'):'납입완료']:['','','','','',''];
-    const fs=[`IF(${E},"",보험목록!${ST?'A':'B'}${q})`,`보험목록!C${q}&""`,`TRIM(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(보험목록!D${q}&"","(무배당)",""),"(무)",""),"무배당",""))`,`보험목록!E${q}&""`,`IF(${E},"",IF(보험목록!I${q}="Y",0,N(보험목록!H${q})))`,`IF(${E},"",IF(보험목록!I${q}="Y","납입완료",SUBSTITUTE(보험목록!J${q}&"",",","·")))`];
-    STY.forEach((st,ci)=>{const ft=[1,2,3,5].includes(ci)&&vals[ci]?fitTxt(vals[ci],sh.widths[ci],st.sz,RHP):null;setC(sh,r,ci,{f:fs[ci],v:vals[ci],s:ft?{...st,sz:ft.sz,wrap:ft.wrap?1:0,shrink:ft.wrap?0:1}:st})})}
+    const dv=s=>{const d=xdate(s);return typeof d==='number'?d:(s||'')};
+    const V=x?{act:ST?k+1:x.act,co:x.co||'',nm:String(x.nm||'').replace(/\(무배당\)|\(무\)|무배당/g,'').trim(),term:x.term||'',start:dv(x.start),end:x.end?dv(x.end):((String(x.term||'').match(/납\s*(.+)$/)||[])[1]||(String(x.term||'').match(/(\d+\s*세|종신)\s*만기/)||[])[1]||'').replace(/만기/,'').trim(),prem:live(x)?(+x.prem||0):0,note:live(x)?(x.note||'').replace(/,/g,'·'):'납입완료'}:{};
+    const F={act:`IF(${E},"",보험목록!${ST?'A':'B'}${q})`,co:`보험목록!C${q}&""`,nm:`TRIM(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(보험목록!D${q}&"","(무배당)",""),"(무)",""),"무배당",""))`,term:`보험목록!E${q}&""`,
+      start:`IF(보험목록!F${q}="","",보험목록!F${q})`,end:`IF(보험목록!G${q}<>"",보험목록!G${q},IFERROR(TRIM(SUBSTITUTE(MID(보험목록!E${q},FIND("납",보험목록!E${q})+1,20),"만기","")),IF(ISNUMBER(SEARCH("만기",보험목록!E${q})),TRIM(SUBSTITUTE(보험목록!E${q},"만기","")),"")))`,prem:`IF(${E},"",IF(보험목록!I${q}="Y",0,N(보험목록!H${q})))`,note:`IF(${E},"",IF(보험목록!I${q}="Y","납입완료",SUBSTITUTE(보험목록!J${q}&"",",","·")))`};
+    COLS.forEach((c,ci)=>{const st=ST1[c.k],v=V[c.k]??'',ft=['co','nm','term','note'].includes(c.k)&&v?fitTxt(v,c.w,st.sz,RHP):null;setC(sh,r,ci,{f:F[c.k],v,s:ft?{...st,sz:ft.sz,wrap:ft.wrap?1:0,shrink:ft.wrap?0:1}:st})})}
   const FR=RN+1;
-  band(sh,FR,5,ST?'※ 납입완료 보험은 월보험료에서 제외  ·  앞으로 낼 보험료는 보장분석 조회 기준이며 갱신 인상분은 반영되지 않았습니다':'※ 해지 = 취소선(해지 예정)  ·  신규 = 파란색(신규 가입)  ·  납입완료 보험은 월보험료에서 제외'+(HR?'\n※ 총 납입예정 = 앞으로 낼 보험료 합계 (신규 = 월보험료 × 납입개월) · 갱신 인상분 미반영':''),{sz:10,color:XG,fill:'FFFFFF',h:'left',wrap:1},HR?34:20);
-  sh.cf.push({sq:`A${R1}:F${RN}`,rules:[{f:`$A${R1}="해지"`,d:{color:'A9B2BD',strike:1,fill:'FCEFEC'},t:(g,r)=>g('A',r)==='해지'},{f:`$A${R1}="신규"`,d:{color:XB,b:1,fill:'EAF2FD'},t:(g,r)=>g('A',r)==='신규'},{f:`$B${R1}<>""`,d:{bd:{b:'DDE3EA'}},t:(g,r)=>g('B',r)!==''}]});
-  sh.area=`$A$1:$F$${FR}`;if(!ST)sh.dv.push({sq:`A${R1}:A${RN}`,list:'유지,해지,신규'});sh.tab=XN;
+  band(sh,FR,LC,ST?'※ 납입완료 보험은 월보험료에서 제외  ·  앞으로 낼 보험료는 보장분석 조회 기준이며 갱신 인상분은 반영되지 않았습니다':'※ 해지 = 취소선(해지 예정)  ·  신규 = 파란색(신규 가입)  ·  납입완료 보험은 월보험료에서 제외'+(HR?'\n※ 총 납입예정 = 앞으로 낼 보험료 합계 (신규 = 월보험료 × 납입개월) · 갱신 인상분 미반영':''),{sz:10,color:XG,fill:'FFFFFF',h:'left',wrap:1},HR?34:20);
+  const LL=xcol(LC);
+  sh.cf.push({sq:`A${R1}:${LL}${RN}`,rules:[{f:`$A${R1}="해지"`,d:{color:'A9B2BD',strike:1,fill:'FCEFEC'},t:(g,r)=>g('A',r)==='해지'},{f:`$A${R1}="신규"`,d:{color:XB,b:1,fill:'EAF2FD'},t:(g,r)=>g('A',r)==='신규'},{f:`$B${R1}<>""`,d:{bd:{b:'DDE3EA'}},t:(g,r)=>g('B',r)!==''}]});
+  sh.area=`$A$1:$${LL}$${FR}`;if(!ST)sh.dv.push({sq:`A${R1}:A${RN}`,list:'유지,해지,신규'});sh.tab=XN;
   subLink(sh,false);
-  sh.widths[7]=60;setC(sh,1,7,{v:'※ 2번 시트(보험목록)와 연결돼 있습니다. 보험목록에서 조치·금액·납입완료를 고치면 이 표와 합계가 자동으로 바뀝니다. H열은 인쇄되지 않습니다.',s:{sz:9,color:XR}});
+  const NC=LC+2;sh.widths[NC]=60;setC(sh,1,NC,{v:`※ 2번 시트(보험목록)와 연결돼 있습니다. 보험목록에서 조치·금액·납입완료를 고치면 이 표와 합계가 자동으로 바뀝니다. ${xcol(NC)}열은 인쇄되지 않습니다.`,s:{sz:9,color:XR}});
   return sh}
 
 function xCov(){
@@ -4405,8 +4426,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v113 · 2026.12.07';
+const APPVER='v114 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v114 인쇄_1 보험료: 월 증감·연 증감·총 납입예정·가입일·만기일·비고 선택'],
   ['2026.12.07','v113 주민번호 가리기/다 표시 선택, 엑셀 미리보기 수정 고객자료 반영'],
   ['2026.12.07','v112 이모지 아이콘을 선 아이콘으로'],
   ['2026.12.07','v111 색 대비·버튼 디자인 정리'],
