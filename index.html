@@ -1932,8 +1932,15 @@ const save=()=>{if(IS_SITE0&&!UID)return;try{localStorage.setItem(NS(KEY),JSON.s
 /* v107 연락처 · 주민번호 · 주소: 고객 기록(S)과 따로 이 PC 브라우저에만 저장 — 금고 동기화 · 백업 파일 · 자동 읽기에 들어가지 않음 */
 const PIIK=()=>'bohum-pii'+(UID?'@'+UID:'');
 const piiAll=()=>{try{return JSON.parse(localStorage.getItem(PIIK()))||{}}catch(e){return{}}};
-const pii=()=>(S.cid&&piiAll()[S.cid])||{};
-function piiSet(k,v){S.cid=S.cid||uid();const A=piiAll(),o={...(A[S.cid]||{}),[k]:v};if(Object.values(o).some(Boolean))A[S.cid]=o;else delete A[S.cid];try{localStorage.setItem(PIIK(),JSON.stringify(A))}catch(e){}}
+/* v118 연락처 · 주민번호: 숫자만 넣어도 하이픈 자동(01012345678 → 010-1234-5678, 6311151234567 → 631115-1234567) */
+const fmtTel=v=>{const s=String(v||'').trim(),d=s.replace(/\D/g,'');if(!d||/[^\d\s\-.()]/.test(s))return s;
+  if(/^02/.test(d))return d.length===9?d.replace(/^(02)(\d{3})(\d{4})$/,'$1-$2-$3'):d.length===10?d.replace(/^(02)(\d{4})(\d{4})$/,'$1-$2-$3'):s;
+  if(d.length===11)return d.replace(/^(\d{3})(\d{4})(\d{4})$/,'$1-$2-$3');
+  if(d.length===10)return d.replace(/^(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3');
+  if(d.length===8&&/^1[5-9]/.test(d))return d.replace(/^(\d{4})(\d{4})$/,'$1-$2');return s};
+const fmtRrn=v=>{const s=String(v||'').trim(),d=s.replace(/\D/g,'');return /\*/.test(s)||d.length!==13?s:d.slice(0,6)+'-'+d.slice(6)};
+const pii=()=>{const o=(S.cid&&piiAll()[S.cid])||{};return o.phone||o.rrn?{...o,phone:fmtTel(o.phone),rrn:fmtRrn(o.rrn)}:o};
+function piiSet(k,v){if(k==='phone')v=fmtTel(v);if(k==='rrn')v=fmtRrn(v);S.cid=S.cid||uid();const A=piiAll(),o={...(A[S.cid]||{}),[k]:v};if(Object.values(o).some(Boolean))A[S.cid]=o;else delete A[S.cid];try{localStorage.setItem(PIIK(),JSON.stringify(A))}catch(e){}}
 function piiDel(id){const A=piiAll();if(A[id]){delete A[id];try{localStorage.setItem(PIIK(),JSON.stringify(A))}catch(e){}}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2773,6 +2780,7 @@ function vInfo(){
     $('#ageNote').textContent=a?`나이: ${ageTxt()} — 상담일 ${S.info.date||'(오늘)'} 기준, 엑셀에서도 생년월일·상담일을 고치면 자동 계산됩니다.`:(S.info.birth?'생년월일을 1973-09-26 처럼 적어 주세요.':'생년월일을 넣으면 만 나이 · 보험나이 · 상령일이 자동 계산됩니다.')};
   $('#view').querySelectorAll('input[data-k]').forEach(el=>{el.oninput=()=>{S.info[el.dataset.k]=el.value;S.example=false;if(el.dataset.k==='birth'||el.dataset.k==='date')ageSync();else drawSum();save()};
     /* 생년월일 · 상담일: 631115 · 1963.11.15 · 2026.12.02 같은 모양도 YYYY-MM-DD로 바꿔 계산 */
+    if(el.dataset.k==='agentPhone')el.onchange=()=>{const v=fmtTel(el.value);if(v!==el.value){el.value=v;S.info.agentPhone=v;drawSum();save()}};
     if(el.dataset.k==='birth'||el.dataset.k==='date')el.onchange=()=>{const v=normBirth(el.value);if(v!==el.value){el.value=v;S.info[el.dataset.k]=v;ageSync();save()}}});
   ageSync();
   document.querySelectorAll('.rrn-pick input').forEach(el=>el.onchange=()=>{S.rrnFull=el.value==='1';save();rrnShow()});
@@ -2781,7 +2789,8 @@ function vInfo(){
   if($('#p_rrn')){$('#p_rrn').onfocus=e=>{e.target.value=pii().rrn||''};$('#p_rrn').addEventListener('blur',rrnShow);rrnShow()}
   /* 연락처 · 주민번호 · 주소(이 PC에만). 주민번호를 넣고 생년월일이 비어 있으면 생년월일 · 성별 자동 */
   $('#view').querySelectorAll('input[data-p]').forEach(el=>{el.oninput=()=>{piiSet(el.dataset.p,el.value.trim());S.example=false;save()};
-    if(el.dataset.p==='rrn')el.onchange=()=>{const d=el.value.replace(/\D/g,'');if(d.length<7)return;const g=+d[6],cen={1:1900,2:1900,5:1900,6:1900,3:2000,4:2000,7:2000,8:2000,9:1800,0:1800}[g];
+    if(el.dataset.p==='phone')el.onchange=()=>{el.value=fmtTel(el.value);piiSet('phone',el.value)};
+    if(el.dataset.p==='rrn')el.onchange=()=>{el.value=fmtRrn(el.value);piiSet('rrn',el.value);const d=el.value.replace(/\D/g,'');if(d.length<7)return;const g=+d[6],cen={1:1900,2:1900,5:1900,6:1900,3:2000,4:2000,7:2000,8:2000,9:1800,0:1800}[g];
       if(!S.info.birth&&cen){S.info.birth=`${cen+ +d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4,6)}`;$('#i_birth').value=S.info.birth;ageSync()}
       if(!S.info.sex&&cen){S.info.sex=g%2?'남':'여';$('#i_sex').value=S.info.sex}save()}});
   $('#view').querySelectorAll('input[data-car]').forEach(el=>{const [k,f]=el.dataset.car.split('|');
@@ -3472,14 +3481,14 @@ function fitXl(){const w=$('#xlwrap');if(!w)return;const L=[...w.querySelectorAl
   L.forEach(td=>{let fs=parseFloat(td.style.fontSize)||14,n=0;const full=td.scrollWidth;fs=Math.max(7,fs*td.clientWidth/full);td.style.fontSize=fs.toFixed(1)+'px';while(td.scrollWidth>td.clientWidth+1&&fs>7&&n++<12){fs-=.5;td.style.fontSize=fs+'px'}})}
 /* v113 주민번호 뒷자리: 기본 가림(S.rrnFull=true면 다 표시). 가림이면 엑셀 파일 어디에도 뒷자리 6자리가 들어가지 않음 */
 const rrnMask=v=>{const d=String(v||'').replace(/\D/g,'');return d.length>=7?d.slice(0,6)+'-'+d[6]+'******':String(v||'')};
-const rrnOut=v=>S.rrnFull?String(v||''):rrnMask(v);
+const rrnOut=v=>S.rrnFull?fmtRrn(v):rrnMask(v);
 const rrnPick=id=>`<span class="rrn-pick" role="radiogroup" aria-label="주민번호 뒷자리"><b>주민번호 뒷자리</b><label><input type="radio" name="${id}" value="0" ${S.rrnFull?'':'checked'}> 가리기 (******)</label><label><input type="radio" name="${id}" value="1" ${S.rrnFull?'checked':''}> 다 표시</label></span>`;
 /* v113 미리보기에서 입력 시트(고객정보 · 보험목록 · 보장분석)를 고치면 → 고객 자료(S)에 되돌려 넣음.
    그래야 그 칸을 읽는 인쇄 시트 · 웹 화면 · 저장 값이 모두 함께 바뀜(엑셀 「제한된 보기」 · 한셀처럼 다시 계산 안 하는 경우에도). 처리 못 한 칸은 '안내 문구', 처리하면 true */
 function xlWriteBack(name,r,c,val){
   const s=v=>v==null?'':String(v).trim(),dt=v=>typeof v==='number'?new Date(Date.UTC(1899,11,30)+v*864e5).toISOString().slice(0,10):(normBirth(s(v))||s(v));
   if(name==='고객정보'){const L=infoLayout(),I=S.info;
-    const M={'4,1':['name'],'4,3':['agent'],'5,1':['date',dt],'5,3':['agentPhone'],'6,1':['job'],'6,3':['sex'],'7,1':['income'],'7,3':['birth',dt],'8,1':['drive'],'10,1':['carrier']}[r+','+c];
+    const M={'4,1':['name'],'4,3':['agent'],'5,1':['date',dt],'5,3':['agentPhone',v=>fmtTel(s(v))],'6,1':['job'],'6,3':['sex'],'7,1':['income'],'7,3':['birth',dt],'8,1':['drive'],'10,1':['carrier']}[r+','+c];
     if(M){I[M[0]]=(M[1]||s)(val);if(M[0]==='birth'||M[0]==='date'){const a=ageInfo();if(a)I.age=String(a.man)}return true}
     if(r===8&&c===3){if(ageInfo())return '만 나이는 생년월일로 자동 계산됩니다. 생년월일(D7)을 고쳐 주세요.';I.age=s(val);return true}
     if((r===9||r===10)&&c===3)return '보험나이 · 상령일은 생년월일로 자동 계산됩니다.';
@@ -3627,7 +3636,7 @@ const XN='3B5A7E',XT='5A9AA6',XB='3A6FC4',XR='D0604F',XG='5F6B7A',XBAND='EBF0F6'
 const nfmt=n=>Math.round(n).toLocaleString('en-US');
 const nOf=v=>+String(v||'').replace(/,/g,'')||0;
 const xlines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
-function subLine(first){const i=S.info;return (i.name||'')+' 님'+(i.date?`   |   ${first?'최초 ':''}상담일 `+i.date:'')+((i.agent||i.agentPhone)?'   |   담당 '+[i.agent,i.agentPhone].filter(Boolean).join(' '):'')}
+function subLine(first){const i=S.info;return (i.name||'')+' 님'+(i.date?`   |   ${first?'최초 ':''}상담일 `+i.date:'')+((i.agent||i.agentPhone)?'   |   담당 '+[i.agent,fmtTel(i.agentPhone)].filter(Boolean).join(' '):'')}
 const SECFILL={질병:'5A9AA6',상해:'D9955A',간병인:'9A85B8',치매:'C77D98',기타:'8A94A2'};
 
 function xInfo(){
@@ -3682,7 +3691,7 @@ function xInInfo(){
   band(sh,2,3,'파란 글씨 · 노란 칸에 입력하세요. 인쇄용 시트(인쇄_0~4)가 이 값을 그대로 가져갑니다. 회색 칸(나이 · 보험나이 · 상령일)은 생년월일 · 상담일로 자동 계산됩니다.',{sz:10,color:XG,h:'left',wrap:1},30);
   const BASE='IF($B$5="",TODAY(),$B$5)',hasB=!!pd(i.birth);
   const rows=[[4,'고객명',{v:i.name||''},'담당자',{v:i.agent||''}],
-    [5,'최초상담일',{v:xdate(i.date),nf:DNF},'담당자 연락처',{v:i.agentPhone||''}],
+    [5,'최초상담일',{v:xdate(i.date),nf:DNF},'담당자 연락처',{v:fmtTel(i.agentPhone)}],
     [6,'직업',{v:i.job||''},'성별',{v:i.sex||''}],
     [7,'월소득',{v:i.income||''},'생년월일',{v:hasB?xdate(i.birth):'',nf:DNF}],
     [8,'운전여부',{v:i.drive||''},'만 나이',hasB?{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y"))`,v:a?a.man:'',c:1}:{v:i.age?(+i.age||i.age):''}],
@@ -4489,8 +4498,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v117 · 2026.12.07';
+const APPVER='v118 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v118 연락처·주민번호 하이픈 자동'],
   ['2026.12.07','v117 알릴의무 한눈에 · 4가지 나란히 · 치매보험 · 처방조제 약 분류'],
   ['2026.12.07','v116 진료기록 정리해서 보기: 병명별·진료·세부·처방'],
   ['2026.12.07','v115 알릴의무 입원 이유 + 같은 기간 수술/시술 따로 표기'],
