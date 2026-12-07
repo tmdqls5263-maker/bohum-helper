@@ -3027,9 +3027,9 @@ const GCSS=`.gdoc{font-family:'Malgun Gothic','맑은 고딕','Nanum Gothic',san
 .gdoc .pno{position:absolute;right:12mm;bottom:2.5mm;font-size:9.5px;color:#94A3B8}`;
 (()=>{const st=document.createElement('style');st.textContent=GCSS+`.gprev{overflow:auto;background:var(--soft);padding:12px;border-radius:10px;max-height:80vh}.gprev .sheet{margin:0 auto 12px;box-shadow:0 1px 6px rgba(0,0,0,.18)}`;document.head.append(st)})();
 const MMPX=96/25.4;
-function guidePages(blocks=guideBlocks()){
+function guidePages(blocks=guideBlocks(),cls=''){
   const meas=document.createElement('div');
-  meas.className='gdoc';meas.style.cssText='position:absolute;left:-10000px;top:0;width:186mm;visibility:hidden';document.body.append(meas);
+  meas.className='gdoc '+cls;meas.style.cssText='position:absolute;left:-10000px;top:0;width:186mm;visibility:hidden';document.body.append(meas);
   const lim=277*MMPX+1,pages=[[]];
   for(const b of blocks){
     if(b.brk){if(pages[pages.length-1].length){pages.push([]);meas.innerHTML=''}continue}
@@ -3137,11 +3137,12 @@ const covShow=v=>v.s?manW(v.s):(v.txt||'–');
 function covDiff(c){const b=covVal(c,isOld),a=covVal(c,isAfter),hb=!!(b.s||b.txt),ha=!!(a.s||a.txt);
   if(!hb&&!ha)return null;
   if(!hb)return{b,a,k:'new',t:'새로 생김'};if(!ha)return{b,a,k:'gone',t:'없어짐'};
+  if((a.txt||b.txt)&&a.txt!==b.txt)return{b,a,k:'chg',t:'지급 방식 바뀜'};
   if(a.s>b.s)return{b,a,k:'up',t:'+'+manW(a.s-b.s)};if(a.s<b.s)return{b,a,k:'down',t:'−'+manW(b.s-a.s)};return{b,a,k:'same',t:'같음'}}
-function meetRows(){const H=hidSet();return S.cov.filter(c=>!H.has(c)).map(c=>({c,d:covDiff(c)})).filter(x=>x.d)}
-function meetNums(){const rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),n=k=>S.pol.filter(p=>p.act===k).length,R=meetRows();
-  const cnt=k=>R.filter(x=>x.d.k===k).length;
-  return{rem,now,after,d:after-now,keep:n('유지'),cut:n('해지'),nw:n('신규'),R,up:cnt('up'),down:cnt('down'),add:cnt('new'),gone:cnt('gone')}}
+function meetRows(all){const H=hidSet();return S.cov.filter(c=>!H.has(c)).map(c=>({c,d:covDiff(c)})).filter(x=>x.d&&(all||!S.mtSame||x.d.k!=='same'||!REMODEL()))}
+function meetNums(){const rem=REMODEL(),now=premSum(isOld),after=premSum(isAfter),n=k=>S.pol.filter(p=>p.act===k).length,R=meetRows(),RA=meetRows(true);
+  const cnt=k=>RA.filter(x=>x.d.k===k).length;
+  return{rem,now,after,d:after-now,keep:n('유지'),cut:n('해지'),nw:n('신규'),R,RA,up:cnt('up'),down:cnt('down'),add:cnt('new'),gone:cnt('gone'),same:cnt('same')}}
 const actCls=a=>({유지:'mk-keep',해지:'mk-cut',신규:'mk-new'}[a]||'');
 function cmpBlocks(){
   const i=S.info,N=meetNums(),d=i.date||'',ym=d?d.slice(0,4)+'년 '+(+d.slice(5,7))+'월':'';
@@ -3152,7 +3153,11 @@ function cmpBlocks(){
     :`<h2>보험료 한눈에</h2><div class="mt-kpi"><div><span>가입한 보험</span><b>${S.pol.length}건</b></div><div><span>지금 월보험료</span><b>${won(N.now)}원</b></div></div>`);
   /* 계약 정리 */
   B.push(`<h2>${N.rem?'계약 정리':'가입한 보험'}</h2><table class="ov"><tr><th style="width:8%">No</th><th style="width:16%">보험사</th><th>상품</th><th style="width:16%">월보험료</th>${N.rem?'<th style="width:13%">결정</th>':''}</tr>${S.pol.map((p,k)=>`<tr><td class="c">${no(k)}</td><td class="c">${esc(p.co)}</td><td>${esc(p.nm)}${tags(p).length?`<br><span class="mini">${esc(tags(p).join(' · '))}</span>`:''}</td><td class="r">${live(p)?won(+p.prem||0)+'원':'납입완료'}</td>${N.rem?`<td class="c"><b class="${actCls(p.act)}">${esc(p.act)}</b></td>`:''}</tr>`).join('')}</table>`);
-  if(N.rem)B.push(`<h2>보장이 이렇게 바뀝니다</h2><div class="mt-cnt"><span class="mk-new">새로 생김 ${N.add}</span><span class="mk-up">늘어남 ${N.up}</span><span class="mk-cut">줄어듦 ${N.down}</span><span class="mk-cut">없어짐 ${N.gone}</span></div><div class="mini">금액 단위: 만원(1억 = 10,000만). 파란색은 새로 생기거나 늘어나는 보장, 빨간색은 줄어들거나 없어지는 보장입니다.</div>`,{brk:1});
+  if(N.rem){const top=(ks,f)=>N.RA.filter(x=>ks.includes(x.d.k)).sort((x,y)=>f(y)-f(x)).slice(0,3),li=x=>`<li>${esc(noRed(x.c[2]))} &nbsp;${esc(covShow(x.d.b))} → <b>${esc(covShow(x.d.a))}</b></li>`;
+    const up=top(['up','new'],x=>x.d.a.s-x.d.b.s),dn=top(['down','gone'],x=>x.d.b.s-x.d.a.s);
+    B.push(`<h2>보장이 이렇게 바뀝니다</h2><div class="mt-cnt"><span class="mk-new">새로 생김 ${N.add}</span><span class="mk-up">늘어남 ${N.up}</span><span class="mk-cut">줄어듦 ${N.down}</span><span class="mk-cut">없어짐 ${N.gone}</span>${N.same?`<span class="mk-same">같음 ${N.same}</span>`:''}</div>
+      <div class="mt-2c" style="margin-top:2.5mm"><div><div class="mt-h mk-up">주요하게 좋아지는 보장</div><ul class="dot">${up.map(li).join('')||'<li>없음</li>'}</ul></div><div><div class="mt-h mk-cut">줄어들거나 없어지는 보장</div><ul class="dot">${dn.map(li).join('')||'<li>없음</li>'}</ul></div></div>
+      <div class="mini">금액 단위: 만원(1억 = 10,000만). 다음 쪽 표에서 파란 줄은 새로 생기거나 늘어나는 보장, 빨간 줄은 줄어들거나 없어지는 보장입니다.${S.mtSame&&N.same?` 금액이 같은 보장 ${N.same}개는 표에서 뺐습니다.`:''}</div>`)}
   else B.push(`<h2>보장 내용</h2><div class="mini">금액 단위: 만원(1억 = 10,000만).</div>`);
   /* 구분(질병 · 상해 …) → 분류별 표. 분류 하나가 한 덩어리(쪽을 넘어 끊기지 않게) */
   const secs=[...new Set(N.R.map(x=>x.c[0]))];
@@ -3225,29 +3230,36 @@ const MCSS=`.gdoc .mt-kpi{display:flex;gap:3mm;align-items:stretch}.gdoc .mt-kpi
 .gdoc .mt-kpi span{display:block;font-size:12.5px;color:#475569}.gdoc .mt-kpi b{display:block;font-size:22px;margin-top:1mm}.gdoc .mt-kpi small{display:block;font-size:11.5px;margin-top:.5mm}
 .gdoc .mt-cnt{display:flex;gap:3mm;flex-wrap:wrap;font-size:14px;font-weight:600}.gdoc .mt-cnt span{border:1px solid #CBD5E1;padding:1.2mm 3mm;border-radius:2mm}
 .gdoc .mt-sec{color:#fff;font-size:17px;font-weight:600;padding:1.6mm 3mm;margin-top:3mm}
-.gdoc .mt-cmp{margin-top:1.5mm}.gdoc .mt-cmp th,.gdoc .mt-cmp td{border:1px solid #CBD5E1;padding:1.5mm 2.2mm;font-size:13.4px;line-height:1.35}
+.gdoc .mt-cmp{margin-top:1.5mm}.gdoc .mt-cmp th,.gdoc .mt-cmp td{border:1px solid #CBD5E1;padding:1.8mm 2.4mm;font-size:14.5px;line-height:1.35}
 .gdoc .mt-cmp th.cat{background:#EEF2F7;color:#213A5C;font-size:14px}.gdoc .mt-cmp tr.h th{background:#F8FAFC;color:#475569;font-size:11.5px;font-weight:600;text-align:center}
 .gdoc .mt-cmp{table-layout:fixed}.gdoc .mt-cmp tr.h th{width:18%}.gdoc .mt-cmp tr.h th:first-child{width:46%}.gdoc .mt-cmp th.cat{width:auto}.gdoc .mt-cmp td.r{text-align:right;white-space:nowrap}.gdoc .mt-cmp td.c{text-align:center;white-space:nowrap;font-weight:600}
 .gdoc .mt-cmp tr.gone td,.gdoc .mt-cmp tr.down td{background:#FCEFEC}.gdoc .mt-cmp tr.new td,.gdoc .mt-cmp tr.up td{background:#EAF1FB}
-.gdoc .mk-new,.gdoc .mk-up{color:#2F5FB3}.gdoc .mk-cut,.gdoc .mk-down,.gdoc .mk-gone{color:#B4412F}.gdoc .mk-keep{color:#2F7D5B}.gdoc .mk-same{color:#64748B;font-weight:400!important}
+.gdoc .mk-new,.gdoc .mk-up{color:#2F5FB3}.gdoc .mk-cut,.gdoc .mk-down,.gdoc .mk-gone{color:#B4412F}.gdoc .mk-keep{color:#2F7D5B}.gdoc .mk-same{color:#64748B;font-weight:400!important}.gdoc .mk-chg{color:#8A6410}.gdoc .mt-cmp td.mk-chg{white-space:normal;font-size:12.5px}
 .gdoc ul.chk{list-style:none;padding-left:1mm}.gdoc .mt-2c{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.gdoc .mt-h{font-weight:600;font-size:13.5px;margin-bottom:1mm}`;
 (()=>{const st=document.createElement('style');st.textContent=MCSS;document.head.append(st)})();
 function vMeet(){
   const nm=esc(S.info.name||'고객'),isB=meetTab==='brief';
   $('#view').innerHTML=`<section class="panel">
-    <div class="row"><h2>상담 자료 · ${nm} 님</h2><div class="btns"><button type="button" class="primary" id="mtSave">${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button></div></div>
+    <div class="row"><h2>상담 자료 · ${nm} 님</h2><div class="btns">${IS_SITE?'<button type="button" class="primary" id="mtPrint">🖨️ 인쇄 · PDF</button>':''}<button type="button" class="${IS_SITE?'':'primary'}" id="mtSave">${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button><button type="button" id="mtBoth">둘 다 저장</button></div></div>
+    ${!isB&&REMODEL()?`<label class="note" style="display:flex;gap:8px;align-items:center;cursor:pointer;min-height:32px"><input type="checkbox" id="mtSame" ${S.mtSame?'checked':''} style="width:22px;height:22px"> 금액이 같은 보장은 표에서 빼기 (바뀌는 보장만 보여 쪽 수가 줄어듭니다)</label>`:''}
     <div class="btns" role="tablist"><button type="button" role="tab" aria-selected="${!isB}" class="${!isB?'primary':''}" data-mt="cmp">👥 고객용 ${REMODEL()?'전 · 후 비교':'보장 현황'}</button><button type="button" role="tab" aria-selected="${isB}" class="${isB?'primary':''}" data-mt="brief">🗂️ 설계사용 미팅 브리핑</button></div>
     <p class="note">${isB?'미팅 전에 보는 <b>내부 자료</b>입니다(고객에게 주지 마세요). 오른쪽 「컨설턴트 점검」, 3단계 유지/해지, 5단계 담보 비교, 1단계 메모 · 확인사항을 모아 체크리스트로 만듭니다.':'고객에게 드리는 A4 자료입니다(60대 눈높이 큰 글씨). 보험료 → 계약 정리 → 보장 전 · 후(구분 · 분류별, 줄어드는 보장도 모두) → 꼭 확인하실 점 → 유의 문구 순서입니다. 5단계에서 「표기 안 함」으로 뺀 담보는 나오지 않습니다. 주민번호 · 연락처 · 주소는 넣지 않습니다.'} 저장한 HTML을 열어 <b>Ctrl+P → PDF로 저장</b>하면 A4로 인쇄됩니다.</p>
     ${S.pol.length?'':'<p class="note">계약이 없습니다. 2단계 「자료 올리기」나 3단계에서 계약을 넣어 주세요.</p>'}
     <div class="gprev" id="mtprev" aria-label="미리보기"></div></section>`;
   document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{meetTab=b.dataset.mt;vMeet()});
-  $('#mtSave').onclick=saveMeet;
-  const draw=()=>{const el=$('#mtprev');if(!el)return;el.innerHTML=`<div class="gdoc">${guidePages(isB?briefBlocks():cmpBlocks())}</div>`;el.firstElementChild.style.zoom=Math.min(1,(el.clientWidth-24)/(210*MMPX))};
+  $('#mtSave').onclick=()=>saveMeet(isB);
+  $('#mtBoth').onclick=async()=>{await saveMeet(false);await saveMeet(true)};
+  if($('#mtPrint'))$('#mtPrint').onclick=()=>{const w=window.open('','_blank');if(!w){alert('팝업이 막혔습니다. 「저장(HTML)」로 저장한 뒤 열어서 Ctrl+P 하세요.');return}
+    w.document.write(meetHTML(isB));w.document.close();(w.document.fonts?.ready||Promise.resolve()).then(()=>setTimeout(()=>w.print(),300))};
+  if($('#mtSame'))$('#mtSame').onchange=e=>{S.mtSame=e.target.checked;save();vMeet()};
+  const draw=()=>{const el=$('#mtprev');if(!el)return;el.innerHTML=`<div class="gdoc">${guidePages(isB?briefBlocks():cmpBlocks())}</div>`;const g=el.firstElementChild,s=Math.min(1,(el.clientWidth-24)/(210*MMPX));
+    if(s<1){g.style.transform=`scale(${s})`;g.style.transformOrigin='0 0';g.style.width=210*MMPX+'px';el.style.height=Math.ceil(g.offsetHeight*s)+24+'px';el.style.overflow='hidden'}};
   (document.fonts?.ready||Promise.resolve()).then(()=>setTimeout(draw,0));
 }
-async function saveMeet(){const isB=meetTab==='brief',nm=S.info.name||'고객',t=isB?`${nm}님 미팅 브리핑(설계사용)`:`${nm}님 보험 ${REMODEL()?'전·후 비교':'보장 현황'}`;
-  const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(t)}</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}${GCSS}${MCSS}</style></head><body><div class="gdoc">${guidePages(isB?briefBlocks():cmpBlocks())}</div></body></html>`;
-  await saveFile(isB?`${nm}_미팅브리핑_설계사용.html`:`${nm}_${REMODEL()?'리모델링_전후비교':'보장현황'}.html`,html)}
+function meetHTML(isB){const nm=S.info.name||'고객',t=isB?`${nm}님 미팅 브리핑(설계사용)`:`${nm}님 보험 ${REMODEL()?'전·후 비교':'보장 현황'}`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(t)}</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}${GCSS}${MCSS}</style></head><body><div class="gdoc">${guidePages(isB?briefBlocks():cmpBlocks())}</div></body></html>`}
+async function saveMeet(isB=meetTab==='brief'){const nm=S.info.name||'고객';
+  await saveFile(isB?`${nm}_미팅브리핑_설계사용.html`:`${nm}_${REMODEL()?'리모델링_전후비교':'보장현황'}.html`,meetHTML(isB))}
 
 /* ── 엑셀 미리보기: 시트 모델을 그대로 표로 그리고, 칸을 고치면 S.xo(시트별 칸 덮어쓰기)에 저장 → 엑셀에도 반영 ── */
 let xlTab=0;
@@ -4271,8 +4283,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v108 · 2026.12.07';
+const APPVER='v109 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v109 상담 자료: 인쇄 버튼, 둘 다 저장, 같은 보장 빼기, 주요 변화 요약, 큰 글씨'],
   ['2026.12.07','v108 8단계 상담 자료: 고객용 전·후 비교(A4 큰 글씨 · 줄어드는 보장 포함 · 유의문구) + 설계사용 미팅 브리핑(목표 · 꼭 짚을 것 · 계약 판단 · 예상 질문 · 물어볼 것 · 챙길 서류) HTML 저장'],
   ['2026.12.07','v107 고객정보에 월소득 · 통신사 · 연락처 · 주민번호 · 주소 · 자동차 만기(5대) 입력 → 엑셀 1번 시트 · 인쇄_0 연동. 연락처 · 주민번호 · 주소는 이 PC에만 저장(동기화 · 백업 제외)'],
   ['2026.12.07','v106 예외질환 결과를 표로(결과 · 병명·코드 · 조건 · 복사, 휴대폰은 위아래로)'],
