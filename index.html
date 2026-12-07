@@ -215,17 +215,17 @@ tr.is-cut td{color:var(--muted);background:var(--minus-bg)} tr.is-cut .nm input{
 table.prem-t tr.is-cut td:nth-child(n+3){text-decoration:line-through}
 tr.is-new td{background:var(--plus-bg)} tr.is-new td:not(:has(input,select,button)){color:var(--plus);font-weight:700}
 td.xl-ck{text-align:center;background:transparent;border:0;font-size:13px;color:var(--navy);white-space:nowrap}
-label.xl-ick{display:inline-flex;vertical-align:middle;margin:0 4px 0 2px;cursor:pointer;user-select:none} label.xl-ick input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
-td.xl-ck label{display:inline-flex;padding:4px;cursor:pointer} td.xl-ck input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
+label.xl-ick{display:inline-flex;vertical-align:middle;margin:0 4px 0 2px;cursor:pointer;user-select:none} label.xl-ick input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
+td.xl-ck label{display:inline-flex;padding:4px;cursor:pointer} td.xl-ck input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
 .hid-bar{display:block} .hid-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .hid-chip{font-size:14px;padding:4px 12px;min-height:0;border-radius:999px} .hid-chip.off{opacity:.55;text-decoration:line-through;border:1px dashed var(--line);border-radius:999px}
-label.hidck{display:inline-flex;align-items:center;margin:0 8px 0 0;vertical-align:middle;cursor:pointer}
-label.hidck input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
+label.hidck{display:inline-flex;align-items:center;margin:0 6px 0 -2px;padding:2px;vertical-align:middle;cursor:pointer}
+label.hidck input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--navy);cursor:pointer}
 tr.cv-hid>td{opacity:.5} tr.cv-hid>td.cn{opacity:.75;text-decoration:line-through;text-decoration-color:var(--muted)}
 .hidtag{display:inline-block;font-size:12px;font-weight:700;color:var(--minus);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;text-decoration:none}
 .hidck-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;margin:8px 0}
 .hidck-list label{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0;cursor:pointer}
-.hidck-list label input{width:18px;height:18px;min-height:0;flex:none}
+.hidck-list label input{width:22px;height:22px;min-height:0;flex:none}
 .hidck-list h5{grid-column:1/-1;margin:8px 0 2px;font-size:14px;color:var(--navy)}
 td.cv-new{background:var(--plus-bg)} td.cv-new b{color:var(--plus)} td.cv-gone{background:var(--minus-bg)} td.cv-gone b{color:var(--minus)}
 .tile .v.minus{color:var(--minus)} .tile .v.plus{color:var(--plus)}
@@ -732,7 +732,7 @@ fieldset.pii legend{font-weight:800;padding:0 6px}fieldset.pii legend .note{font
 .ex-c2,.ex-c3{min-width:0;display:grid;gap:4px}.ex-meta{display:flex;flex-wrap:wrap;gap:4px}
 .ex-c4 button{white-space:nowrap;font-size:.88rem;padding:4px 10px}
 .ex-src{font-size:.82rem}
-.ex-tbl .ex-cond{padding:0;background:transparent!important}
+.ex-tbl .ex-cond{padding:0;background:transparent!important;color:var(--ink)}.ex-tbl .ex-cl{color:var(--muted)}/* v119 다크 모드: 표 안 조건 글자가 어두운 바탕에 묻히던 것 */
 @media (max-width:760px){.ex-th{display:none}.ex-row{grid-template-columns:auto minmax(0,1fr)}.ex-c3,.ex-c4{grid-column:1/-1}.ex-c4{justify-self:end}}
 .m-mobile .ex-th{display:none}.m-mobile .ex-row{grid-template-columns:auto minmax(0,1fr)}.m-mobile .ex-c3,.m-mobile .ex-c4{grid-column:1/-1}.m-mobile .ex-c4{justify-self:end}
 .ex-d{font-size:1.08rem}
@@ -2602,7 +2602,7 @@ async function readAll(){
       const autoSkip=$('#autoSkip')?.checked!==false;
       const ck=await fileKey(f,[kind,skipSet(skip).size?[...skipSet(skip)].join(','):'',apiModel()+(autoSkip?'':'|all')].join('|')),hit=$('#reuse')?.checked!==false&&aiCacheGet(ck);
       if(hit){results.push(...hit);log(`${f.name}: 전에 읽은 결과를 다시 씁니다(요금 없음). 새로 읽으려면 「저장된 결과 쓰기」를 끄세요.`);continue}
-      log(`${f.name} 쪽 나누는 중…`);
+      $('#readState').textContent=`${f.name} · 쪽 나누는 중…`;
       const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40,skipSet(skip));
       let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
       if(sample===apiSample&&maxImg&&autoSkip&&imgs.length>=4){$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig)}
@@ -4498,8 +4498,10 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v118 · 2026.12.07';
+const APPVER='v119 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v119 다크모드 예외질환 조건 글자 · 체크박스 크게 · 읽기 로그 정리'],
+  ['2026.12.07','v119 다크모드 예외질환 조건 글자 · 체크박스 크게 · 읽기 로그 정리'],
   ['2026.12.07','v118 연락처·주민번호 하이픈 자동'],
   ['2026.12.07','v117 알릴의무 한눈에 · 4가지 나란히 · 치매보험 · 처방조제 약 분류'],
   ['2026.12.07','v116 진료기록 정리해서 보기: 병명별·진료·세부·처방'],
