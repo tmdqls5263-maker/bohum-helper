@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: data: https://bohum-team.tmdqls5263.workers.dev https://api.anthropic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; frame-src 'self' blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><title>천진사업단 설계사 도우미</title><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#3B5A7E"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="설계사 도우미"><meta name="description" content="천진사업단 설계사 도우미 · 보장분석 · 청구 · 보험사 바로가기 · 업무 도구"><meta property="og:type" content="website"><meta property="og:title" content="천진사업단 설계사 도우미"><meta property="og:description" content="보장분석 · 청구 · 보험사 바로가기 · 업무 도구"><meta property="og:url" content="https://tmdqls5263-maker.github.io/bohum-helper/"><meta property="og:image" content="https://tmdqls5263-maker.github.io/bohum-helper/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>천진사업단 설계사 도우미</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Nanum+Gothic:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Nanum+Gothic:wght@400;700;800&display=swap">
 <style>
 /* 레이아웃: 상단 단계 탭(자료 올리기→고객→계약→보험료→담보→신규 안내→엑셀) + 오른쪽 점검 칸. 보험분석 엑셀의 부드러운 남색·청록·노랑 팔레트 */
 :root{
@@ -786,6 +786,23 @@ body:not(.m-mobile) nav.tooltabs a small{line-height:1.2}
 .mkt .up{color:#ff8a80;font-weight:700}.mkt .dn{color:#82b1ff;font-weight:700}.mkt .fl{color:#cfd8e3}
 .mkt .mn{flex:0 0 auto;margin-left:auto;padding-left:14px;font-size:11px;color:#8c9bb0}
 @media print{.mkt{display:none}}
+/* ── 글자 정리(v110): 최소 13px · 본문 16px · 굵기 3단계(보통 400 · 강조 600 · 제목 700) · 숫자 칸 맞춤 ── */
+body{font-size:16px;line-height:1.6;letter-spacing:-.01em}
+.note,p.note,span.note,a.note,label.note{font-size:.875rem;line-height:1.55;color:var(--muted)}
+small,.op small{font-size:.8125rem;line-height:1.45}
+.chip{font-size:.8125rem;font-weight:600;padding:2px 9px}
+.badge{font-size:.8125rem;font-weight:600}
+.sc .sc-u{font-size:.875rem}.sc .sc-l{font-size:.875rem}
+table{font-size:.9375rem} th{font-weight:600;font-size:.875rem}
+td.r,td.num,.num,.r b,.sc b,.pc-t td.r{font-variant-numeric:tabular-nums}
+b,strong{font-weight:600}
+h1,h2,h3{font-weight:700} button{font-weight:600}
+.pc-t .pc-min,fieldset.pii legend{font-weight:700}
+.mkt{font-size:clamp(12px,1.05vw,13.5px)}.mkt b,.mkt .mi b{font-size:max(12px,.92em);font-weight:600}.mkt .v{font-weight:700}.mkt .up,.mkt .dn{font-weight:600}.mkt .mn{font-size:12px}
+.org{font-size:.875rem}
+.mkt .v,.mkt .up,.mkt .dn,.mkt .fl{font-size:max(12.5px,.95em)}
+.cnt,.op,.cal .wd,.erp-board .eb-n{font-size:.8125rem}.op,.cnt{font-weight:600}
+.mbox li em,.et-n em,.et-h,.lg-adm small{font-size:.8125rem}.erp-grid a em{font-size:.75rem}.et-n i{font-size:.75rem;font-weight:700}
 </style>
 
 <div class="wrap">
@@ -3002,29 +3019,29 @@ const GCSS=`.gdoc{font-family:'Malgun Gothic','맑은 고딕','Nanum Gothic',san
 .gdoc .top{background:#213A5C;color:#fff;text-align:center;font-size:27px;letter-spacing:2px;padding:4.2mm 0}
 .gdoc .top2{background:#2E7D8C;color:#fff;text-align:center;font-size:15.5px;padding:2.2mm 0;letter-spacing:.5px}
 .gdoc h2{font-family:inherit;font-size:19px;font-weight:600;color:#213A5C;margin:5mm 0 2.2mm;text-wrap:wrap}
-.gdoc table{width:100%;border-collapse:collapse;font-size:12.8px}
+.gdoc table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 .gdoc th,.gdoc td{font-family:inherit;white-space:normal;text-align:left;border:0;padding:0;background:none;color:inherit;vertical-align:middle}
 .gdoc .ov th{background:#213A5C;color:#fff;font-weight:600;padding:2mm 1.5mm;border:1px solid #CBD5E1;font-size:13px;text-align:center}
 .gdoc .ov td{border:1px solid #CBD5E1;padding:1.7mm 2mm;line-height:1.4}
 .gdoc .ov td.c{text-align:center}.gdoc .ov td.r{text-align:right;white-space:nowrap}
 .gdoc .ov tr.sum td{background:#EEF2F7;font-size:14.5px}
-.gdoc .mini{font-size:10.8px;color:#64748B;margin-top:1.3mm;line-height:1.45}
-.gdoc ul.dot{margin:0;padding-left:5.5mm;font-size:13.2px;line-height:1.62}
+.gdoc .mini{font-size:11.6px;color:#64748B;margin-top:1.3mm;line-height:1.45}
+.gdoc ul.dot{margin:0;padding-left:5.5mm;font-size:14px;line-height:1.62}
 .gdoc ul.dot li{margin-bottom:.4mm}
 .gdoc .red{color:#C0392B}
 .gdoc .card{border:1px solid #CBD5E1;margin-bottom:4mm}
 .gdoc .ch{color:#fff;padding:2.2mm 4mm;display:flex;justify-content:space-between;align-items:center}
 .gdoc .ch .t1{font-size:19px;font-weight:600}
-.gdoc .ch .t2{font-size:11px;opacity:.95;margin-top:.6mm}
+.gdoc .ch .t2{font-size:12px;opacity:.95;margin-top:.6mm}
 .gdoc .ch .pm{font-size:23px;font-weight:600;white-space:nowrap;margin-left:3mm}
-.gdoc .kv td{border-top:1px solid #CBD5E1;padding:1.6mm 2.6mm;font-size:12.2px;line-height:1.5}
-.gdoc .kv td.k{background:#EEF2F7;color:#213A5C;text-align:center;width:25mm;font-weight:600;font-size:12.5px;border-right:1px solid #CBD5E1}
+.gdoc .kv td{border-top:1px solid #CBD5E1;padding:1.6mm 2.6mm;font-size:13px;line-height:1.5}
+.gdoc .kv td.k{background:#EEF2F7;color:#213A5C;text-align:center;width:25mm;font-weight:600;font-size:13px;border-right:1px solid #CBD5E1}
 .gdoc .warn{background:#FFF7E6;border-top:1px solid #F0C27A;padding:2mm 4mm 2.2mm}
-.gdoc .warn .h{font-size:12.8px;color:#334155;margin-bottom:.8mm}
-.gdoc .warn ul{margin:0;padding-left:5mm;font-size:12.1px;line-height:1.55}
-.gdoc .g td{border:1px solid #CBD5E1;padding:1.8mm 2.6mm;font-size:12.6px;line-height:1.5}
+.gdoc .warn .h{font-size:13.5px;color:#334155;margin-bottom:.8mm}
+.gdoc .warn ul{margin:0;padding-left:5mm;font-size:13px;line-height:1.55}
+.gdoc .g td{border:1px solid #CBD5E1;padding:1.8mm 2.6mm;font-size:13.4px;line-height:1.5}
 .gdoc .g td.k{background:#EEF2F7;color:#213A5C;text-align:center;width:28mm}
-.gdoc .pno{position:absolute;right:12mm;bottom:2.5mm;font-size:9.5px;color:#94A3B8}`;
+.gdoc .pno{position:absolute;right:12mm;bottom:2.5mm;font-size:10.5px;color:#94A3B8}`;
 (()=>{const st=document.createElement('style');st.textContent=GCSS+`.gprev{overflow:auto;background:var(--soft);padding:12px;border-radius:10px;max-height:80vh}.gprev .sheet{margin:0 auto 12px;box-shadow:0 1px 6px rgba(0,0,0,.18)}`;document.head.append(st)})();
 const MMPX=96/25.4;
 function guidePages(blocks=guideBlocks(),cls=''){
@@ -3227,15 +3244,15 @@ function briefBlocks(){
   return B}
 const MCSS=`.gdoc .mt-kpi{display:flex;gap:3mm;align-items:stretch}.gdoc .mt-kpi>div{flex:1;border:1px solid #CBD5E1;padding:3mm;text-align:center;background:#F8FAFC}
 .gdoc .mt-kpi>div.ar{flex:0 0 6mm;border:0;background:none;display:grid;place-items:center;font-size:22px;color:#64748B;padding:0}
-.gdoc .mt-kpi span{display:block;font-size:12.5px;color:#475569}.gdoc .mt-kpi b{display:block;font-size:22px;margin-top:1mm}.gdoc .mt-kpi small{display:block;font-size:11.5px;margin-top:.5mm}
+.gdoc .mt-kpi span{display:block;font-size:13.5px;color:#475569}.gdoc .mt-kpi b{display:block;font-size:22px;margin-top:1mm}.gdoc .mt-kpi small{display:block;font-size:12.5px;margin-top:.5mm}
 .gdoc .mt-cnt{display:flex;gap:3mm;flex-wrap:wrap;font-size:14px;font-weight:600}.gdoc .mt-cnt span{border:1px solid #CBD5E1;padding:1.2mm 3mm;border-radius:2mm}
 .gdoc .mt-sec{color:#fff;font-size:17px;font-weight:600;padding:1.6mm 3mm;margin-top:3mm}
 .gdoc .mt-cmp{margin-top:1.5mm}.gdoc .mt-cmp th,.gdoc .mt-cmp td{border:1px solid #CBD5E1;padding:1.8mm 2.4mm;font-size:14.5px;line-height:1.35}
-.gdoc .mt-cmp th.cat{background:#EEF2F7;color:#213A5C;font-size:14px}.gdoc .mt-cmp tr.h th{background:#F8FAFC;color:#475569;font-size:11.5px;font-weight:600;text-align:center}
+.gdoc .mt-cmp th.cat{background:#EEF2F7;color:#213A5C;font-size:14px}.gdoc .mt-cmp tr.h th{background:#F8FAFC;color:#475569;font-size:12.5px;font-weight:600;text-align:center}
 .gdoc .mt-cmp{table-layout:fixed}.gdoc .mt-cmp tr.h th{width:18%}.gdoc .mt-cmp tr.h th:first-child{width:46%}.gdoc .mt-cmp th.cat{width:auto}.gdoc .mt-cmp td.r{text-align:right;white-space:nowrap}.gdoc .mt-cmp td.c{text-align:center;white-space:nowrap;font-weight:600}
 .gdoc .mt-cmp tr.gone td,.gdoc .mt-cmp tr.down td{background:#FCEFEC}.gdoc .mt-cmp tr.new td,.gdoc .mt-cmp tr.up td{background:#EAF1FB}
 .gdoc .mk-new,.gdoc .mk-up{color:#2F5FB3}.gdoc .mk-cut,.gdoc .mk-down,.gdoc .mk-gone{color:#B4412F}.gdoc .mk-keep{color:#2F7D5B}.gdoc .mk-same{color:#64748B;font-weight:400!important}.gdoc .mk-chg{color:#8A6410}.gdoc .mt-cmp td.mk-chg{white-space:normal;font-size:12.5px}
-.gdoc ul.chk{list-style:none;padding-left:1mm}.gdoc .mt-2c{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.gdoc .mt-h{font-weight:600;font-size:13.5px;margin-bottom:1mm}`;
+.gdoc ul.chk{list-style:none;padding-left:1mm}.gdoc .mt-2c{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.gdoc .mt-h{font-weight:600;font-size:14.5px;margin-bottom:1mm}`;
 (()=>{const st=document.createElement('style');st.textContent=MCSS;document.head.append(st)})();
 function vMeet(){
   const nm=esc(S.info.name||'고객'),isB=meetTab==='brief';
@@ -4283,8 +4300,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v109 · 2026.12.07';
+const APPVER='v110 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v110 글자 크기·굵기 정리: 최소 13px, 본문 16px, 굵기 3단계, 인쇄물 글씨 키움'],
   ['2026.12.07','v109 상담 자료: 인쇄 버튼, 둘 다 저장, 같은 보장 빼기, 주요 변화 요약, 큰 글씨'],
   ['2026.12.07','v108 8단계 상담 자료: 고객용 전·후 비교(A4 큰 글씨 · 줄어드는 보장 포함 · 유의문구) + 설계사용 미팅 브리핑(목표 · 꼭 짚을 것 · 계약 판단 · 예상 질문 · 물어볼 것 · 챙길 서류) HTML 저장'],
   ['2026.12.07','v107 고객정보에 월소득 · 통신사 · 연락처 · 주민번호 · 주소 · 자동차 만기(5대) 입력 → 엑셀 1번 시트 · 인쇄_0 연동. 연락처 · 주민번호 · 주소는 이 PC에만 저장(동기화 · 백업 제외)'],
