@@ -717,8 +717,19 @@ tr.st-r-old td{color:var(--muted)}
 .ex-co.ok b,.ex-r.ok{color:var(--ex-ok)}.ex-co.cond b,.ex-r.cond{color:var(--ex-cond)}.ex-co.no b,.ex-r.no{color:var(--ex-no)}.ex-co.none{opacity:.55}
 .ex-co.ok{background:#eef8f1}.ex-co.cond{background:#fff6e6}.ex-co.no{background:#fdeeee}
 .ex-card{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;display:grid;gap:8px;scroll-margin-top:80px}
-.ex-row{border:1px solid var(--line);border-left:6px solid #9aa5b1;border-radius:10px;padding:10px 12px;display:grid;gap:8px;background:var(--paper)}
-.ex-row.ok{border-left-color:#1f9d55}.ex-row.cond{border-left-color:#e08a00}.ex-row.no{border-left-color:#d64535}
+/* v106 예외질환 결과: 카드 → 표(줄 + 구분선). 결과 | 병명·코드 | 조건 | 복사. 휴대폰은 위아래로 쌓기 */
+.ex-tbl{display:grid;border-top:2px solid var(--navy);margin:0 -14px}
+.ex-th,.ex-row{display:grid;grid-template-columns:96px minmax(150px,1fr) minmax(0,2.6fr) auto;gap:6px 14px;padding:10px 14px;align-items:start}
+.ex-th{background:var(--soft);font-size:.85rem;font-weight:800;color:var(--muted);padding-block:6px}
+.ex-row{border-bottom:1px solid var(--line);border-left:4px solid var(--line);background:var(--paper)}
+.ex-row:last-child{border-bottom:0}
+.ex-row.ok{border-left-color:var(--ex-ok)}.ex-row.cond{border-left-color:var(--ex-cond)}.ex-row.no{border-left-color:var(--ex-no)}
+.ex-c2,.ex-c3{min-width:0;display:grid;gap:4px}.ex-meta{display:flex;flex-wrap:wrap;gap:4px}
+.ex-c4 button{white-space:nowrap;font-size:.88rem;padding:4px 10px}
+.ex-src{font-size:.82rem}
+.ex-tbl .ex-cond{padding:0;background:transparent!important}
+@media (max-width:760px){.ex-th{display:none}.ex-row{grid-template-columns:auto minmax(0,1fr)}.ex-c3,.ex-c4{grid-column:1/-1}.ex-c4{justify-self:end}}
+.m-mobile .ex-th{display:none}.m-mobile .ex-row{grid-template-columns:auto minmax(0,1fr)}.m-mobile .ex-c3,.m-mobile .ex-c4{grid-column:1/-1}.m-mobile .ex-c4{justify-self:end}
 .ex-d{font-size:1.08rem}
 .ex-r{font-weight:800;border-radius:999px;padding:3px 12px;font-size:.95rem;color:#fff!important;background:#7d8894;white-space:nowrap;letter-spacing:.02em}
 .ex-r.ok{background:var(--ex-ok)}.ex-r.cond{background:var(--ex-cond)}.ex-r.no{background:var(--ex-no)}
@@ -4114,8 +4125,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v105 · 2026.12.07';
+const APPVER='v106 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v106 예외질환 결과를 표로(결과 · 병명·코드 · 조건 · 복사, 휴대폰은 위아래로)'],
   ['2026.12.07','v105 화면 다듬기: 글자 대비(금색 회사명 · 예외질환 배지) · 시세 띠 글자 최소 11px · 휴대폰 가로 밀림 · 전화번호 누르기 쉽게'],
   ['2026.12.07','v104 자동 읽기 요금 절약: 쪽마다 반복되는 머리글 · 꼬리글 빼기, 필요한 자료에만 긴 지시 보내기, 금액 없는 법정 안내문 쪽 빼기, 한글 글꼴 PDF도 글자로 읽기(그림 읽기보다 쌈) — 같은 자료 기준 보내는 글자 약 9% 줄어듦'],
   ['2026.12.04','v103 통합한도 담보 이름 앞 「아님:」 정리 · 「보통약관(상해80%이상후유장해)」 = 상해80%이상후유장해'],
@@ -4423,7 +4435,7 @@ function exHi(s){const t=String(s).trim();if(/^[O○Ｏ◯]$/.test(t))return '<m
   .replace(/(가입\s*불가|인수\s*불가|불가|거절|부담보|할증|미운영)/g,'<mark class="ex-x">$1</mark>')
   .replace(/(모든\s*담보\s*가입\s*가능|가입\s*가능|즉시\s*인수|인수\s*가능|가능)(?![^<]*<\/mark>)/g,'<mark class="ex-o">$1</mark>')}
 function exCondHTML(t,lab){const ps=String(t).split(/\s+\/\s+/).filter(Boolean);
-  return `<div class="ex-cond"><span class="ex-cl">${lab}</span><ul>${ps.map(p=>{const m=p.match(/^([^:]{1,26}):\s*(.+)$/);return `<li>${m?`<span class="ex-k">${esc(m[1])}</span><span class="ex-v">${exHi(m[2])}</span>`:`<span class="ex-v">${exHi(p)}</span>`}</li>`}).join('')}</ul></div>`}
+  return `<div class="ex-cond">${lab?`<span class="ex-cl">${lab}</span>`:''}<ul>${ps.map(p=>{const m=p.match(/^([^:]{1,26}):\s*(.+)$/);return `<li>${m?`<span class="ex-k">${esc(m[1])}</span><span class="ex-v">${exHi(m[2])}</span>`:`<span class="ex-v">${exHi(p)}</span>`}</li>`}).join('')}</ul></div>`}
 function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort(),res=exqFind(),ts=[...new Set(all.map(r=>r.t).filter(Boolean))].sort();
   const by={};res.forEach(r=>(by[r.co]=by[r.co]||[]).push(r));
   const best=c=>by[c]?.reduce((m,r)=>Math.max(m,RK[r.r]||0),0)||0,lab=['정보없음','불가','조건부','가능'],cls=['none','no','cond','ok'];
@@ -4438,8 +4450,11 @@ function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort()
     ${Object.entries(by).sort((a,b)=>best(b[0])-best(a[0])||a[0].localeCompare(b[0])).map(([c,rs])=>`<div class="ex-card" id="exc-${esc(exNorm(c))}"><div class="row"><b style="font-size:1.05rem">${esc(c)}</b><span class="note">${rs.length}건</span></div>
       ${EXN[c]?`<details class="ex-note"><summary>${esc(c)} 공통 기준 (고지 개수 · 입원일수 · 재발 등) 보기</summary><div>${esc(EXN[c])}</div></details>`:''}
       ${rs.length>40?`<p class="note">비슷한 이름이 ${rs.length}건이라 앞 40건만 보입니다. 더 정확한 병명이나 코드로 찾아 주세요.</p>`:''}
-      ${rs.slice(0,40).map((r,i)=>`<div class="ex-row ${cls[RK[r.r]||0]}"><div class="row" style="gap:8px"><span class="ex-r ${cls[RK[r.r]||0]}">${{가능:'✔ ',조건부:'△ ',불가:'✖ '}[r.r]||''}${esc(r.r||'확인')}</span><b class="ex-d">${esc(r.d)}</b>${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}<button type="button" class="ghost" style="margin-left:auto" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div>
-        ${r.cond?exCondHTML(r.cond,'조건'):''}${r.w?exCondHTML(r.w,'담보별'):''}<div class="note">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>`).join('')}</div>`).join('')}`
+      <div class="ex-tbl" role="table" aria-label="${esc(c)} 심사 기록"><div class="ex-th" role="row"><span role="columnheader">결과</span><span role="columnheader">병명 · 코드</span><span role="columnheader">조건</span><span role="columnheader"><span class="sr">복사</span></span></div>
+      ${rs.slice(0,40).map((r,i)=>`<div class="ex-row ${cls[RK[r.r]||0]}" role="row"><div class="ex-c1" role="cell"><span class="ex-r ${cls[RK[r.r]||0]}">${{가능:'✔ ',조건부:'△ ',불가:'✖ '}[r.r]||''}${esc(r.r||'확인')}</span></div>
+        <div class="ex-c2" role="cell"><b class="ex-d">${esc(r.d)}</b>${r.c||r.t?`<div class="ex-meta">${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}</div>`:''}</div>
+        <div class="ex-c3" role="cell">${r.cond?exCondHTML(r.cond,''):''}${r.w?exCondHTML(r.w,'담보별'):''}${!r.cond&&!r.w?'<span class="note">조건 없음</span>':''}<div class="note ex-src">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>
+        <div class="ex-c4" role="cell"><button type="button" class="ghost" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div></div>`).join('')}</div></div>`).join('')}`
     :`<div class="ex-empty"><b>「${esc(EX.q)}」로는 찾은 기록이 없습니다.</b><br>· 진단서에 적힌 정식 병명으로 바꿔 보세요 (예: 디스크 → 추간판탈출증, 치질 → 치핵)<br>· 진단서의 질병코드 앞 3자리만 넣어 보세요 (예: K63.5 → K63)<br>· 그래도 없으면 그 회사 목록에 없는 병입니다 — 간편심사 질문에 그대로 답하고 심사팀에 문의하세요.</div>`)
   :`<div class="ex-howto"><b>이렇게 쓰세요</b><ol>
     <li><b>고객 진단서</b>의 병명이나 질병코드를 넣습니다. 흔히 부르는 이름(디스크 · 치질 등)도 정식 병명으로 같이 찾습니다.</li>
