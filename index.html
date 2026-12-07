@@ -2070,8 +2070,9 @@ async function pdfPages(file,maxPages,skip){
   if(file.type.startsWith('image/'))return[{blob:file,page:1}];
   if(!window.pdfjsLib)throw new Error('PDF 읽기 도구를 불러오지 못했습니다. 새로고침해 주세요.');
   try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
-  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-  const n=Math.min(doc.numPages,maxPages),out=[];
+  /* v104 절약: 한글 CID 글꼴 표(cMap)를 같이 줘야 글자가 뽑힘 → 못 뽑으면 비싼 그림 읽기로 넘어가던 쪽이 글자(Haiku)로 읽힘 */
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDF_CMAP,cMapPacked:true}).promise;
+  const n=Math.min(doc.numPages,maxPages),out=[],seen=new Map();
   if(doc.numPages>maxPages)log(`${file.name}: ${doc.numPages}쪽 중 앞 ${maxPages}쪽만 읽습니다.`);
   if(skip?.size)log(`${file.name}: ${[...skip].filter(k=>k<=n).join(', ')}쪽은 읽지 않습니다(절약).`);
   for(let i=1;i<=n;i++){
@@ -2079,7 +2080,10 @@ async function pdfPages(file,maxPages,skip){
     const page=await doc.getPage(i);
     const tc=await page.getTextContent();
     const text=tc.items.map(t=>t.str).join(' ').replace(/\s+/g,' ').trim();
-    if(text.replace(/\s/g,'').length>120){out.push({text,page:i});continue}
+    if(text.replace(/\s/g,'').length>120){
+      const items=tc.items.map(t=>String(t.str||'').replace(/\s+/g,' ').trim()).filter(Boolean);
+      new Set(items).forEach(s=>seen.set(s,(seen.get(s)||0)+1));
+      out.push({text,items,page:i});continue}
     const v1=page.getViewport({scale:1}),sc=Math.min(2.2,1500/v1.width),vp=page.getViewport({scale:sc});
     const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
     const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
@@ -2088,7 +2092,18 @@ async function pdfPages(file,maxPages,skip){
     const tw=560,th=Math.round(cv.height*tw/cv.width),tv=document.createElement('canvas');tv.width=tw;tv.height=th;tv.getContext('2d').drawImage(cv,0,0,tw,th);
     out.push({blob:await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)),thumb:await new Promise(r=>tv.toBlob(r,'image/jpeg',.7)),page:i});
   }
-  return{pages:out,total:doc.numPages};
+  /* v104 절약: 글자 쪽의 절반 넘게(3쪽 이상) 똑같이 나오는 머리글 · 꼬리글(설계번호 · 발행일 · 「약관 참고」 안내 등)은 처음 나온 쪽에만 남김. 금액 · 담보가 든 글은 건드리지 않음 */
+  const tp=out.filter(p=>p.items),lim=Math.max(3,Math.ceil(tp.length/2)),used=new Set();
+  if(tp.length>=4)tp.forEach(p=>{p.text=p.items.filter(s=>{if(s.length<10||(seen.get(s)||0)<lim||/\d{1,3}(,\d{3})+|만\s*원|\d\s*원|진단|수술|입원|사망|보험료/.test(s))return true;if(used.has(s))return false;used.add(s);return true}).join(' ').replace(/(?:전체\s*)?페이지\s*\d+\s*\/\s*\d+/g,'').replace(/\s+/g,' ').trim()});
+  tp.forEach(p=>delete p.items);
+  /* v104 절약: 금액이 하나도 없고 법정 안내문(청약철회 · 보험금 청구 절차 · 보험가격지수 · 계약자 의무 · 예금자보호 · 개인정보 · 분쟁조정)뿐인 글자 쪽은 보내지 않음.
+     면책 · 감액 · 갱신 · 납입면제 · 보장개시 · 환급 · 한도 · 특약 · 고지 · 대상질병 말이 있으면 그대로 보냄(제안서 조건 읽기에 필요) */
+  const LEGAL=/청약\s*철회|위법\s*계약|보험금\s*청구\s*[·ㆍ,]?\s*지급\s*절차|보험\s*가격\s*지수|계약자\s*[·ㆍ]?\s*피보험자의\s*의무|예금자\s*보호|개인\s*(신용)?\s*정보|분쟁\s*조정|민원/,
+    KEEP=/면책|감액|갱신|납입\s*면제|보장\s*개시|책임\s*개시|환급|한도|특약|특별\s*약관|고지|대상\s*질병|지급\s*사유|보장\s*내용|담보/,
+    AMT=/만\s*원|\d{1,3}(,\d{3})+|가입\s*금액|\d+\s*원/;
+  const drop=out.filter(p=>p.text&&!AMT.test(p.text)&&LEGAL.test(p.text)&&!KEEP.test(p.text)).map(p=>p.page);
+  if(drop.length)log(`${file.name}: 금액 없는 안내문 ${drop.join(', ')}쪽은 보내지 않습니다(절약).`);
+  return{pages:out.filter(p=>!drop.includes(p.page)),total:doc.numPages};
 }
 
 /* 제안서 표지(1쪽)에서 가장 많이 쓰인 진한 색 = 보험사 대표색. 흰 글씨가 읽히도록 너무 밝으면 어둡게 */
@@ -2107,6 +2122,14 @@ async function coverColor(file){
     return pickColor(ctx.getImageData(0,0,cv.width,cv.height).data)}catch(e){return ''}}
 
 function buildPrompt(kind,name,pageInfo,texts){
+  /* v104 절약: 긴 지시는 필요한 자료에만. 통합한도 설명은 글자에 통합한도 · 리셋월렛 · 통합치료비가 있거나 그림 쪽일 때만, 리셋월렛 이름표는 흥국 자료일 때만, 제안서 guide는 보장분석 리포트에는 빼고 */
+  const anal=kind==='보장분석',img=!texts,tx=texts||'';
+  const limitOn=img||/통합\s*한도|리셋\s*월렛|통합\s*치료비|차감/.test(tx),resetOn=img||/리셋\s*월렛|흥국/.test(tx);
+  return buildPromptFull(kind,name,pageInfo,texts).split('\n').filter(l=>{
+    if(l.startsWith('- 통합한도형 담보')&&!limitOn)return false;
+    if(l.startsWith('- 가입제안서면 guide')&&anal)return false;
+    return true}).map(l=>l.startsWith('- 통합한도형 담보')&&!resetOn?l.replace(/ 흥국화재 플래티넘 리셋월렛은 이렇게 적는다:.*?이 목록은 찾는 데만 쓰고, 실제 제안서에 있는 항목과 금액만 적는다\./,''):l).join('\n')}
+function buildPromptFull(kind,name,pageInfo,texts){
   return `너는 한국 보험 보장분석 컨설턴트의 자료 정리 보조다. 아래 자료(${kind==='자동'?'보장분석 리포트 또는 가입제안서':kind})를 읽고 JSON 하나로만 답하라.
 파일: ${name} (${pageInfo})
 
@@ -4086,8 +4109,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v103 · 2026.12.04';
+const APPVER='v104 · 2026.12.07';
 const UPDATES=[
+  ['2026.12.07','v104 자동 읽기 요금 절약: 쪽마다 반복되는 머리글 · 꼬리글 빼기, 필요한 자료에만 긴 지시 보내기, 금액 없는 법정 안내문 쪽 빼기, 한글 글꼴 PDF도 글자로 읽기(그림 읽기보다 쌈) — 같은 자료 기준 보내는 글자 약 9% 줄어듦'],
   ['2026.12.04','v103 통합한도 담보 이름 앞 「아님:」 정리 · 「보통약관(상해80%이상후유장해)」 = 상해80%이상후유장해'],
   ['2026.12.04','v102 자동 읽기: 다른 회사 통합한도 담보에 「리셋월렛」 이름이 붙던 문제 수정 · 재해사망=상해사망 · 「후유장해(80%이상)」 · 「유사암 진단비(갑상선암)」 표기 합치기 · 종신 만기 자동'],
   ['2026.12.04','v101 자동 읽기 다듬기: 종신(9999) 표기 · 납입완료 자동 표시 · 금액 없는 설명 쪽 제외 · 생명보험 사망보험금 → 질병사망+상해사망 · 같은 뜻 담보(유병자 · 소액암 갑상선 · 치아파절제외 · 교통사고 벌금 등) 합치기'],
