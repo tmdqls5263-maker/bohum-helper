@@ -2575,7 +2575,7 @@ async function getAI(){let s=null;try{s=await window.claude?.use?.('sample')}cat
 
 /* 절약 2: 스캔본 쪽을 작은 그림으로 Haiku에 먼저 보여 주고, 금액 읽기에 필요 없는 쪽(요약표 · 실효/해지 · 표지/동의/광고)은 비싼 Sonnet에 보내지 않음.
    애매하면 읽음. 상세 쪽이 하나도 없으면 요약표도 읽음. 실패하면 전부 읽음 */
-async function triagePages(name,imgs,sig){
+async function triagePages(name,imgs,sig,tm){
   try{const lab=[];
     for(let i=0;i<imgs.length;i+=20){const g=imgs.slice(i,i+20);
       const t=await apiCall(`보험 서류의 쪽들을 작게 줄인 그림 ${g.length}장이다(순서대로). 각 쪽의 종류를 하나씩 골라라.
@@ -2586,7 +2586,7 @@ list=계약 리스트(여러 계약의 보험사·상품·보험료 표) / detai
     const drop=new Set(['lapse','etc'].concat(hasDetail?['sum']:[]));
     const t1=lab.indexOf('table');lab.forEach((x,i)=>{if(x==='table'&&i!==t1)lab[i]='table2'});drop.add('table2'); /* v119: 예시표는 첫 쪽만(환급금 형태 확인용) */
     const keep=imgs.filter((p,i)=>!drop.has(lab[i])),gone=imgs.filter((p,i)=>drop.has(lab[i]));
-    if(!keep.length)return imgs;
+    if(!keep.length&&!tm)return imgs;
     if(gone.length){const nm={sum:'요약표',lapse:'실효·해지',etc:'표지·안내',table2:'갱신보험료·환급금 예시표'};log(`✂️ ${name}: ${gone.map(p=>p.page+'쪽('+nm[lab[imgs.indexOf(p)]]+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄고 다시 읽으세요.`)}
     return keep}
   catch(e){if(e?.name==='AbortError')throw e;log(`${name}: 쪽 고르기를 못 해서 전부 읽습니다.`);return imgs}}
@@ -2607,7 +2607,9 @@ async function readAll(){
       $('#readState').textContent=`${f.name} · 쪽 나누는 중…`;
       const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40,skipSet(skip));
       let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
-      if(sample===apiSample&&maxImg&&autoSkip&&imgs.length>=4){$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig)}
+      const txtMajor=txt.length>=Math.max(2,pages.length*0.6);
+      if(autoSkip&&txt.length>=3){const sk=textSkip(txt);if(sk.length){log(`✂️ ${f.name}: ${sk.map(p=>p.page+'쪽('+p.why+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄세요.`);txt=txt.filter(p=>!p.why)}}
+      if(sample===apiSample&&maxImg&&autoSkip&&(imgs.length>=4||txtMajor&&imgs.length)){/* v122: 글자 PDF에 섞인 그림 쪽(광고 · 안내)은 1쪽이라도 싼 쪽 고르기를 거침 */$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig,txtMajor)}
       if(imgs.length&&!maxImg){log(`${f.name}: 스캔본(그림) 쪽 ${imgs.length}개는 이 화면에서 읽을 수 없어 건너뜁니다.`)}
       const per=Math.max(1,Math.min(maxImg||1,4)); /* v119: 12쪽 → 4쪽씩(현대 64쪽 제안서처럼 담보 목록이 300줄이면 한 번 답에 다 못 적어 빠짐) */
       const chunks=[];
@@ -2643,6 +2645,28 @@ async function readAll(){
     $('#btnRead').disabled=!files.length; $('#btnStop').hidden=true; drawFound();
   }
 }
+/* v122 절약(무료 · 글자 규칙): 금액 읽기에 필요 없는 글자 쪽을 AI에 안 보냄. 애매하면 보냄 */
+function textSkip(txt){
+  const AMT=/\d[\d,]*\s*(?:만\s*원|억\s*원|천\s*원)|\d{1,3}(?:,\d{3})+\s*원/g,GUIDE=/면책|감액|보장\s*개시|납입\s*면제|갱신\s*(?:주기|형|시)|최대\s*\d+\s*세|해약환급금\s*(?:미지급|일부|\d+\s*%)/;
+  const B1=[['청약철회 · 위법계약 안내',/청약을?\s*철회할\s*수\s*있는\s*권리|위법\s*계약을?\s*해지할/],['계약전환제도 안내',/계약\s*전환\s*제도/],['부가서비스 안내',/부가\s*서비스\s*이용/],['보험가격지수',/보험가격지수/],['수술 예시 · 분류표',/주요\s*수술\s*예시|수술\s*\(?\s*예시\s*\)?|질병\s*분류표|수술\s*분류표/]];
+  const B2=[['예금자보호 안내',/예금자\s*보호법에\s*따라/],['분쟁조정 · 민원 안내',/분쟁\s*조정|금융감독원\s*민원/],['개인정보 동의',/개인\s*\(?\s*신용\s*\)?\s*정보.{0,20}(?:동의|수집)/]];
+  const KBSUM=/님의\s*(?:전체\s*보장\s*현황|전체\s*담보\s*진단|상품별\s*진단\s*현황|담보별\s*진단\s*현황|담보별\s*가입\s*현황|실효\s*\/\s*해지)/;
+  const hasDet=txt.some(p=>/가입\s*담보\s*상세/.test(String(p.text||'').replace(/\s+/g,'')));let r0=0,f0=0;
+  txt.forEach(p=>{const s=String(p.text||'').replace(/\s+/g,''),n=(s.match(AMT)||[]).length;let why='';/* 글자 사이 띄어쓰기(하나손보 등) 무시 */
+    if(hasDet&&KBSUM.test(s))why='보장분석 요약 · 실효/해지(담보상세와 중복)';
+    else if(/경과\s*기간/.test(s)&&/증가율|갱신/.test(s)){if(r0++)why='갱신보험료 예시표(첫 쪽만)'}
+    else if(/해약\s*환급금/.test(s)&&/환급률/.test(s)&&n>=8){if(f0++)why='해약환급금 예시표(첫 쪽만)'}
+    if(!why&&n===0){const b=B1.find(([,re])=>re.test(s))||(!GUIDE.test(s)&&B2.find(([,re])=>re.test(s)));if(b)why=b[0]}
+    if(why)p.why=why});
+  return txt.filter(p=>p.why)}
+/* v122 금액 글자(1천만원 · 5백만원 · 1억5천만원 · 2,000만 · 3천원)를 만원 숫자로 — 엑셀에서 금액이 비던 문제 */
+function normAmt(v){if(typeof v==='number'||v==null)return v;const s0=String(v).trim(),s=s0.replace(/[,\s]/g,'');
+  if(/^\d+(\.\d+)?$/.test(s))return +s;
+  const m=s.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)천)?(?:(\d+(?:\.\d+)?)백)?(?:(\d+(?:\.\d+)?)십)?(\d+(?:\.\d+)?)?(만)?원?(?:\(.*\))?$/);
+  if(!m||!(m[1]||m[2]||m[3]||m[4]||m[5]))return s0;
+  const big=!!(m[1]||m[6]),x=(m[2]?+m[2]*1000:0)+(m[3]?+m[3]*100:0)+(m[4]?+m[4]*10:0)+(m[5]?+m[5]:0);
+  if(big)return Math.round(((m[1]?+m[1]*10000:0)+x)*100)/100;
+  if(/원/.test(s))return Math.round(x/10000*100)/100;return s0}
 function mergeResults(rs){
   const out={customer:{},policies:[],notes:[],checks:[]};
   for(const r of rs){
@@ -2658,7 +2682,7 @@ function mergeResults(rs){
       if(+p.listRows>0)q.listRows=(q.listRows||0)+(+p.listRows); /* v121 점검: 목록 표 줄 수 */
       (p.tags||[]).forEach(t=>{if(!q.tags.includes(t))q.tags.push(String(t))});
       for(const [k,v] of Object.entries(p.guide||{}))if(v&&!q.guide[k])q.guide[k]=String(v);
-      for(let c of p.coverages||[]){if(Array.isArray(c))c={sec:c[0],cat:c[1],name:c[2],amt:c[3],parent:c[4]||''};/* 짧은 형식 [sec,cat,name,amt,parent] */
+      for(let c of p.coverages||[]){if(Array.isArray(c))c={sec:c[0],cat:c[1],name:c[2],amt:c[3],parent:c[4]||''};c.amt=normAmt(c.amt);/* 짧은 형식 [sec,cat,name,amt,parent] */
         if(!c||!c.name)continue;const sec=SECS.some(s=>s[0]===c.sec)?c.sec:'기타',par=String(c.parent||'').trim(),nm=String(c.name).replace(/^\s*└\s*/,'');
         const ex=q.coverages.find(x=>x.sec===sec&&norm(x.name)===norm(nm)&&norm(x.parent)===norm(par));if(ex){if(!ex.amt)ex.amt=c.amt}else q.coverages.push({sec,cat:c.cat||'기타',name:nm,amt:c.amt,parent:par})}
     }
@@ -4505,8 +4529,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v121 · 2026.12.08';
+const APPVER='v122 · 2026.12.08';
 const UPDATES=[
+  ['2026.12.08','v122 글자 PDF 절약 + 금액 글자 변환'],
   ['2026.12.08','v121 제안서 담보 수 점검'],
   ['2026.12.08','v120 스캔 제안서 담보 빠짐 수정'],
   ['2026.12.08','v119 스캔 제안서 담보 빠짐 수정'],
