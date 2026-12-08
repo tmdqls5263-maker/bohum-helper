@@ -2295,14 +2295,14 @@ function buildPromptFull(kind,name,pageInfo,texts){
 - 형사합의금은 "교통사고처리지원금"으로, 자동차부상위로금/발생금은 "자동차부상치료비 N급"으로 이름을 맞춘다.
 - sec는 질병|상해|간병인|치매|기타 중 하나. cat 예: 질병→사망·장해/암/뇌·심장/주요치료비/수술/입원, 상해→사망·장해/진단/수술/입원/치료비, 간병인→간병인 질병/간병인 상해, 치매→치매 진단·치료/장기요양·돌봄, 기타→실손의료비/운전자/배상/기타. 자동차부상치료비(급수별 포함)는 sec="기타", cat="운전자".
 - tags는 해당하는 것만: 갱신, 무해지, 간편, 옛 실손, 운전자, 배상, 저축, 납입완료, 연납, 계약자다름.
-- 가입제안서 담보 목록: 「가입담보 · 가입금액 · 보험료 · 납기/만기」 표는 보이는 줄을 하나도 빼지 말고 번호 순서대로 모두 적는다(줄이 수백 개여도 줄이거나 묶거나 '외 n개'로 쓰지 않는다). 상세 보장내용 쪽의 담보도 같은 이름이면 같은 이름 그대로 쓴다. prem은 표지 · 계약사항에 적힌 계약 전체 월보험료(적용보험료)만 쓰고, 담보 한 줄의 보험료는 넣지 않는다(그 쪽이 안 보이면 prem은 뺀다). 갱신보험료 예시표 · 해약환급금 예시표의 숫자는 담보 금액이 아니다.
+- 가입제안서 담보 목록: 「가입담보 · 가입금액 · 보험료 · 납기/만기」 표는 보이는 줄을 하나도 빼지 말고 번호 순서대로 모두 적는다(줄이 수백 개여도 줄이거나 묶거나 '외 n개'로 쓰지 않는다). 상세 보장내용 쪽의 담보도 같은 이름이면 같은 이름 그대로 쓴다. prem은 표지 · 계약사항에 적힌 계약 전체 월보험료(적용보험료)만 쓰고, 담보 한 줄의 보험료는 넣지 않는다(그 쪽이 안 보이면 prem은 뺀다). 갱신보험료 예시표 · 해약환급금 예시표의 숫자는 담보 금액이 아니다. 이 자료에 가입담보 목록 표가 있으면 그 표에서 본 담보 줄 수(합계 줄 제외)를 listRows에 숫자로 적는다(점검용).
 - 가입제안서면 guide를 채운다(제안서에 적힌 대로 짧게, 없으면 ""): period 보험기간·납입기간·주기 / renew 갱신 담보와 주기 / refund 해약환급금 형태 / start 보장개시·면책기간 / reduce 감액 조건 / waiver 납입면제 사유 / limits 연간 한도·통합한도·최초1회 / caution 고지 직업·간편심사 기준 등 주의할 점.
 - notes: 인쇄용 컨설턴트 메모. 상담 판단에 꼭 필요한 사실만 최대 3개, 각 30자 이내(예: 상령일, 신규 면책기간 동안 기존 유지, 해지 순서).
 - checks: 설계사가 확인할 일(계약자≠피보험자, 고지 기간·병력 고지, 직업 표기 차이, 약관 확인, 증권으로 전체 담보 확인 등). 짧게.
 
 형식(이것만. 짧게 쓰기: 줄바꿈·띄어쓰기 없이 한 줄, 값이 없는 칸(빈 글자 "" · 0 · 빈 [] · 빈 guide)은 아예 빼고 쓴다):
 {"docType":"보장분석|가입제안서","customer":{"name":"","sex":"","birth":"YYYY-MM-DD(생년월일이 보이면. 주민번호 뒷자리는 절대 적지 않음)","age":"만 나이 숫자","job":"","drive":""},
- "policies":[{"isNew":false,"co":"보험사","nm":"상품명","term":"20년납 90세만기","start":"YYYY-MM-DD","end":"YYYY-MM-DD","prem":0,"remain":0,"tags":[],
+ "policies":[{"isNew":false,"co":"보험사","nm":"상품명","term":"20년납 90세만기","start":"YYYY-MM-DD","end":"YYYY-MM-DD","prem":0,"remain":0,"listRows":0,"tags":[],
    "coverages":[["질병","암","일반암 진단비",3000],["질병","주요치료비","비급여 암수술",1000,"리셋월렛Ⅱ 통합한도(흥국화재)"]],
    "guide":{"period":"","renew":"","refund":"","start":"","reduce":"","waiver":"","limits":"","caution":""}}],
  "notes":[],"checks":[]}
@@ -2630,6 +2630,10 @@ async function readAll(){
     }
     setProg(1);
     pending=mergeResults(results);
+    /* v121: 제안서 가입담보 목록 줄 수보다 읽은 담보가 적으면 알림(빠진 담보 찾기) */
+    pending.policies.filter(q=>q.isNew&&q.listRows>0).forEach(q=>{const n=q.coverages.filter(c=>!c.parent).length;
+      if(n<q.listRows*0.9)log(`⚠️ ${q.co} ${q.nm}: 가입담보 목록 ${q.listRows}줄인데 ${n}개만 읽혔습니다 → 「저장된 결과 쓰기」를 끄고 다시 읽거나, 빠진 담보를 5단계 「담보 추가」로 넣어 주세요.`);
+      else log(`✔ ${q.co} ${q.nm}: 가입담보 목록 ${q.listRows}줄 · 읽은 담보 ${n}개`)});
     $('#readState').textContent=pending.policies.length?'다 읽었습니다. 아래 결과를 확인하고 반영하세요.':'찾은 계약이 없습니다.';
   }catch(e){
     const msg={cancelled:'멈췄습니다.',not_granted:'자동 읽기를 허용하지 않아 읽지 못했습니다.',rate_limited:'요청이 많아 잠시 뒤 다시 눌러 주세요.',invalid_json:'결과 형식이 맞지 않았습니다. 다시 눌러 주세요.',prompt_too_large:'자료가 너무 큽니다. 파일을 나눠서 올려 주세요.',image_rejected:'읽을 수 없는 그림이 있습니다.',images_unavailable:'이 화면에서는 스캔본을 읽을 수 없습니다.',refused:'이 자료는 읽지 못했습니다.'}[e?.code]||('읽기 실패: '+(e?.message||e));
@@ -2651,6 +2655,7 @@ function mergeResults(rs){
       ['term','start','end'].forEach(k=>{if(!q[k]&&p[k])q[k]=String(p[k])});
       if(q.isNew&&r.coverColor&&!q.guide.color)q.guide.color=r.coverColor;
       if(!q.prem&&+p.prem)q.prem=+p.prem; if(!q.remain&&+p.remain)q.remain=+p.remain;
+      if(+p.listRows>0)q.listRows=(q.listRows||0)+(+p.listRows); /* v121 점검: 목록 표 줄 수 */
       (p.tags||[]).forEach(t=>{if(!q.tags.includes(t))q.tags.push(String(t))});
       for(const [k,v] of Object.entries(p.guide||{}))if(v&&!q.guide[k])q.guide[k]=String(v);
       for(let c of p.coverages||[]){if(Array.isArray(c))c={sec:c[0],cat:c[1],name:c[2],amt:c[3],parent:c[4]||''};/* 짧은 형식 [sec,cat,name,amt,parent] */
@@ -4500,8 +4505,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v120 · 2026.12.08';
+const APPVER='v121 · 2026.12.08';
 const UPDATES=[
+  ['2026.12.08','v121 제안서 담보 수 점검'],
   ['2026.12.08','v120 스캔 제안서 담보 빠짐 수정'],
   ['2026.12.08','v119 스캔 제안서 담보 빠짐 수정'],
   ['2026.12.07','v119 다크모드 예외질환 조건 글자 · 체크박스 크게 · 읽기 로그 정리'],
