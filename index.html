@@ -2277,7 +2277,7 @@ function buildPrompt(kind,name,pageInfo,texts){
   const limitOn=img||/통합\s*한도|리셋\s*월렛|통합\s*치료비|차감/.test(tx),resetOn=img||/리셋\s*월렛|흥국/.test(tx);
   return buildPromptFull(kind,name,pageInfo,texts).split('\n').filter(l=>{
     if(l.startsWith('- 통합한도형 담보')&&!limitOn)return false;
-    if(l.startsWith('- 가입제안서면 guide')&&anal)return false;
+    if((l.startsWith('- 가입제안서면 guide')||l.startsWith('- 가입제안서 담보 목록'))&&anal)return false;
     return true}).map(l=>l.startsWith('- 통합한도형 담보')&&!resetOn?l.replace(/ 흥국화재 플래티넘 리셋월렛은 이렇게 적는다:.*?이 목록은 찾는 데만 쓰고, 실제 제안서에 있는 항목과 금액만 적는다\./,''):l).join('\n')}
 function buildPromptFull(kind,name,pageInfo,texts){
   return `너는 한국 보험 보장분석 컨설턴트의 자료 정리 보조다. 아래 자료(${kind==='자동'?'보장분석 리포트 또는 가입제안서':kind})를 읽고 JSON 하나로만 답하라.
@@ -2295,6 +2295,7 @@ function buildPromptFull(kind,name,pageInfo,texts){
 - 형사합의금은 "교통사고처리지원금"으로, 자동차부상위로금/발생금은 "자동차부상치료비 N급"으로 이름을 맞춘다.
 - sec는 질병|상해|간병인|치매|기타 중 하나. cat 예: 질병→사망·장해/암/뇌·심장/주요치료비/수술/입원, 상해→사망·장해/진단/수술/입원/치료비, 간병인→간병인 질병/간병인 상해, 치매→치매 진단·치료/장기요양·돌봄, 기타→실손의료비/운전자/배상/기타. 자동차부상치료비(급수별 포함)는 sec="기타", cat="운전자".
 - tags는 해당하는 것만: 갱신, 무해지, 간편, 옛 실손, 운전자, 배상, 저축, 납입완료, 연납, 계약자다름.
+- 가입제안서 담보 목록: 「가입담보 · 가입금액 · 보험료 · 납기/만기」 표는 보이는 줄을 하나도 빼지 말고 번호 순서대로 모두 적는다(줄이 수백 개여도 줄이거나 묶거나 '외 n개'로 쓰지 않는다). 상세 보장내용 쪽의 담보도 같은 이름이면 같은 이름 그대로 쓴다. prem은 표지 · 계약사항에 적힌 계약 전체 월보험료(적용보험료)만 쓰고, 담보 한 줄의 보험료는 넣지 않는다(그 쪽이 안 보이면 prem은 뺀다). 갱신보험료 예시표 · 해약환급금 예시표의 숫자는 담보 금액이 아니다.
 - 가입제안서면 guide를 채운다(제안서에 적힌 대로 짧게, 없으면 ""): period 보험기간·납입기간·주기 / renew 갱신 담보와 주기 / refund 해약환급금 형태 / start 보장개시·면책기간 / reduce 감액 조건 / waiver 납입면제 사유 / limits 연간 한도·통합한도·최초1회 / caution 고지 직업·간편심사 기준 등 주의할 점.
 - notes: 인쇄용 컨설턴트 메모. 상담 판단에 꼭 필요한 사실만 최대 3개, 각 30자 이내(예: 상령일, 신규 면책기간 동안 기존 유지, 해지 순서).
 - checks: 설계사가 확인할 일(계약자≠피보험자, 고지 기간·병력 고지, 직업 표기 차이, 약관 확인, 증권으로 전체 담보 확인 등). 짧게.
@@ -2578,14 +2579,15 @@ async function triagePages(name,imgs,sig){
   try{const lab=[];
     for(let i=0;i<imgs.length;i+=20){const g=imgs.slice(i,i+20);
       const t=await apiCall(`보험 서류의 쪽들을 작게 줄인 그림 ${g.length}장이다(순서대로). 각 쪽의 종류를 하나씩 골라라.
-list=계약 리스트(여러 계약의 보험사·상품·보험료 표) / detail=한 상품의 담보 상세(담보명·가입금액) / sum=보장분석 리포트의 요약·종합표(여러 계약 금액을 합친 표, 그래프, 점수) / lapse=실효·해지·만기된 계약 목록 / prop=가입제안서의 보장내용·보험료·조건·유의사항·해약환급금·납입면제 쪽 / etc=표지·목차·빈 쪽·개인정보 동의·회사 안내·광고 예시
+list=계약 리스트(여러 계약의 보험사·상품·보험료 표) / detail=한 상품의 담보 상세(담보명·가입금액) / sum=보장분석 리포트의 요약·종합표(여러 계약 금액을 합친 표, 그래프, 점수) / lapse=실효·해지·만기된 계약 목록 / prop=가입제안서의 가입담보 목록·보장내용·보험료·조건·유의사항·납입면제 쪽 / table=갱신보험료 예시표·해약환급금 예시표처럼 연도별 숫자만 빽빽한 표 쪽 / etc=표지·목차·빈 쪽·개인정보 동의·회사 안내·광고 예시
 조금이라도 애매하면 detail. JSON 한 줄만: {"p":["list","detail",...]}`,{images:g.map(p=>p.thumb||p.blob),model:'claude-haiku-5-5',maxTokens:600,signal:sig});
       const a=pickJSON(t).p;if(!Array.isArray(a)||a.length!==g.length)throw new Error('쪽 수가 맞지 않음');lab.push(...a)}
     const hasDetail=lab.some(x=>x==='detail'||x==='prop');
     const drop=new Set(['lapse','etc'].concat(hasDetail?['sum']:[]));
+    const t1=lab.indexOf('table');lab.forEach((x,i)=>{if(x==='table'&&i!==t1)lab[i]='table2'});drop.add('table2'); /* v119: 예시표는 첫 쪽만(환급금 형태 확인용) */
     const keep=imgs.filter((p,i)=>!drop.has(lab[i])),gone=imgs.filter((p,i)=>drop.has(lab[i]));
     if(!keep.length)return imgs;
-    if(gone.length){const nm={sum:'요약표',lapse:'실효·해지',etc:'표지·안내'};log(`✂️ ${name}: ${gone.map(p=>p.page+'쪽('+nm[lab[imgs.indexOf(p)]]+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄고 다시 읽으세요.`)}
+    if(gone.length){const nm={sum:'요약표',lapse:'실효·해지',etc:'표지·안내',table2:'갱신보험료·환급금 예시표'};log(`✂️ ${name}: ${gone.map(p=>p.page+'쪽('+nm[lab[imgs.indexOf(p)]]+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄고 다시 읽으세요.`)}
     return keep}
   catch(e){if(e?.name==='AbortError')throw e;log(`${name}: 쪽 고르기를 못 해서 전부 읽습니다.`);return imgs}}
 async function readAll(){
@@ -2607,7 +2609,7 @@ async function readAll(){
       let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
       if(sample===apiSample&&maxImg&&autoSkip&&imgs.length>=4){$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig)}
       if(imgs.length&&!maxImg){log(`${f.name}: 스캔본(그림) 쪽 ${imgs.length}개는 이 화면에서 읽을 수 없어 건너뜁니다.`)}
-      const per=Math.max(1,Math.min(maxImg||1,12));
+      const per=Math.max(1,Math.min(maxImg||1,4)); /* v119: 12쪽 → 4쪽씩(현대 64쪽 제안서처럼 담보 목록이 300줄이면 한 번 답에 다 못 적어 빠짐) */
       const chunks=[];
       if(txt.length){let buf=[],len=0;for(const p of txt){if(len+p.text.length>60000&&buf.length){chunks.push({text:buf});buf=[];len=0}buf.push(p);len+=p.text.length}if(buf.length)chunks.push({text:buf})}
       if(maxImg)for(let i=0;i<imgs.length;i+=per)chunks.push({img:imgs.slice(i,i+per)});
@@ -2644,7 +2646,7 @@ function mergeResults(rs){
     ['notes','checks'].forEach(k=>(r[k]||[]).forEach(n=>{n=String(n).trim();if(n&&!out[k].includes(n))out[k].push(n)}));
     for(const p of r.policies||[]){
       if(!p||(!p.nm&&!p.co))continue;
-      let q=out.policies.find(x=>x.isNew===(!!p.isNew||r.docType==='가입제안서')&&samePol(x,{co:p.co,nm:p.nm,start:p.start,prem:p.prem}));
+      let q=out.policies.find(x=>x.isNew===(!!p.isNew||r.docType==='가입제안서')&&samePol(x,{co:p.co,nm:p.nm,start:p.start,prem:p.prem},x.isNew)); /* v119: 제안서는 쪽마다 보험료를 다르게 읽어도 같은 상품이면 합침 */
       if(!q){q={isNew:!!p.isNew||r.docType==='가입제안서',co:p.co||'',nm:p.nm||'',term:p.term||'',start:p.start||'',end:p.end||'',prem:+p.prem||0,remain:+p.remain||0,tags:[],coverages:[],guide:{}};out.policies.push(q)}
       ['term','start','end'].forEach(k=>{if(!q[k]&&p[k])q[k]=String(p[k])});
       if(q.isNew&&r.coverColor&&!q.guide.color)q.guide.color=r.coverColor;
@@ -4498,8 +4500,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v119 · 2026.12.07';
+const APPVER='v119 · 2026.12.08';
 const UPDATES=[
+  ['2026.12.08','v119 스캔 제안서 담보 빠짐 수정'],
   ['2026.12.07','v119 다크모드 예외질환 조건 글자 · 체크박스 크게 · 읽기 로그 정리'],
   ['2026.12.07','v119 다크모드 예외질환 조건 글자 · 체크박스 크게 · 읽기 로그 정리'],
   ['2026.12.07','v118 연락처·주민번호 하이픈 자동'],
