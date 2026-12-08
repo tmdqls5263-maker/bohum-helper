@@ -747,6 +747,13 @@ fieldset.pii legend{font-weight:800;padding:0 6px}fieldset.pii legend .note{font
 .ex-v{font-weight:600;min-width:0}
 .ex-cond mark{border-radius:4px;padding:0 3px;font-weight:800}
 .ex-n{background:#ffe38a;color:#3a2a00}.ex-x{background:#ffd5d0;color:#a3170a}.ex-o{background:#cdeed9;color:#11643a}
+/* v123 다크 모드: 보험사별 한눈에 칸 · 조건 상자가 밝은 바탕 그대로(칸 글자 묻힘 · 눈부심) → 옅은 색 바탕 */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--exbg-ok:rgba(70,170,110,.16);--exbg-cond:rgba(232,180,94,.16);--exbg-no:rgba(230,100,90,.16);--exbg:#212B37}}
+:root[data-theme="dark"]{--exbg-ok:rgba(70,170,110,.16);--exbg-cond:rgba(232,180,94,.16);--exbg-no:rgba(230,100,90,.16);--exbg:#212B37}
+:root{--exbg-ok:#eef8f1;--exbg-cond:#fff6e6;--exbg-no:#fdeeee;--exbg:#f4f6f9}
+.ex-co.ok{background:var(--exbg-ok)}.ex-co.cond{background:var(--exbg-cond)}.ex-co.no{background:var(--exbg-no)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ex-cond{background:var(--exbg);color:var(--ink)}:root:not([data-theme="light"]) .ex-row.ok .ex-cond{background:var(--exbg-ok)}:root:not([data-theme="light"]) .ex-row.cond .ex-cond{background:var(--exbg-cond)}:root:not([data-theme="light"]) .ex-row.no .ex-cond{background:var(--exbg-no)}:root:not([data-theme="light"]) .ex-k,:root:not([data-theme="light"]) .ex-cl{color:var(--muted);background:transparent}}
+:root[data-theme="dark"] .ex-cond{background:var(--exbg);color:var(--ink)}:root[data-theme="dark"] .ex-row.ok .ex-cond{background:var(--exbg-ok)}:root[data-theme="dark"] .ex-row.cond .ex-cond{background:var(--exbg-cond)}:root[data-theme="dark"] .ex-row.no .ex-cond{background:var(--exbg-no)}:root[data-theme="dark"] .ex-k,:root[data-theme="dark"] .ex-cl{color:var(--muted);background:transparent}
 .exq-page #exQ{font-size:1.25rem;padding:14px 16px;border-radius:12px;border:2px solid var(--c-exq)}
 .exq-page #exGo{font-size:1.1rem;padding:12px 22px}
 .exq-page .ex-chips button{font-size:1rem;padding:7px 14px}
@@ -2121,18 +2128,20 @@ function drawSum(){
 
 /* ───────── 1. 자료 올리기 ───────── */
 function custPanel(){
-  const L=Object.entries(loadList()).sort((a,b)=>b[1].t-a[1].t);
+  const L=Object.entries(loadList()).sort((a,b)=>b[1].t-a[1].t),nT=L.filter(([id,x])=>isTestCust(x)&&id!==S.cid).length;
   return `<section class="panel">
     <div class="row"><h2>저장된 고객 <span class="note">${L.length}명</span></h2>
-      <div class="btns"><label class="btnlike" for="bkIn">백업 불러오기</label><input type="file" id="bkIn" accept="application/json,.json" hidden></div></div>
+      <div class="btns">${nT?`<button type="button" class="ghost" id="delTest">시험용 ${nT}명 지우기</button>`:''}<label class="btnlike" for="bkIn">백업 불러오기</label><input type="file" id="bkIn" accept="application/json,.json" hidden></div></div>
     ${keepHTML()}
     ${L.length?`<div class="tbl"><table><thead><tr><th>고객</th><th>업무</th><th>상담일</th><th>담당</th><th class="r">계약</th><th>마지막 수정</th><th></th></tr></thead><tbody>
-      ${L.map(([id,x])=>`<tr${id===S.cid?' class="is-new"':''}><td><b>${esc(x.name)}</b>${id===S.cid?' <span class="chip new">지금 고객</span>':''}</td><td>${esc(x.mode)}</td><td class="num">${esc(x.date)}</td><td>${esc(x.agent)}</td><td class="r num">${x.n}건</td>
+      ${L.map(([id,x])=>`<tr${id===S.cid?' class="is-new"':''}><td><b>${esc(x.name)}</b>${id===S.cid?' <span class="chip new">지금 고객</span>':''}${isTestCust(x)?' <span class="chip">시험용</span>':''}</td><td>${esc(x.mode)}</td><td class="num">${esc(x.date)}</td><td>${esc(x.agent)}</td><td class="r num">${x.n}건</td>
         <td class="note num">${new Date(x.t).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'})}</td>
         <td><div class="btns" style="flex-wrap:nowrap">${id===S.cid?'':`<button type="button" data-open="${id}">열기</button>`}<button type="button" class="ghost" data-del="${id}">지우기</button></div></td></tr>`).join('')}
     </tbody></table></div>`:'<p class="note">고객 이름이나 계약을 넣으면 자동으로 여기에 저장됩니다. 「새 고객 시작」을 눌러도 이전 고객은 이 목록에 남습니다.</p>'}
     <p class="note">「청구 · 알릴의무」의 진료기록은 저장하지 않습니다.</p>
   </section>`}
+/* v123 시험용 고객: 이름에 예시 · 테스트 · 시험 · test, 또는 이름 없고 계약 0건 */
+function isTestCust(x){const n=(x&&x.name||'').trim();return /예시|테스트|시험|test/i.test(n)||(n==='(이름 없음)'||!n)&&!x.n}
 function doBackup(){lkSet('bohum-lastbk',Date.now());saveFile(`보장분석_고객백업_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({v:1,list:loadList()}));setTimeout(keepRefresh,300)}
 /* 내 기록 지키기: 백업 파일 · 금고 상태를 한 줄로, 차이는 접어 둔 설명으로 */
 function keepHTML(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null,site=IS_SITE0&&!!UID,on=site&&syGet('on',false),late=n&&(days==null||days>=(on?30:14));
@@ -2153,6 +2162,9 @@ function bindCust(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지웁니다';b.classList.remove('ghost');return}
     const L=loadList(),id=b.dataset.del;delete L[id];saveList(L);piiDel(id);if(S.cid===id)delete S.cid;vInfo();toast('목록에서 지웠습니다')});
+  const dt=$('#delTest');if(dt)dt.onclick=()=>{
+    if(!dt.dataset.sure){dt.dataset.sure=1;dt.textContent='한 번 더 누르면 시험용 고객을 지웁니다';dt.classList.remove('ghost');return}
+    const L=loadList();let n=0;Object.keys(L).forEach(id=>{if(id!==S.cid&&isTestCust(L[id])){delete L[id];piiDel(id);n++}});saveList(L);vInfo();toast(`시험용 고객 ${n}명을 지웠습니다(지금 고객은 그대로)`)};
 }
 function vUpload(){
   $('#view').innerHTML=`<section class="panel">
@@ -4529,8 +4541,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v122 · 2026.12.08';
+const APPVER='v123 · 2026.12.08';
 const UPDATES=[
+  ['2026.12.08','v123 다크 모드 예외질환 상자 색 · 저장된 고객 시험용 표시와 한꺼번에 지우기'],
   ['2026.12.08','v122 글자 PDF 절약 + 금액 글자 변환'],
   ['2026.12.08','v121 제안서 담보 수 점검'],
   ['2026.12.08','v120 스캔 제안서 담보 빠짐 수정'],
