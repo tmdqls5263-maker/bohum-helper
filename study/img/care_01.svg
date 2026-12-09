@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 335" role="img" aria-label="돌봄 장소별 간병 담보">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8a92a1"/></marker></defs>
+<rect width="760" height="335" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">어디서 돌봄을 받느냐에 따라 나오는 담보가 다릅니다</text>
+<g fill="#13203a"><rect x="20" y="62" width="216" height="52" rx="26"/><rect x="272" y="62" width="216" height="52" rx="26"/><rect x="524" y="62" width="216" height="52" rx="26"/></g>
+<text y="94" class="h w c"><tspan x="128">병원 입원</tspan><tspan x="380">퇴원 후 집</tspan><tspan x="632">요양원 입소</tspan></text>
+<path d="M240 88H268M492 88H520" stroke="#8a92a1" stroke-width="2" marker-end="url(#a)"/>
+<path d="M128 114V140M380 114V140M632 114V140" stroke="#c9cfda" stroke-width="2"/>
+<rect x="20" y="140" width="216" height="118" rx="14" fill="#fff7df" stroke="#b8901a"/>
+<rect x="272" y="140" width="216" height="118" rx="14" fill="#eaf1fb" stroke="#2c5a9e"/>
+<rect x="524" y="140" width="216" height="118" rx="14" fill="#eaf1fb" stroke="#2c5a9e"/>
+<text y="174" class="h c"><tspan x="128" style="fill:#8a6a10">B · 간병인 일당</tspan><tspan x="380" style="fill:#2c5a9e">A · 재가급여 담보</tspan><tspan x="632" style="fill:#2c5a9e">A · 시설급여 담보</tspan></text>
+<text y="206" class="c"><tspan x="128">간병인 비용</tspan><tspan x="380">방문요양·주야간보호</tspan><tspan x="632">요양원 비용</tspan></text>
+<text y="234" class="s c"><tspan x="128">공단 지원 없음 → 전액 본인</tspan><tspan x="380">장기요양 등급 필요</tspan><tspan x="632">장기요양 등급 필요</tspan></text>
+<text x="380" y="292" class="s c" style="fill:#b8452f;font-weight:700">서로 대신하지 못합니다</text>
+<text x="380" y="316" class="s c">간병인 일당은 집·요양원에서, 재가·시설 담보는 병원 입원 중에 나오지 않습니다</text>
+</svg>
