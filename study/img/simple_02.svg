@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-label="3·N·5 간편심사 질문 세 칸">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}.big{font-size:46px;font-weight:800;fill:#e8c860}</style>
+<rect width="760" height="330" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">3 · N · 5 — 숫자 하나가 질문 하나</text>
+<rect x="20" y="62" width="230" height="96" rx="12" fill="#13203a"/>
+<rect x="265" y="62" width="230" height="96" rx="12" fill="#2c5a9e"/>
+<rect x="510" y="62" width="230" height="96" rx="12" fill="#4e74ae"/>
+<text x="135" y="118" class="big c">3</text><text x="135" y="146" class="w c" style="font-size:15px">개월</text>
+<text x="380" y="118" class="big c">N</text><text x="380" y="146" class="w c" style="font-size:15px">년 (1~10)</text>
+<text x="625" y="118" class="big c">5</text><text x="625" y="146" class="w c" style="font-size:15px">년</text>
+<rect x="20" y="166" width="230" height="112" rx="12" fill="#f4f6fa" stroke="#e3e6ec"/>
+<rect x="265" y="166" width="230" height="112" rx="12" fill="#f4f6fa" stroke="#e3e6ec"/>
+<rect x="510" y="166" width="230" height="112" rx="12" fill="#f4f6fa" stroke="#e3e6ec"/>
+<text x="135" y="196" class="h c">의사 소견</text>
+<text x="135" y="222" class="s c">입원·수술·추가검사</text><text x="135" y="244" class="s c">‘필요하다’는 말</text><text x="135" y="266" class="s c">(+확정진단·의심소견)</text>
+<text x="380" y="196" class="h c">입원 · 수술</text>
+<text x="380" y="222" class="s c">질병·사고 모두</text><text x="380" y="244" class="s c">제왕절개 포함</text><text x="380" y="266" class="s c">N이 길수록 보험료↓</text>
+<text x="625" y="196" class="h c">중대 질병</text>
+<text x="625" y="222" class="s c">진단·입원·수술</text><text x="625" y="244" class="s c">목록은 상품마다 다름</text><text x="625" y="266" class="s c">(암만 / 5대 / 6대 / 7대)</text>
+<text x="24" y="312" class="s">질문이 적을 뿐, 물은 것은 일반보험과 똑같이 사실대로 — 청약서 질문표 원문이 기준</text>
+</svg>
