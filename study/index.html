@@ -190,6 +190,12 @@ table tr.em td{background:#fff7df}
 .bk .prog i:after{content:"";display:block;height:100%;width:var(--p,0);background:var(--ok)}
 .resume{display:none;background:#fff;border:1px solid #efe5c4;border-left:5px solid var(--gold);border-radius:12px;padding:11px 16px;margin-bottom:16px;cursor:pointer;font-size:15px}
 .resume b{color:var(--navy)}
+.mixbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.mixbar button{flex:1 1 220px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;color:var(--navy);text-align:left;cursor:pointer}
+.mixbar button small{display:block;font-weight:400;font-size:13px;color:var(--sub);margin-top:2px}
+.mixbar button:disabled{opacity:.5;cursor:default}
+.quiz .qfrom{font-size:12.5px;color:var(--sub);margin-left:6px;font-weight:400}
+@media print{.mixbar{display:none}}
 .toc a.read:after{content:" ✓";color:var(--ok);font-weight:700}
 .redo{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font-size:13.5px;margin-left:6px;color:var(--sub)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:10px;padding:10px 18px;font-size:14.5px;z-index:40;display:none;box-shadow:0 6px 16px rgba(0,0,0,.25)}
@@ -260,27 +266,27 @@ table tr.em td{background:#fff7df}
 <div class="toast" id="toast" role="status"></div>
 
 <script>window.CHAPTERS=[];window.IMAGES={};</script>
-<script src="data/catalog.js?v=20261210c"></script>
-<script src="data/images.js?v=20261210c"></script>
+<script src="data/catalog.js?v=20261210d"></script>
+<script src="data/images.js?v=20261210d"></script>
 <!-- 장 추가 시 아래에 한 줄씩 -->
-<script src="data/ch_basic.js?v=20261210c"></script>
-<script src="data/ch_silson.js?v=20261210c"></script>
-<script src="data/ch_struct.js?v=20261210c"></script>
-<script src="data/ch_simple.js?v=20261210c"></script>
-<script src="data/ch_injury.js?v=20261210c"></script>
-<script src="data/ch_care.js?v=20261210c"></script>
-<script src="data/ch_disclose.js?v=20261210c"></script>
-<script src="data/ch_dental.js?v=20261210c"></script>
-<script src="data/ch_kids.js?v=20261210c"></script>
-<script src="data/ch_nonlife.js?v=20261210c"></script>
-<script src="data/ch_special.js?v=20261210c"></script>
-<script src="data/ch_pension.js?v=20261210c"></script>
-<script src="data/ch_tax.js?v=20261210c"></script>
-<script src="data/ch_inherit.js?v=20261210c"></script>
-<script src="data/ch_cases.js?v=20261210c"></script>
-<script src="data/ch_claim.js?v=20261210c"></script>
-<script src="data/ch_needs.js?v=20261210c"></script>
-<script src="data/ch_comply.js?v=20261210c"></script>
+<script src="data/ch_basic.js?v=20261210d"></script>
+<script src="data/ch_silson.js?v=20261210d"></script>
+<script src="data/ch_struct.js?v=20261210d"></script>
+<script src="data/ch_simple.js?v=20261210d"></script>
+<script src="data/ch_injury.js?v=20261210d"></script>
+<script src="data/ch_care.js?v=20261210d"></script>
+<script src="data/ch_disclose.js?v=20261210d"></script>
+<script src="data/ch_dental.js?v=20261210d"></script>
+<script src="data/ch_kids.js?v=20261210d"></script>
+<script src="data/ch_nonlife.js?v=20261210d"></script>
+<script src="data/ch_special.js?v=20261210d"></script>
+<script src="data/ch_pension.js?v=20261210d"></script>
+<script src="data/ch_tax.js?v=20261210d"></script>
+<script src="data/ch_inherit.js?v=20261210d"></script>
+<script src="data/ch_cases.js?v=20261210d"></script>
+<script src="data/ch_claim.js?v=20261210d"></script>
+<script src="data/ch_needs.js?v=20261210d"></script>
+<script src="data/ch_comply.js?v=20261210d"></script>
 <script>
 const $=s=>document.querySelector(s);
 const CAT={all:"전체",cover:"보장 · 상품",nonlife:"손해 · 배상",law:"제도 · 법률",tax:"세금 · 상속",sales:"상담 · 영업"};
@@ -340,6 +346,27 @@ function grid(){
   document.querySelectorAll(".bk:not(.soon)").forEach(e=>e.onclick=()=>openCh(e.dataset.id));
   const L=P._last,lc=L&&content(L.id),rs=$("#resume");
   if(lc){const s=lc.sections[L.s];rs.innerHTML=`▶ <b>이어서 보기</b> · ${lc.title}${s?" › "+s.h:""}`;rs.style.display="block";rs.onclick=()=>openCh(L.id,L.s)}else rs.style.display="none";
+  let mb=$("#mixbar");if(!mb){mb=document.createElement("div");mb.id="mixbar";mb.className="mixbar";rs.after(mb)}
+  const all=mixPool(),wr=mixPool("wrong").length;mb.style.display="";
+  mb.innerHTML=`<button onclick="location.hash='mix'">🎲 랜덤 퀴즈 10문<small>전체 ${all.length}문에서 섞어 복습</small></button><button onclick="location.hash='mix=wrong'" ${wr?"":"disabled"}>📝 틀린 문제 다시 풀기<small>${wr?`지금 ${wr}문 — 맞히면 목록에서 빠집니다`:"틀린 문제가 없습니다"}</small></button>`;
+}
+/* 여러 장을 섞은 퀴즈: 답은 각 장 기록(P[장].q)에 그대로 저장 → 장 진도 · 오답 목록과 함께 움직임 */
+function mixPool(mode){return window.CHAPTERS.flatMap(c=>(c.quiz||[]).map((q,n)=>({c,q,n}))).filter(x=>mode!=="wrong"||(P[x.c.id]&&P[x.c.id].q&&P[x.c.id].q[x.n]!=null&&+P[x.c.id].q[x.n]!==x.q.a))}
+function renderMix(mode){
+  const pool=mixPool(mode);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const qs=pool.slice(0,10),wrong=mode==="wrong";render.cur=null;
+  $("#hero").style.display="none";$("#home").style.display="none";$("#reader").classList.add("on");
+  $("#toc").innerHTML=`<a class="back" onclick="goHome()">← 목록으로</a><a href="javascript:void(0)" onclick="renderMix('${mode||""}')">${wrong?"틀린 문제 다시 섞기":"다른 10문 섞기"}</a>${wrong?"":`<a href="javascript:void(0)" onclick="location.hash='mix=wrong'">틀린 문제 다시 풀기</a>`}`;
+  let h=`<div class="dochead"><div class="cat">복습</div><h1>${wrong?"틀린 문제 다시 풀기":"랜덤 퀴즈 10문"}</h1><p>${wrong?`예전에 틀린 ${pool.length}문 가운데 최대 10문입니다. 맞히면 그 장의 기록이 정답으로 바뀌어 이 목록에서 빠집니다.`:`${window.CHAPTERS.length}개 장의 확인 퀴즈 ${pool.length}문 가운데 10문을 섞었습니다. 푼 답은 각 장의 퀴즈 기록에도 남습니다.`}</p></div>`;
+  if(!qs.length)h+=`<section class="sec"><p class="lead">${wrong?"틀린 문제가 없습니다. 👍":"퀴즈가 없습니다."}</p></section>`;
+  else h+=`<section class="sec quiz" id="squiz"><h2>퀴즈 <span class="score" id="score"></span></h2>`+qs.map((x,n)=>`<div class="qitem" data-a="${x.q.a}" data-i="${n}"><div class="qn">Q${n+1}<a class="qfrom" href="#ch=${x.c.id}&s=quiz">${byId(x.c.id)?byId(x.c.id).title:x.c.title} ›</a></div><div class="qt">${x.q.q}</div>${x.q.o.map((o,k)=>`<button class="opt" data-k="${k}">${"①②③④⑤"[k]} ${o}</button>`).join("")}<div class="exp"><b>정답 ${"①②③④⑤"[x.q.a]}</b> · ${x.q.e}</div></div>`).join("")+
+    `<div class="navrow"><button onclick="goHome()">목록으로<b>공부방 첫 화면</b></button><button class="nx" onclick="renderMix('${mode||""}');scrollTo(0,0)">다시<b>${wrong?"틀린 문제 다시 섞기":"다른 10문 섞기"}</b></button></div></section>`;
+  $("#doc").innerHTML=h;
+  const score=()=>{const all=[...document.querySelectorAll(".qitem")],d=all.filter(x=>x.classList.contains("done"));$("#score").textContent=d.length?`· ${d.length}/${all.length}문 풀이, ${d.filter(x=>x.dataset.ok==1).length}문 정답`:""};
+  document.querySelectorAll(".qitem").forEach(qi=>{const x=qs[+qi.dataset.i];
+    qi.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(qi.classList.contains("done"))return;const k=+b.dataset.k,a=x.q.a,os=qi.querySelectorAll(".opt");
+      qi.classList.add("done");os[a].classList.add("right");if(k!==a)os[k].classList.add("wrong");qi.dataset.ok=k===a?1:0;pc(x.c.id).q[x.n]=k;saveP();score()})});
+  document.title=(wrong?"틀린 문제 다시 풀기":"랜덤 퀴즈")+" · 천진사업단 Study Room";scrollTo(0,0);
 }
 function strip(h){return h.replace(/<[^>]+>/g," ").replace(/\s+/g," ")}
 function search(t){
@@ -355,7 +382,7 @@ function search(t){
   window.CHAPTERS.forEach(c=>(c.quiz||[]).forEach((q,n)=>{
     const txt=strip(q.q+" "+q.o.join(" ")+" "+q.e);const k=txt.indexOf(t);if(k<0)return;
     const st=Math.max(0,k-40);hits.push({c,i:"quiz",s:{h:"확인 퀴즈 Q"+(n+1)},quiz:1,snip:((st?"…":"")+txt.slice(st,k+t.length+70)+"…").split(t).join(`<mark>${t}</mark>`)})}));
-  r.style.display="block";$("#grid").style.display="none";$("#tabs").style.display="none";$("#resume").style.display="none";
+  r.style.display="block";$("#grid").style.display="none";$("#tabs").style.display="none";$("#resume").style.display="none";if($("#mixbar"))$("#mixbar").style.display="none";
   r.innerHTML=`<p class="src">'${t}' 검색 결과 ${hits.length}건 (본문 ${hits.filter(h=>!h.quiz).length} · 퀴즈 ${hits.filter(h=>h.quiz).length})</p>`+hits.slice(0,80).map((h,n)=>`<div class="hit" data-n="${n}">${h.quiz?'<span class="tag">퀴즈</span>':""}<b>${h.c.title}</b> › ${h.s.h}<small>${h.snip}</small></div>`).join("");
   r.querySelectorAll(".hit").forEach(e=>e.onclick=()=>{const h=hits[+e.dataset.n];openCh(h.c.id,h.i)});
 }
@@ -420,6 +447,7 @@ function goHome(){if(location.hash)location.hash="";show()}
 function show(){
   const m=location.hash.match(/ch=([\w-]+)(?:&s=(\d+|quiz))?/);
   if(m)return render(m[1],m[2]==null?null:m[2]==="quiz"?"quiz":+m[2]);
+  const mx=location.hash.match(/^#mix(=wrong)?$/);if(mx)return renderMix(mx[1]?"wrong":"");
   $("#reader").classList.remove("on");$("#hero").style.display="";$("#home").style.display="";document.title="천진사업단 Study Room";
   if(!$("#q").value.trim())grid();
 }
