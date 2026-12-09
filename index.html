@@ -4053,7 +4053,7 @@ function xCov(){
     if(ST?!(a.s||a.txt):!(a.s||a.txt||b.s||b.txt))return;
     const key=sec+'|'+c[1],g=groups[groups.length-1],x={c,a,b};if(g&&g.key===key)g.rows.push(x);else groups.push({key,sec,cat:c[1],rows:[x]})}));
   /* 분류·구분이 쪽 사이에서 끊기지 않게: 첫 쪽 24줄, 이후 27줄 */
-  const cap=p=>p===0?24:27,pages=[[]];let rem=cap(0);
+  const cap=p=>24,pages=[[]];let rem=cap(0);/* v128: 제목 띠(1~4행)를 쪽마다 반복 → 모든 쪽 24줄 */
   /* 구분(질병 · 상해 · 기타)은 새 쪽에서 시작해 다른 구분과 섞이지 않게(사용자 요청 2026-12-04).
      예외: 남은 담보가 모두 이 쪽에 들어가면 그대로(담보 적은 고객이 빈 쪽만 늘지 않게), 간병인 · 치매는 서로 한 묶음 */
   const pGrp=s=>s==='간병인'||s==='치매'?'돌봄':s;
@@ -4081,22 +4081,25 @@ function xCov(){
   if(!ST){Object.assign(sh.widths,{0:8,1:14,3:10,4:11,5:11});sh.widths[2]=SD?47:58}
   (ST?['구분','분류','담보','가입금액','가입 보험','']:['구분','분류','담보','현재','컨설팅 후',SD?'증감':'']).forEach((t,k)=>{if(k<=LC)setC(sh,4,k,{v:t,s:!ST&&k===4?{...HD,color:'3A2A00',fill:'F2C94C'}:HD})});if(ST)sh.merges.push('E4:F4');setH(sh,4,ST?32:38);
   const NF='#,##0;\\-#,##0;\\-',NS='\\+#,##0;\\-#,##0;\\-';let r=5,last=4;
-  np.forEach((pg,pi)=>{let used=0,prevG=null;
-    pg.forEach(({c,a,b,g})=>{sh.covAt=sh.covAt||{};sh.covAt[r]=S.cov.indexOf(c);const newSec=!prevG||prevG.sec!==g.sec,newCat=!prevG||prevG.key!==g.key;prevG=g;setH(sh,r,RH);const SB=newSec&&used?{t:'3B5A7E',w:'medium'}:null;
+  const mg=(col,s,e)=>{if(s&&e>s)sh.merges.push(`${col}${s}:${col}${e}`)};
+  np.forEach((pg,pi)=>{let used=0,prevG=null,sS=0,cS=0;
+    pg.forEach(({c,a,b,g})=>{sh.covAt=sh.covAt||{};sh.covAt[r]=S.cov.indexOf(c);const newSec=!prevG||prevG.sec!==g.sec,newCat=!prevG||prevG.key!==g.key;prevG=g;
+      if(newSec){mg('A',sS,r-1);sS=r}if(newCat){mg('B',cS,r-1);cS=r}setH(sh,r,RH);const SB=newSec&&used?{t:'3B5A7E',w:'medium'}:null;
       setC(sh,r,0,{v:newSec?g.sec:'',s:{sz:15,b:1,color:'FFFFFF',h:'center',...(SB?{bd:SB}:{})}});setC(sh,r,10,{v:g.sec,s:{sz:8,color:'A9B2BD'}});
       /* 담보명 · 금액은 3번 시트(보장분석)의 같은 담보 줄을 읽는다(금액 대신 글자인 칸만 값으로) */
       const q=RM.get(c),lk=f=>q?{f}:{};
-      setC(sh,r,1,{v:newCat?g.cat:'',s:{sz:ST?14:13,b:1,color:XN,h:'left',ind:ST?1:0,...(SB?{bd:SB}:{})}});const ft2=fitTxt(covLabel(c),sh.widths[2],15,RH);setC(sh,r,2,{v:covLabel(c),...lk(`보장분석!B${q}&""`),s:{sz:ft2.sz,b:1,color:'111111',h:'left',...(ft2.wrap?{wrap:1}:{shrink:1}),...(SB?{bd:SB}:{})}});
+      setC(sh,r,1,{v:newCat?g.cat:'',s:{sz:ST?14:13,b:1,color:XN,h:'left',ind:ST?1:0,wrap:1,...(SB?{bd:SB}:{})}});const ft2=fitTxt(covLabel(c),sh.widths[2],15,RH);setC(sh,r,2,{v:covLabel(c),...lk(`보장분석!B${q}&""`),s:{sz:ft2.sz,b:1,color:'111111',h:'left',...(ft2.wrap?{wrap:1}:{shrink:1}),...(SB?{bd:SB}:{})}});
       const av=a.txt&&!a.s?a.txt:a.s,bv=b.txt&&!b.s?b.txt:b.s,af=typeof av==='number'?lk(`N(보장분석!C${q})`):{};
       if(ST){setC(sh,r,3,{v:av,...af,s:{sz:15,b:1,color:'000000',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:NF}});setC(sh,r,4,{v:'  '+srcText(c,isOld),...lk(`"  "&보장분석!${CR}${q}`),s:{sz:13,color:XG,h:'left',shrink:1}});setC(sh,r,5,{v:'',s:{sz:11}});sh.merges.push(`E${r}:F${r}`)}
       else{setC(sh,r,3,{v:av,...af,s:{sz:15,b:1,color:'333333',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:NF}});
         if(typeof bv==='string'){/* 금액 대신 글자(현물급부 등): 숫자 1 + 표시형식 → 빨강(없어짐) 표시를 피함 */
           const tf='"'+bv.replace(/"/g,'')+'"';setC(sh,r,4,{v:1,s:{sz:15,b:1,color:'0B3D91',fill:'FFF4CC',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:tf}});
-          setC(sh,r,5,a.s||a.txt||!SD?{v:'',s:{sz:15,color:'000000',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:NS}}:{v:0,s:{sz:15,color:'000000',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:tf}})}
+          setC(sh,r,5,(a.s||a.txt)&&SD&&!(a.txt===bv)?{v:'방식 변경',s:{sz:12,b:1,color:'8A6410',h:'right'}}:a.s||a.txt||!SD?{v:'',s:{sz:15,color:'000000',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:NS}}:{v:0,s:{sz:15,color:'000000',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:tf}})}
         else{setC(sh,r,4,{v:bv,...lk(`보장분석!${CL}${q}`),s:{sz:15,b:1,color:'0B3D91',fill:'FFF4CC',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:NF}});
           const dv=typeof av==='number'&&typeof bv==='number'?bv-av:'';
           if(!SD)setC(sh,r,5,{v:'',s:{sz:13}});else setC(sh,r,5,{f:`IF(OR(ISTEXT(D${r}),ISTEXT(E${r}),AND(D${r}="",E${r}="")),"",N(E${r})-N(D${r}))`,v:dv,s:{sz:15,color:'000000',h:'right',...(typeof SB!=='undefined'&&SB?{bd:SB}:{}),nf:NS}})}}
       r++;used++;last=r-1});
+    mg('A',sS,r-1);mg('B',cS,r-1);
     if(pi<np.length-1){for(;used<cap(pi);used++){setH(sh,r,RH);r++}sh.breaks.push(r-1)}});
   if(!np.length){setC(sh,5,2,{v:'(입력된 담보가 없습니다)',s:{sz:15,color:XG,h:'left'}});last=5}
   const L=Math.max(last,30),tb='8E9BAA';
@@ -4108,7 +4111,7 @@ function xCov(){
   else{
     sh.cf.push({sq:`E5:E${L}`,rules:[{f:'AND($C5<>"",N($D5)=0,N($E5)>0)',d:{color:XB,b:1,fill:'FFE699',bd:{b:'C9D2DC'}},t:(g,r)=>C_(g,r)&&N(g('D',r))===0&&N(g('E',r))>0},{f:'AND($C5<>"",N($D5)>0,N($E5)=0)',d:{color:XR,b:1,fill:'FCEFEC',bd:{b:'C9D2DC'}},t:(g,r)=>C_(g,r)&&N(g('D',r))>0&&N(g('E',r))===0},{f:'$B5<>""',d:{fill:'FFF4CC',bd:{t:tb}},t:B_},{f:'$C5<>""',d:{bd:{b:'C9D2DC'}},t:C_}]});
     sh.cf.push({sq:`F5:F${L}`,rules:[{f:'AND($B5<>"",N($F5)>0)',d:{color:XB,b:1,fill:'F3F6FA',bd:{t:tb}},t:(g,r)=>B_(g,r)&&N(g('F',r))>0},{f:'AND($B5<>"",N($F5)<0)',d:{color:XR,b:1,fill:'F3F6FA',bd:{t:tb}},t:(g,r)=>B_(g,r)&&N(g('F',r))<0},{f:'$B5<>""',d:{fill:'F3F6FA',bd:{t:tb}},t:B_},{f:'AND($C5<>"",N($F5)>0)',d:{color:XB,b:1,bd:{b:'C9D2DC'}},t:(g,r)=>C_(g,r)&&N(g('F',r))>0},{f:'AND($C5<>"",N($F5)<0)',d:{color:XR,b:1,bd:{b:'C9D2DC'}},t:(g,r)=>C_(g,r)&&N(g('F',r))<0},{f:'$C5<>""',d:{bd:{b:'C9D2DC'}},t:C_}]})}
-  sh.area=`$A$1:$${LC===5?"F":"E"}$${L}`;sh.titles='$4:$4';sh.tab=XN;
+  sh.area=`$A$1:$${LC===5?"F":"E"}$${L}`;sh.titles='$1:$4';sh.tab=XN;
   {const c2=sh.rows[2].c[0];c2.f='고객정보!B4&'+JSON.stringify(String(c2.v).replace(/^.*? 님/,' 님'))}
   sh.widths[12]=60;setC(sh,1,12,{v:'※ 3번 시트(보장분석)와 연결돼 있습니다. 보장분석에서 금액을 고치면 현재 · 컨설팅 후 · 증감이 자동으로 바뀝니다. 직접 수정용입니다. 숫자·글자를 고친 뒤 인쇄하세요. 줄을 지우거나 추가하면 쪽 나눔이 어긋날 수 있습니다(줄 숨기기는 괜찮습니다). K열(색상용)·M열은 인쇄되지 않습니다.',s:{sz:9,color:XR}});
   return sh}
@@ -4683,8 +4686,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v127 · 2026.12.09';
+const APPVER='v128 · 2026.12.09';
 const UPDATES=[
+  ['2026.12.09','v128 엑셀 인쇄_2 보장비교: 쪽마다 제목 띠 반복 · 구분 · 분류 칸 세로로 합쳐 깔끔하게 · 현물급부처럼 글자로 바뀐 보장은 증감에 「방식 변경」'],
   ['2026.12.09','v127 알릴의무를 먼저: 「① 알릴의무」 · 「② 청구 확인」 두 탭으로 나눔(청구 · 실손 세대비교는 따로). 비밀번호 걸린 PDF는 올린 뒤 비밀번호 창(저장 안 함)'],
   ['2026.12.09','v126 상담 자료에 「상담 진행 순서」 탭: 인사부터 마무리까지 단계별 말할 문구 · 체크(고객 자료로 자동) · 보여 줄 화면 바로가기 · 고객 반대 처리 가이드 5가지'],
   ['2026.12.09','v125 담보 비교에 「요약 리포트」 보기: 분류별 상자 2단 · ★ 핵심 보장 · 지금/컨설팅 후 색(늘어남 파랑 · 줄어듦 빨강) · 핵심만/바뀌는 것만 거르기'],
