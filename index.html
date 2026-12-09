@@ -237,6 +237,13 @@ td.cv-new{background:var(--plus-bg)} td.cv-new b{color:var(--plus)} td.cv-gone{b
 .op{font-size:.8rem;font-weight:700;white-space:nowrap}
 .op.keep{color:var(--up)} .op.cut{color:var(--down)} .op.check{color:var(--warn)}
 .op small{display:block;font-weight:400;color:var(--muted);white-space:normal;min-width:140px}
+/* v123 계약 화면: 월보험료 요약 카드 · 종류별 걸러보기 · 보험사 로고 */
+.polhero{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between;background:linear-gradient(135deg,#2B4A72,#3D6FA6);color:#fff;border-radius:16px;padding:18px 22px;margin:6px 0 14px;box-shadow:0 6px 18px rgba(43,74,114,.22)}
+.polhero .k{font-size:.9rem;opacity:.88}.polhero .v{font-size:2rem;font-weight:800;letter-spacing:-.5px;line-height:1.15}.polhero .v small{font-size:1rem;font-weight:600;margin-left:2px}.polhero .s{font-size:.88rem;opacity:.92;margin-top:4px}
+.polhero .aft{text-align:right;background:rgba(255,255,255,.13);border-radius:12px;padding:10px 14px}.polhero .aft .s b{color:#FFE29A}
+.pfilt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.pfilt .pf{border-radius:999px;padding:5px 13px;min-height:34px;font-size:.88rem;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.pfilt .pf b{color:var(--navy);margin-left:4px}.pfilt .pf[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--paper)}.pfilt .pf[aria-pressed="true"] b{color:var(--paper)}
+.co-in{display:inline-flex;align-items:center;gap:6px}.pol-t tr[hidden]{display:none!important}.co-lg{width:20px;height:20px;border-radius:5px;flex:none;object-fit:contain;background:#fff}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}
 .tile .k{font-size:.82rem;color:var(--muted);font-weight:700}
@@ -2091,6 +2098,7 @@ function covLabel(c){const i=S.cov.indexOf(c);return noRed(!isSub(c)&&isSub(S.co
 function orderedCov(){const out=[];SECS.forEach(([sec,col,hex])=>{const list=S.cov.map((c,i)=>[c,i]).filter(([c])=>c[0]===sec);if(!list.length)return;const order=[...(CATS[sec]||[])];list.forEach(([c])=>{if(!order.includes(c[1]))order.push(c[1])});list.sort((a,b)=>order.indexOf(a[0][1])-order.indexOf(b[0][1])||a[1]-b[1]);out.push({sec,col,hex,list})});return out}
 
 let lastStep='info';
+let POLF='전체';/* v123 계약 화면 걸러보기 */
 function render(){try{mergeDupCov()}catch(e){}
   const id=(location.hash||'#home').slice(1)||'home',inCl=['home','claims','links','tools','exq'].includes(id);
   if(!inCl&&id)lastStep=id;
@@ -2910,16 +2918,31 @@ function chgApply(pid,m){
   S.changes.items=S.changes.items.filter(x=>x.pid!==pid);if(!S.changes.items.length)S.changes=null;
   S.example=false;render();toast(m==='skip'?'그대로 두었습니다':'반영했습니다');
 }
+/* v123 계약 종류(걸러보기용): 실손 · 운전자 · 갱신 · 납입완료 · 해지 · 신규 */
+const polKind=p=>{const t=tags(p),s=(p.nm||'')+' '+t.join(' '),k=[];
+  if(/실손|의료비/.test(s))k.push('실손');if(/운전자/.test(s))k.push('운전자');if(t.some(x=>/(^|[^비])갱신/.test(x)))k.push('갱신');
+  if(p.act!=='신규'&&!live(p))k.push('납입완료');if(p.act==='해지')k.push('해지');if(p.act==='신규')k.push('신규');return k};
+const coLogo=co=>{try{const r=co?insInfo(co):null,src=r&&INSLOGO[r.name];return src?`<img class="co-lg" src="${src}" alt="">`:''}catch(e){return ''}};
 function vPol(){
   const rem=REMODEL();
+  const all=S.pol.filter(p=>rem||p.act!=='신규');
+  const PK=['전체','실손','운전자','갱신','납입완료','해지','신규'].filter(k=>rem||k!=='해지'&&k!=='신규');
+  const pcnt=k=>k==='전체'?all.length:all.filter(p=>polKind(p).includes(k)).length;
+  if(!PK.includes(POLF)||!pcnt(POLF))POLF='전체';
+  const now=premSum(isOld),after=premSum(isAfter),dd=after-now,cnt=a=>S.pol.filter(p=>p.act===a).length;
+  const doneP=S.pol.filter(p=>isOld(p)&&!live(p)),doneSum=doneP.reduce((s,p)=>s+(+p.prem||0),0);
+  const hero=all.length?`<div class="polhero"><div><div class="k">${esc(S.info.name||'고객')} 님 지금 월 보험료</div><div class="v num">${won(now)}<small>원</small></div>
+    <div class="s">${rem?`유지 ${cnt('유지')} · 해지 ${cnt('해지')} · 신규 ${cnt('신규')}`:`보유 ${S.pol.filter(isOld).length}건`}${doneP.length?` · 납입완료 ${doneP.length}건${doneSum?`(월 ${won(doneSum)}원 더 안 냄)`:''}`:''}</div></div>
+    ${rem&&cnt('해지')+cnt('신규')?`<div class="aft"><div class="k">리모델링 후 월 보험료</div><div class="v num">${won(after)}<small>원</small></div><div class="s">월 <b>${dd>=0?'+':'−'}${won(Math.abs(dd))}원</b> · 연 ${dd>=0?'+':'−'}${won(Math.abs(dd)*12)}원</div></div>`:''}</div>`:'';
+  const pf=all.length>2?`<div class="pfilt" role="group" aria-label="계약 걸러보기">${PK.map(k=>{const n=pcnt(k);return n||k==='전체'?`<button type="button" class="pf" data-pf="${k}" aria-pressed="${POLF===k}">${k}<b>${n}</b></button>`:''}).join('')}</div>`:'';
   const rows=S.pol.map((p,i)=>{
     const op=opinion(p);
     const seg=p.act==='신규'?'<span class="chip new">신규</span>':(!rem?'<span class="chip">보유</span>'
       :`<span class="seg"><button type="button" class="keep" data-act="유지" data-i="${i}" aria-pressed="${p.act==='유지'}">유지</button><button type="button" class="cut" data-act="해지" data-i="${i}" aria-pressed="${p.act==='해지'}">해지</button></span>`);
     if(!rem&&p.act==='신규')return '';
-    return `<tr class="${rem&&p.act==='해지'?'is-cut':''} ${p.act==='신규'?'is-new':''}">
+    return `<tr class="${rem&&p.act==='해지'?'is-cut':''} ${p.act==='신규'?'is-new':''}"${POLF!=='전체'&&!polKind(p).includes(POLF)?' hidden':''}>
       <td class="pol-no">${no(i)}</td><td class="act">${seg}</td>
-      <td data-l="보험사"><input id="p${i}co" data-i="${i}" data-k="co" value="${esc(p.co)}" style="width:86px" aria-label="보험사"></td>
+      <td data-l="보험사"><span class="co-in">${coLogo(p.co)}<input id="p${i}co" data-i="${i}" data-k="co" value="${esc(p.co)}" style="width:86px" aria-label="보험사"></span></td>
       <td class="nm" data-l="상품명"><input id="p${i}nm" data-i="${i}" data-k="nm" value="${esc(p.nm)}" style="min-width:150px" aria-label="상품명"></td>
       <td class="term" data-l="납입·만기 / 가입일"><input id="p${i}term" data-i="${i}" data-k="term" value="${esc(p.term)}" style="width:118px" aria-label="납입·만기">
           <input id="p${i}start" data-i="${i}" data-k="start" type="date" value="${esc(p.start||'')}" style="width:118px;margin-top:4px;font-size:.8rem;padding:3px 6px;min-height:30px" aria-label="가입일" title="가입일"></td>
@@ -2933,12 +2956,13 @@ function vPol(){
     <div class="row"><h2>${rem?'계약 확인 · 유지/해지 선택':'보유 계약'}</h2>
       <span class="btns"><button type="button" id="addOld">기존 계약 추가</button>${rem?'<button type="button" class="primary" id="addNew">신규 제안 추가</button>':''}</span></div>
     <p class="note">${rem?'계약마다 의견을 자동으로 붙였습니다. 유지/해지를 누르면 보험료와 담보 비교가 바로 바뀝니다. ':''}비고는 쉼표로 구분(갱신 · 무해지 · 간편 · 옛 실손 · 운전자 · 저축 · 납입완료).</p>
-    ${chgHTML()}
+    ${hero}${chgHTML()}${pf}
     <div class="tbl mcw"><table class="mc pol-t"><thead><tr><th>No.</th><th>구분</th><th>보험사</th><th>상품명</th><th>납입·만기 / 가입일</th><th class="r">월보험료(원)</th><th>비고</th><th>의견</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="9" class="note">아직 계약이 없습니다. 2단계에서 PDF를 올리거나 「기존 계약 추가」를 누르세요.</td></tr>'}</tbody></table></div>
   </section>`;
   const v=$('#view');
   v.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{S.pol[b.dataset.i].act=b.dataset.act;render()});
   v.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chgApply(b.dataset.chg,b.dataset.m));
+  v.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{POLF=b.dataset.pf;render()});
   v.querySelectorAll('input[data-k]').forEach(el=>el.onchange=()=>{const p=S.pol[el.dataset.i];p[el.dataset.k]=el.dataset.k==='prem'?(+el.value.replace(/[^\d]/g,'')||0):el.value;if(el.dataset.k==='note')p.done=tags(p).includes('납입완료');S.example=false;render()});
   v.querySelectorAll('[data-mg]').forEach(s=>s.onchange=()=>{if(s.value!==''){mergePol(+s.value,+s.dataset.mg);render()}});
   v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.remove('ghost');return}const p=S.pol[+b.dataset.del];S.pol.splice(+b.dataset.del,1);S.cov.forEach(c=>delete c[3][p.id]);render()});
@@ -4541,8 +4565,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v123 · 2026.12.08';
+const APPVER='v124 · 2026.12.09';
 const UPDATES=[
+  ['2026.12.09','v124 계약 화면: 월보험료 요약 카드 · 종류별 걸러보기(실손·운전자·갱신·납입완료·해지·신규) · 보험사 로고'],
   ['2026.12.08','v123 다크 모드 예외질환 상자 색 · 저장된 고객 시험용 표시와 한꺼번에 지우기'],
   ['2026.12.08','v122 글자 PDF 절약 + 금액 글자 변환'],
   ['2026.12.08','v121 제안서 담보 수 점검'],
