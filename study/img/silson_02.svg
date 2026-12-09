@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-label="5세대 실손 세 칸">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff;font-weight:700}.c{text-anchor:middle}</style>
+<rect width="760" height="320" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">5세대 실손 세 칸 — 입원 때 돌려받는 비율</text>
+<text x="20" y="92" class="h">급여</text><text x="20" y="114" class="s">기본계약</text>
+<rect x="190" y="72" width="352" height="48" rx="8" fill="#1f7a5c"/><rect x="542" y="72" width="88" height="48" rx="8" fill="#e3e6ec"/>
+<text x="366" y="102" class="w c">보험 80%</text><text x="586" y="102" class="s c">본인 20%</text><text x="642" y="102" class="s">연 5천만</text>
+<text x="20" y="172" class="h">중증 비급여</text><text x="20" y="194" class="s">특약1 · 산정특례</text>
+<rect x="190" y="152" width="308" height="48" rx="8" fill="#2c5a9e"/><rect x="498" y="152" width="132" height="48" rx="8" fill="#e3e6ec"/>
+<text x="344" y="182" class="w c">보험 70%</text><text x="564" y="182" class="s c">본인 30%</text><text x="642" y="182" class="s">연 5천만</text>
+<text x="20" y="252" class="h">비중증 비급여</text><text x="20" y="274" class="s">특약2 · 그 밖의 비급여</text>
+<rect x="190" y="232" width="220" height="48" rx="8" fill="#b8901a"/><rect x="410" y="232" width="220" height="48" rx="8" fill="#e3e6ec"/>
+<text x="300" y="262" class="w c">보험 50%</text><text x="520" y="262" class="s c">본인 50%</text><text x="642" y="262" class="s">연 1천만</text>
+<text x="380" y="308" class="s c">중증 비급여: 상급종합·종합병원 입원 시 연간 자기부담 상한 500만 원 · 통원은 공제 규칙이 따로 있음</text>
+</svg>
