@@ -405,6 +405,10 @@ html.m-mobile header.top>.btns>*{flex:0 0 auto;white-space:nowrap}
 html.m-mobile header.top>.btns button,html.m-mobile header.top>.btns .one-erp{min-height:36px;padding:4px 10px;font-size:.85rem}
 html.m-mobile header.top{gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}
 html.m-mobile header.top>.btns{flex:1 1 100%;width:100%;min-width:0}
+/* v133 옆으로 밀리는 줄(머리 버튼 · 시세 띠 · 단계): 가려진 쪽 끝을 흐리게 → 「밀면 더 있음」 */
+.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 44px),transparent)}
 .po-set{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 .po-set label{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-weight:700;font-size:.92rem;cursor:pointer}
 .po-set input{width:18px;height:18px;min-height:0}
@@ -4731,8 +4735,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v132 · 2026.12.09';
+const APPVER='v133 · 2026.12.09';
 const UPDATES=[
+  ['2026.12.09','v133 휴대폰에서 옆으로 밀리는 줄(머리 버튼·시세 띠·단계) 가려진 쪽 끝 흐림 표시'],
   ['2026.12.09','v132 맨 위 · 공통 바로가기에 「스터디룸」(설계사 공부방) 바로가기'],
   ['2026.12.09','v131 알릴의무 · 청구 화면에 「천진 보험금 청구 도우미」 바로가기 칸(PDF 올리기 전 첫 화면 + 청구 탭 맨 위)'],
   ['2026.12.09','v130 맨 위 원금융 회사 전산 옆에 「보험금 청구」 버튼(천진 보험금 청구 도우미, 새 탭)'],
@@ -5787,6 +5792,8 @@ function applyFs(v){v=String(v||0);if(document.body.dataset.fs!==v)document.body
 document.querySelectorAll('button[data-fs]').forEach(b=>b.onclick=()=>{lkSet('bohum-fs',b.dataset.fs);applyFs(b.dataset.fs);toast(['글자를 보통으로','글자를 크게','글자를 아주 크게'][+b.dataset.fs]+' 봅니다')});
 applyFs(lkGet('bohum-fs','0'));
 document.querySelectorAll('i[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
+{const SEL='header.top>.btns,#mkt,nav.steps',fx=()=>document.querySelectorAll(SEL).forEach(el=>{const w=el.scrollWidth>el.clientWidth+4;el.classList.toggle('more-r',w&&el.scrollLeft+el.clientWidth<el.scrollWidth-4);el.classList.toggle('more-l',w&&el.scrollLeft>4)});
+document.addEventListener('scroll',e=>{if(e.target.matches?.(SEL))fx()},{capture:true,passive:true});addEventListener('resize',fx);addEventListener('hashchange',()=>setTimeout(fx,300));fx();[800,2500,6000].forEach(t=>setTimeout(fx,t))}
 {const tt=$('#toTop');tt.onclick=()=>scrollTo({top:0,behavior:'smooth'});addEventListener('scroll',()=>{const s=scrollY>700;if(tt.hidden===s)tt.hidden=!s},{passive:true})}
 /* PC · 모바일 화면: 기본은 화면 폭으로 자동(760px 미만 = 모바일). 버튼으로 바꾸면 이 기기에서만 기억 */
 let viewPref=(()=>{try{return localStorage.getItem('bohum-view')||'auto'}catch(e){return 'auto'}})();
