@@ -3706,6 +3706,7 @@ function vExcel(){
       ${rem?ck('m','월 증감 (매월 얼마 늘고 줄어드는지)')+ck('y','연 증감 (1년이면 얼마)'):ck('y','연 보험료 (월 × 12)')}
       ${rem&&hasR||!rem?ck('t',rem?'총 납입예정 보험료 (앞으로 낼 돈 전·후)':'앞으로 낼 보험료'):''}
       <span class="po-sub">표 칸:</span>${ck('cs','가입일',!!P.cs)}${ck('ce','만기일',!!P.ce)}${ck('cn','비고 (갱신 · 무해지 · 납입완료 등)')}
+      <span class="po-sub">아래 빈 공간:</span>${ck('g',rem?'주요 보장 변화 표 (변화 큰 순)':'주요 보장 표 (★ 핵심 보장)')}
       <span class="note">${rem?`월 · 연 증감을 둘 다 빼면 요약 줄이 없어집니다. `:''}가입일 · 만기일을 넣으면 상품명 칸이 좁아집니다 · 이 고객에 저장</span></div>
       ${rem?`<div class="po-set po-grp" role="group" aria-label="인쇄_2 보장비교 표기"><b>인쇄_2 보장비교 · 표기할 것</b>${ck('d','증감 칸')}<span class="note">이 고객에 저장</span></div>`:''}`})()}
     <div class="po-set">${rrnPick('rrnX')}<span class="note">${S.rrnFull?'엑셀에 주민번호 전체가 들어갑니다(1번 시트 · 인쇄_0). 파일을 밖으로 보낼 때 조심하세요.':'엑셀 어디에도 뒷자리 6자리가 들어가지 않습니다.'} 1. 고객정보의 선택과 같습니다.</span></div>
@@ -3985,7 +3986,14 @@ function xPrem(){
   const A1=c=>xcol(BX[c][0])+'';
   /* v84: 빈 줄은 3줄만 남기고(엑셀에서 추가용), 줄 높이 · 글씨를 키워 A4 한 쪽을 채움 */
   const cap=Math.max(pols.length+3,HR?10:12),R1=10+SH,RN=R1+cap-1;
-  const TOP=46+30+7.5+24+45.75+36+(HR?24+45.75+36:0)+7.5+30+27.75+(HR?34:20),RHP=Math.max(24,Math.min(56,Math.floor((1040-TOP)/cap))),FZ=RHP>=34?15:RHP>=28?14:12;
+  const TOP=46+30+7.5+24+45.75+36+(HR?24+45.75+36:0)+7.5+30+27.75+(HR?34:20);
+  /* v129 주요 보장 표: 자리를 먼저 잡고(계약 줄 높이 34 이상 유지) 남는 높이로 계약 줄 높이를 정함 */
+  const G2=(()=>{if(PO.g===false)return [];const HS=hidSet(),list=[];
+    S.cov.forEach(c=>{if(isSub(c)||HS.has(c)||/납입\s*(면제|지원)/.test(c[1]+c[2]))return;const a=covVal(c,isOld),b=covVal(c,isAfter),nm=covLabel(c),key=RPKEY.test(nm);
+      if(ST){if(a.s&&key)list.push({nm,a:a.s})}else if(a.s!==b.s&&!a.txt&&!b.txt)list.push({nm,a:a.s,b:b.s,k:Math.abs(b.s-a.s)*(key?3:1)})});
+    if(!ST)list.sort((x,y)=>y.k-x.k);return list})();
+  const G2N=Math.max(0,Math.min(8,G2.length,Math.floor((1040-TOP-cap*34-63.5)/26))),G2R=G2N>=3?63.5+G2N*26:0;
+  const RHP=Math.max(24,Math.min(56,Math.floor((1040-TOP-G2R)/cap))),FZ=RHP>=34?15:RHP>=28?14:12;
   const sh=newSheet('인쇄_1_보험료',W);sh.fitH=1;
   band(sh,1,LC,ST?'보험 보장분석 · 가입 현황':'보험 보장분석 · 리모델링 제안서',{sz:24,b:1,color:'FFFFFF',fill:XN,h:'center',wrap:1},46);
   band(sh,2,LC,subLine(),{sz:13,b:1,color:'FFFFFF',fill:XT,h:'center',wrap:1},30);setH(sh,3,7.5);
@@ -4039,9 +4047,27 @@ function xPrem(){
     COLS.forEach((c,ci)=>{const st=ST1[c.k],v=V[c.k]??'',ft=['co','nm','term','note'].includes(c.k)&&v?fitTxt(v,c.w,st.sz,RHP):null;setC(sh,r,ci,{f:F[c.k],v,s:ft?{...st,sz:ft.sz,wrap:ft.wrap?1:0,shrink:ft.wrap?0:1}:st})})}
   const FR=RN+1;
   band(sh,FR,LC,ST?'※ 납입완료 보험은 월보험료에서 제외  ·  앞으로 낼 보험료는 보장분석 조회 기준이며 갱신 인상분은 반영되지 않았습니다':'※ 해지 = 취소선(해지 예정)  ·  신규 = 파란색(신규 가입)  ·  납입완료 보험은 월보험료에서 제외'+(HR?'\n※ 총 납입예정 = 앞으로 낼 보험료 합계 (신규 = 월보험료 × 납입개월) · 갱신 인상분 미반영':''),{sz:10,color:XG,fill:'FFFFFF',h:'left',wrap:1},HR?34:20);
+  /* v129 아래 빈 공간 채우기: 리모델링 = 주요 보장 변화(증감 큰 순, ★ 핵심 보장 우선), 현황 = 주요 보장(★ 핵심 보장 가입금액).
+     남는 높이만큼만(3줄 이상일 때), 「표기할 것」 g 로 끄기. 값은 5단계 담보 비교 기준 */
+  let LR=FR;
+  if(G2R&&LC>=4){const RH2=26,L2=G2.slice(0,G2N);{
+
+      setH(sh,FR+1,7.5);
+      band(sh,FR+2,LC,ST?'주요 보장  ·  ★ 핵심 보장 가입금액 (만원)':'주요 보장 변화  ·  변화가 큰 순서 (만원, 전체는 보장비교 쪽)',{sz:14,b:1,color:XN,fill:XBAND,h:'left',wrap:1,bd:{b:XN,w:'medium'}},30);
+      const H2=FR+3,NE=ST?LC-1:LC-3,bt={b:'DDE3EA'};
+      put(H2,0,NE,{v:'보장',s:HD},HD);
+      if(ST)setC(sh,H2,LC,{v:'가입금액',s:HD});else{setC(sh,H2,LC-2,{v:'현재',s:HD});setC(sh,H2,LC-1,{v:'컨설팅 후',s:{...HD,color:'3A2A00',fill:'F2C94C'}});setC(sh,H2,LC,{v:'증감',s:HD})}
+      setH(sh,H2,26);
+      const SN={sz:13,b:1,color:'111111',h:'left',shrink:1,bd:bt},NF2='#,##0;\\-#,##0;\\-';
+      L2.forEach((x,k)=>{const r=H2+1+k;setH(sh,r,RH2);put(r,0,NE,{v:x.nm,s:SN},SN);
+        if(ST)setC(sh,r,LC,{v:x.a,s:{sz:13,b:1,color:XN,h:'right',nf:NF2,bd:bt}});
+        else{const d=x.b-x.a;setC(sh,r,LC-2,{v:x.a,s:{sz:13,color:'333333',h:'right',nf:NF2,bd:bt}});
+          setC(sh,r,LC-1,{v:x.b,s:{sz:13,b:1,color:x.b?'0B3D91':XR,fill:x.b?'FFF4CC':'FCEFEC',h:'right',nf:NF2,bd:bt}});
+          setC(sh,r,LC,{v:d,s:{sz:13,b:1,color:d>0?XB:XR,h:'right',nf:'\\+#,##0;\\-#,##0;\\-',bd:bt}})}});
+      LR=H2+L2.length}}
   const LL=xcol(LC);
   sh.cf.push({sq:`A${R1}:${LL}${RN}`,rules:[{f:`$A${R1}="해지"`,d:{color:'A9B2BD',strike:1,fill:'FCEFEC'},t:(g,r)=>g('A',r)==='해지'},{f:`$A${R1}="신규"`,d:{color:XB,b:1,fill:'EAF2FD'},t:(g,r)=>g('A',r)==='신규'},{f:`$B${R1}<>""`,d:{bd:{b:'DDE3EA'}},t:(g,r)=>g('B',r)!==''}]});
-  sh.area=`$A$1:$${LL}$${FR}`;if(!ST)sh.dv.push({sq:`A${R1}:A${RN}`,list:'유지,해지,신규'});sh.tab=XN;
+  sh.area=`$A$1:$${LL}$${LR}`;if(!ST)sh.dv.push({sq:`A${R1}:A${RN}`,list:'유지,해지,신규'});sh.tab=XN;
   subLink(sh,false);
   const NC=LC+2;sh.widths[NC]=60;setC(sh,1,NC,{v:`※ 2번 시트(보험목록)와 연결돼 있습니다. 보험목록에서 조치·금액·납입완료를 고치면 이 표와 합계가 자동으로 바뀝니다. ${xcol(NC)}열은 인쇄되지 않습니다.`,s:{sz:9,color:XR}});
   return sh}
@@ -4686,8 +4712,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v128 · 2026.12.09';
+const APPVER='v129 · 2026.12.09';
 const UPDATES=[
+  ['2026.12.09','v129 엑셀 인쇄_1 보험료 쪽 아래에 「주요 보장 변화」 표(변화 큰 순 최대 8줄, 현황은 ★ 핵심 보장) · 엑셀 만들기 「표기할 것」에서 켜고 끔'],
   ['2026.12.09','v128 엑셀 인쇄_2 보장비교: 쪽마다 제목 띠 반복 · 구분 · 분류 칸 세로로 합쳐 깔끔하게 · 현물급부처럼 글자로 바뀐 보장은 증감에 「방식 변경」'],
   ['2026.12.09','v127 알릴의무를 먼저: 「① 알릴의무」 · 「② 청구 확인」 두 탭으로 나눔(청구 · 실손 세대비교는 따로). 비밀번호 걸린 PDF는 올린 뒤 비밀번호 창(저장 안 함)'],
   ['2026.12.09','v126 상담 자료에 「상담 진행 순서」 탭: 인사부터 마무리까지 단계별 말할 문구 · 체크(고객 자료로 자동) · 보여 줄 화면 바로가기 · 고객 반대 처리 가이드 5가지'],
