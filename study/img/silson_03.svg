@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-label="실손 보상 계산 공식">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:20px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}.op{font-size:34px;font-weight:800;fill:#8a92a1}</style>
+<rect width="760" height="300" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">보상 계산 공식 — 진료비에서 공제금액을 뺍니다</text>
+<rect x="40" y="60" width="180" height="60" rx="12" fill="#13203a"/><text x="130" y="97" class="h w c">진료비</text>
+<text x="245" y="102" class="op c">−</text>
+<rect x="270" y="60" width="200" height="60" rx="12" fill="#b8452f"/><text x="370" y="97" class="h w c">공제금액</text>
+<text x="495" y="102" class="op c">=</text>
+<rect x="520" y="60" width="200" height="60" rx="12" fill="#1f7a5c"/><text x="620" y="97" class="h w c">보험금</text>
+<text x="380" y="148" class="s c">예) 5세대 · 의원 통원 · 진료비 15만 원 전액 급여 · 건강보험 본인부담률 40%</text>
+<text y="180" class="h c"><tspan x="130">150,000원</tspan><tspan x="370" style="fill:#b8452f">60,000원</tspan><tspan x="620" style="fill:#1f7a5c">90,000원</tspan></text>
+<rect x="40" y="198" width="680" height="46" rx="10" fill="#fff7df"/>
+<text x="380" y="228" class="c">공제 = MAX(본인부담률 40% = 6만, 20% = 3만, 1만 원) → 가장 큰 6만 원</text>
+<text x="380" y="270" class="s c">MAX = 괄호 안 금액 중 큰 금액을 공제한다는 뜻</text>
+<text x="380" y="292" class="s c">실제 금액은 가입금액·병원 등급·약관에 따라 다릅니다 — 구조 설명용</text>
+</svg>
