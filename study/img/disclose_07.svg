@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 325" role="img" aria-label="표준 질문표 기간">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.c{text-anchor:middle}.e{text-anchor:end}</style>
+<rect width="760" height="325" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">표준 질문표 — 청약일부터 거꾸로 셉니다</text>
+<path d="M722 52V296" stroke="#13203a" stroke-width="3"/><text x="722" y="66" class="h e" style="fill:#13203a">청약일 ▸</text>
+<rect x="110" y="78" width="610" height="64" rx="10" fill="#eaf1fb" stroke="#2c5a9e"/>
+<text x="126" y="104" class="h" style="fill:#2c5a9e">최근 5년</text>
+<text x="126" y="130" class="s">④ 입원·수술·계속 7일 이상 치료·30일 이상 투약   ⑤ 10대 질병</text>
+<rect x="390" y="154" width="330" height="64" rx="10" fill="#fff7df" stroke="#b8901a"/>
+<text x="406" y="180" class="h" style="fill:#8a6a10">최근 1년</text>
+<text x="406" y="206" class="s">③ 검사 후 추가검사(재검사)</text>
+<rect x="560" y="230" width="160" height="64" rx="10" fill="#fbece8" stroke="#b8452f"/>
+<text x="576" y="268" class="h" style="fill:#b8452f">최근 3개월</text>
+<text x="548" y="256" class="s e">① 진찰·검사 → 진단·의심소견·치료·투약</text>
+<text x="548" y="280" class="s e">② 약을 계속 복용(처방 여부 무관)</text>
+<text x="24" y="316" class="s">막대 길이는 실제 비율이 아닙니다 · 회사별 문구는 질문표 원문으로 확인</text>
+</svg>
