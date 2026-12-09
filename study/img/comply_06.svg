@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 305" role="img" aria-label="부당승환 판단 기간">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:18px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}</style>
+<rect width="760" height="305" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">부당승환 — 기존 계약이 사라진 날을 기준으로</text>
+<text x="380" y="78" class="h c" style="fill:#8a6a10">앞뒤 6개월 안: 비교안내를 하지 않았다면 부당승환</text>
+<rect x="80" y="92" width="600" height="70" rx="10" fill="#fff7df" stroke="#b8901a"/>
+<rect x="300" y="100" width="160" height="54" rx="8" fill="#fbece8" stroke="#b8452f" stroke-width="2"/>
+<text x="380" y="133" class="h c" style="fill:#b8452f">앞뒤 1개월 안</text>
+<path d="M40 176H720" stroke="#13203a" stroke-width="2"/>
+<path d="M80 170V182M300 170V182M460 170V182M680 170V182" stroke="#13203a" stroke-width="2"/>
+<circle cx="380" cy="176" r="7" fill="#13203a"/>
+<text y="202" class="s c" style="fill:#13203a;font-weight:700"><tspan x="80">−6개월</tspan><tspan x="300">−1개월</tspan><tspan x="380">소멸일</tspan><tspan x="460">+1개월</tspan><tspan x="680">+6개월</tspan></text>
+<text x="380" y="230" class="s c" style="fill:#b8452f">1개월 안 새 계약 = 부당승환으로 봄 (본인 의사를 증명하면 예외)</text>
+<rect x="20" y="246" width="720" height="44" rx="10" fill="#e8f5ef"/>
+<text x="380" y="274" class="c" style="font-weight:700;fill:#1f7a5c">부당승환이면 6개월 안에 기존 계약 부활 + 새 계약 취소를 청구할 수 있습니다</text>
+</svg>
