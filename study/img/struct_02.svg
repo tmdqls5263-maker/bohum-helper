@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-label="갱신형과 비갱신형 보험료 흐름 개념도">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:17px;font-weight:700}.s{font-size:15px;fill:#525b6b}.c{text-anchor:middle}</style>
+<rect width="760" height="360" rx="16" fill="#fff"/>
+<text x="24" y="36" class="t">보험료 흐름 — 갱신형과 비갱신형(개념도)</text>
+<line x1="70" y1="290" x2="720" y2="290" stroke="#9aa3b2" stroke-width="1.5"/>
+<line x1="70" y1="74" x2="70" y2="290" stroke="#9aa3b2" stroke-width="1.5"/>
+<text x="76" y="64" class="s">월 보험료 ↑</text>
+<text x="720" y="314" class="s" text-anchor="end">나이 →</text>
+<text x="80" y="314" class="s">가입</text>
+<text x="420" y="314" class="s c">납입 끝</text>
+<line x1="420" y1="80" x2="420" y2="290" stroke="#c9cfda" stroke-dasharray="5 5"/>
+<polyline points="80,250 230,250 230,205 380,205 380,150 530,150 530,95 700,95" fill="none" stroke="#b8452f" stroke-width="4"/>
+<polyline points="80,190 420,190 420,288 700,288" fill="none" stroke="#2c5a9e" stroke-width="4"/>
+<rect x="90" y="80" width="16" height="16" fill="#b8452f"/><text x="114" y="94" class="h">갱신형</text><text x="180" y="94" class="s" style="font-size:14px">시작은 낮고, 갱신마다 다시 계산</text>
+<rect x="90" y="120" width="16" height="16" fill="#2c5a9e"/><text x="114" y="134" class="h">비갱신형</text><text x="196" y="134" class="s" style="font-size:14px">납입기간 고정, 끝나면 0</text>
+<text x="155" y="272" class="s c" style="font-size:14px">첫 기간</text><text x="305" y="228" class="s c" style="font-size:14px">1차 갱신</text><text x="455" y="173" class="s c" style="font-size:14px">2차 갱신</text>
+<text x="24" y="344" class="s">계단 높이는 예시가 아닌 개념 표현입니다. 실제 갱신 보험료는 그때 나이·위험률로 정해집니다.</text>
+</svg>
