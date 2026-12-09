@@ -367,6 +367,13 @@ a.one-erp img{height:32px;width:auto;display:block}
 a.claim-go{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:3px 12px 3px 5px;border-radius:9px;border:1px solid #2E4A6B;background:#1F3550;color:#F3D27A;text-decoration:none;font-weight:700;font-size:.9rem}
 a.claim-go:hover{box-shadow:var(--shadow);filter:brightness(1.1)}
 a.claim-go img{height:30px;width:30px;object-fit:contain;display:block}
+a.claim-card{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#1F3550;color:#FFFFFF;text-decoration:none;border:1px solid #2E4A6B}
+a.claim-card:hover{box-shadow:var(--shadow);filter:brightness(1.08)}
+a.claim-card img{height:44px;width:44px;object-fit:contain;flex:none}
+a.claim-card span{display:grid;gap:2px;min-width:0;flex:1}
+a.claim-card b{color:#F3D27A;font-size:1.05rem}
+a.claim-card small{color:#D6DEE8;font-size:.88rem}
+a.claim-card em{font-style:normal;font-weight:700;color:#1F3550;background:#F3D27A;border-radius:8px;padding:6px 12px;white-space:nowrap;flex:none}
 /* 설계사 바로가기 */
 .lk-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lk-top input[type=search]{flex:1 1 220px;width:auto}
@@ -4482,6 +4489,8 @@ function clCalc(){
 const clRange=()=>{const d=CL.visits.map(v=>v.date).filter(Boolean).sort();return d.length?`진료 ${d[0]} ~ ${d[d.length-1]}`:''};
 /* v127 비밀번호 걸린 PDF: 올린 뒤 창으로 묻는다. 맞은 비밀번호는 이 창(페이지)에서만 기억해 다음 파일에 먼저 써 봄 · 저장 안 함 */
 let CLPW='';
+/* v131 천진 보험금 청구 도우미 바로가기 칸(청구 화면) */
+function claimCard(){return `<a class="claim-card" href="https://tmdqls5263-maker.github.io/claim-helper/" target="_blank" rel="noopener noreferrer"><img src="${document.querySelector('a.claim-go img')?.src||''}" alt=""><span><b>천진 보험금 청구 도우미</b><small>청구서 작성 · 서명 · 서류를 팩스 한 번에, 카톡으로도 보내기</small></span><em>열기 ↗</em></a>`}
 function pwAsk(name,wrong){return new Promise(res=>{const d=document.createElement('dialog');d.className='pw-dlg';
   d.innerHTML=`<form><h3>🔒 비밀번호가 걸린 PDF</h3><p class="pw-f">${esc(name)}</p>${wrong?'<p class="pw-bad">비밀번호가 맞지 않습니다. 다시 넣어 주세요.</p>':''}<label class="f">PDF 비밀번호 (보통 생년월일 8자리)<input type="password" autocomplete="off" required></label><p class="note">파일을 여는 데만 쓰고 저장하지 않습니다.</p><div class="btns"><button type="button" class="ghost" data-x>건너뛰기</button><button type="submit" class="primary">열기</button></div></form>`;
   document.body.append(d);const inp=d.querySelector('input');let v=null;
@@ -4716,8 +4725,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v130 · 2026.12.09';
+const APPVER='v131 · 2026.12.09';
 const UPDATES=[
+  ['2026.12.09','v131 알릴의무 · 청구 화면에 「천진 보험금 청구 도우미」 바로가기 칸(PDF 올리기 전 첫 화면 + 청구 탭 맨 위)'],
   ['2026.12.09','v130 맨 위 원금융 회사 전산 옆에 「보험금 청구」 버튼(천진 보험금 청구 도우미, 새 탭)'],
   ['2026.12.09','v129 엑셀 인쇄_1 보험료 쪽 아래에 「주요 보장 변화」 표(변화 큰 순 최대 8줄, 현황은 ★ 핵심 보장) · 엑셀 만들기 「표기할 것」에서 켜고 끔'],
   ['2026.12.09','v128 엑셀 인쇄_2 보장비교: 쪽마다 제목 띠 반복 · 구분 · 분류 칸 세로로 합쳐 깔끔하게 · 현물급부처럼 글자로 바뀐 보장은 증감에 「방식 변경」'],
@@ -5532,7 +5542,7 @@ const CLDENTDOC='치과 진료비 영수증 · 세부내역서, 치과치료확�
 const CLSILDOC='진료비 영수증, 진료비 세부내역서(비급여 있을 때), 약제비 영수증 · 처방전 (실손24 앱으로 전자 청구 가능)';
 function drawClaim(){
   const out=$('#clOut'),cc=clCalc();
-  if(!cc){out.innerHTML=`${CL.cons.length?`<section class="panel"><h3>보장분석에서 읽은 계약 ${CL.cons.length}건</h3><p class="note">${CL.cons.map(c=>esc(c.company+' '+c.product)).join(' · ')}</p><p class="note">이제 심평원 진료기록 PDF를 올리면 회사별로 무엇을 청구할지 정리합니다.</p></section>`:''}<section class="panel"><h3>올리면 이렇게 정리됩니다</h3><div class="g-three">
+  if(!cc){out.innerHTML=`${claimCard()}${CL.cons.length?`<section class="panel"><h3>보장분석에서 읽은 계약 ${CL.cons.length}건</h3><p class="note">${CL.cons.map(c=>esc(c.company+' '+c.product)).join(' · ')}</p><p class="note">이제 심평원 진료기록 PDF를 올리면 회사별로 무엇을 청구할지 정리합니다.</p></section>`:''}<section class="panel"><h3>올리면 이렇게 정리됩니다</h3><div class="g-three">
     <div><b>① 알릴의무</b>일반심사 · 간편 3·N·5 · 유병력자 실손 · <b>치아보험</b> 질문마다 해당 / 확인 / 없음과 근거 진료, 복사 버튼.</div>
     <div><b>② 보장분석 PDF도 함께 올리면</b>어느 회사에 어떤 담보를 청구할지 회사별로(예상 금액 · 기한 · 서류 · 청구 팩스).</div>
     <div><b>보장분석이 없으면</b>병원별 진료 · 본인부담 금액, 진단비 · 수술비 · 입원비 · 치료비 · 치아 등 청구해 볼 항목과 서류.</div>
@@ -5624,6 +5634,7 @@ function drawClaim(){
   <section class="panel" id="recSec"></section>
   </div>
   <div class="stack" id="clvClaim" style="margin-top:0" ${cv==='claim'?'':'hidden'}>
+    ${claimCard()}
   <section class="panel">
     <div class="tiles">
       <div class="tile"><div class="k">알릴의무 해당 (일반심사)</div><div class="v num">${dyes}개 질문</div></div>
