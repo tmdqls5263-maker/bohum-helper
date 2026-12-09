@@ -237,6 +237,15 @@ td.cv-new{background:var(--plus-bg)} td.cv-new b{color:var(--plus)} td.cv-gone{b
 .op{font-size:.8rem;font-weight:700;white-space:nowrap}
 .op.keep{color:var(--up)} .op.cut{color:var(--down)} .op.check{color:var(--warn)}
 .op small{display:block;font-weight:400;color:var(--muted);white-space:normal;min-width:140px}
+/* v125 보장 요약 리포트(담보 화면 4번째 보기): 분류별 상자 2단 · ★ 핵심 보장 · 전/후 색 */
+.rp-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:10px 0 12px}.rp-ttl b{font-size:1.15rem}.rp-ttl span{color:var(--muted);margin-left:8px;font-size:.9rem}
+.rp-opt{display:flex;gap:6px 14px;flex-wrap:wrap}.rp-opt label{display:flex;gap:6px;align-items:center;font-size:.92rem}.rp-opt input{width:18px;height:18px;min-height:0;flex:none}
+.rp-cols{columns:2 340px;column-gap:14px}.rp-blk{break-inside:avoid;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 12px;background:var(--paper)}
+.rp-cat{display:flex;justify-content:space-between;align-items:center;border-left:5px solid var(--sec);background:var(--soft);padding:7px 12px;font-weight:700}.rp-cat small{font-weight:400;color:var(--muted);font-size:.78rem}
+.rp-t{width:100%;border-collapse:collapse;font-size:.95rem}.rp-t thead th{background:none;border:0;position:static;}.rp-t th{font-size:.78rem;color:var(--muted);font-weight:600;text-align:right;padding:5px 12px 3px}.rp-t th:first-child{text-align:left}
+.rp-t td{padding:7px 12px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.rp-t td:first-child{text-align:left;white-space:normal;width:100%}
+.rp-t td.bf{color:var(--muted)}.rp-t td.af{font-weight:700;background:var(--yellow-bg)}.rp-t td.af.up{color:var(--plus)}.rp-t td.af.down{color:var(--minus)}.rp-t td.af small{display:block;font-size:.72rem;font-weight:600}
+.rp-st{color:#D99A00;margin-right:4px}.rp-t tr.key td:first-child{font-weight:600}.rp-none{color:var(--muted)}
 /* v123 계약 화면: 월보험료 요약 카드 · 종류별 걸러보기 · 보험사 로고 */
 .polhero{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between;background:linear-gradient(135deg,#2B4A72,#3D6FA6);color:#fff;border-radius:16px;padding:18px 22px;margin:6px 0 14px;box-shadow:0 6px 18px rgba(43,74,114,.22)}
 .polhero .k{font-size:.9rem;opacity:.88}.polhero .v{font-size:2rem;font-weight:800;letter-spacing:-.5px;line-height:1.15}.polhero .v small{font-size:1rem;font-weight:600;margin-left:2px}.polhero .s{font-size:.88rem;opacity:.92;margin-top:4px}
@@ -3016,6 +3025,27 @@ function mapHTML(){
   const box=(b,full)=>`<div class="mbox${full?' full':''}" style="${sty(b.col)}"><h4>${esc(b.title)}</h4>${b.sub?`<p class="msub">${esc(b.sub)}</p>`:''}${ul(b.key,MAPBIG.has(b.key))}</div>`;
   const nest=lv=>{const one=i=>i>=lv.length?'':`<div class="mbox" style="${sty(lv[i].col)}"><h4>${esc(lv[i].title)}</h4><p class="msub">${esc(lv[i].sub)}</p>${ul(lv[i].key,MAPBIG.has(lv[i].key))}${one(i+1)}</div>`;return one(0)};
   return `<div class="mapwrap">${mapRows(G).map(r=>`<div class="mrow" style="--n:${r.length}">${r.map(b=>b.lv?nest(b.lv):box(b,r.length===1)).join('')}</div>`).join('')}<p class="mnote">단위: 만원 · ${rem?(after?'컨설팅 후(유지 + 신규) 기준 · 회색 「지금」은 바뀌기 전 금액, 파랑 「새로 생김」은 신규로 생긴 보장':'지금 가입한 계약 기준'):'지금 가입한 보장'} · ${MAPNOTE}</p></div>`}
+/* v125 보장 요약 리포트: 분류별 상자 · ★ 핵심 보장(암 · 뇌 · 심장 · 실손 · 후유장해 · 간병 · 치매 · 배상) · 전/후 색. 표기 안 함 · └ 세부 줄 제외 */
+let rpKey=false,rpChg=false;
+const RPKEY=/암\s*진단|유사암|뇌혈관|뇌졸중|뇌출혈|허혈성|심근경색|실손|의료비|후유장해|간병인|치매\s*진단|배상책임/;
+function reportHTML(){const rem=REMODEL(),HS=hidSet(),B=[];let n=0;
+  orderedCov().forEach(({sec,col,list})=>{const cats=new Map();
+    list.forEach(([c])=>{if(isSub(c)||HS.has(c))return;const a=covVal(c,isOld),b=covVal(c,isAfter),ha=!!(a.s||a.txt),hb=!!(b.s||b.txt);
+      if(!ha&&!hb)return;const ch=rem&&(a.s!==b.s||a.txt!==b.txt);if(rpChg&&!ch)return;
+      const nm=covLabel(c),key=RPKEY.test(nm);if(rpKey&&!key)return;
+      const k=c[1]||'기타';if(!cats.has(k))cats.set(k,[]);cats.get(k).push({nm,a,b,ha,hb,key});n++});
+    cats.forEach((rows,cat)=>B.push({sec,col,cat,rows}))});
+  const f=v=>v.s||v.txt?esc(fmtAmt(v)):'<span class="rp-none">0</span>';
+  const row=r=>{const tx=r.ha&&r.hb&&(r.a.txt&&!r.a.s||r.b.txt&&!r.b.s),d=tx?0:r.b.s-r.a.s,cl=!rem||tx?'':!r.ha&&r.hb?'up':r.ha&&!r.hb?'down':d>0?'up':d<0?'down':'',
+      tag=!rem?'':tx?(r.a.s!==r.b.s||r.a.txt!==r.b.txt?'지급 방식 바뀜':''):!r.ha&&r.hb?'새로 생김':r.ha&&!r.hb?'없어짐':d?(d>0?'+':'−')+won(Math.abs(d)):'';
+    return `<tr class="${r.key?'key':''}"><td>${r.key?'<span class="rp-st">★</span>':''}${esc(r.nm)}</td>${rem?`<td class="bf">${f(r.a)}</td>`:''}<td class="af ${cl}">${f(r.b)}${tag?`<small>${tag}</small>`:''}</td></tr>`};
+  const i=S.info,a=ageInfo();
+  return `<div class="rp-wrap"><div class="rp-head"><div class="rp-ttl"><b>보장 요약 리포트</b><span>${[i.name?esc(i.name)+' 님':'',a?'만 '+a.man+'세':'',esc(i.date||'')].filter(Boolean).join(' · ')}</span></div>
+    <div class="rp-opt"><label><input type="checkbox" id="rpKey" ${rpKey?'checked':''}>★ 핵심 보장만</label>${rem?`<label><input type="checkbox" id="rpChg" ${rpChg?'checked':''}>바뀌는 보장만</label>`:''}</div></div>
+    ${n?`<div class="rp-cols">${B.map(g=>`<div class="rp-blk" style="--sec:var(${g.col})"><div class="rp-cat">${esc(g.cat)}<small>${esc(g.sec)}</small></div>
+      <table class="rp-t"><thead><tr><th>보장</th>${rem?'<th>지금</th><th>컨설팅 후</th>':'<th>가입금액</th>'}</tr></thead><tbody>${g.rows.map(row).join('')}</tbody></table></div>`).join('')}</div>`
+      :`<p class="note">${rpKey||rpChg?'조건에 맞는 보장이 없습니다. 위 체크를 풀어 보세요.':'아직 담보가 없습니다.'}</p>`}
+    <p class="note">단위: 만원 · ★ 핵심 보장(암 · 뇌 · 심장 · 실손 · 후유장해 · 간병 · 치매 · 배상책임)${rem?' · 노란 칸 = 컨설팅 후, 파랑 = 늘어남 · 새로 생김, 빨강 = 줄어듦 · 없어짐':''} · 상담 참고용이며 지급 조건 · 제한은 상품설명서와 약관을 확인하세요.</p></div>`}
 /* 그림 요약: 담보마다 지금 · 컨설팅 후 막대(담보끼리 더하지 않고, 한 담보 안에서만 길이 비교) + 카톡용 사진 한 장 */
 let chAll=false;
 function chartData(){const rem=REMODEL(),out=[],HS=hidSet();
@@ -3080,11 +3110,11 @@ function vCov(){
   });
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>${rem?'담보 전·후 비교':'현재 보장 현황'}</h2>
-      <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
+      <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="report" class="on" aria-pressed="${covView==='report'}">요약 리포트</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
       ${covView==='map'&&rem?`<span class="seg" role="group" aria-label="기준"><button type="button" data-mwhen="now" class="on" aria-pressed="${mapWhen==='now'}">지금</button><button type="button" data-mwhen="after" class="on" aria-pressed="${mapWhen==='after'}">컨설팅 후</button></span>`:''}
       ${covView==='table'?'<button type="button" id="addCov">담보 추가</button>':''}</div>
     ${cards}
-    ${covView==='map'?mapHTML():covView==='chart'?chartHTML():''}
+    ${covView==='map'?mapHTML():covView==='chart'?chartHTML():covView==='report'?reportHTML():''}
     <div ${covView!=='table'?'hidden':''}>
     <div class="legend">${SECS.map(([s,c])=>`<span><i style="background:var(${c})"></i>${s}</span>`).join('')}<span>· 줄을 누르면 보험별 금액을 고칠 수 있습니다</span></div>
     <p class="note hidnote">☑ 담보 이름 앞 체크를 빼면 <b>엑셀 인쇄_2(보장비교) · 인쇄_4(보장 한눈에) · 한눈에 보기 · 그림 요약</b>에서 빠집니다(금액은 지워지지 않고 입력 시트에는 남음).${HS.size?` 지금 <b>${HS.size}개</b> 표기 안 함 <button type="button" class="ghost" id="hidAll">모두 다시 표기</button>`:''}</p>
@@ -3102,6 +3132,7 @@ function vCov(){
   v.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{const k=b.dataset.cf;covFilt=covFilt===k?'':k;if(covFilt&&covView!=='table'){covView='table'}vCov()});
   if(covView==='chart'){if($('#chAll'))$('#chAll').onchange=e=>{chAll=e.target.checked;vCov()};
     $('#chImg').onclick=async()=>{const b=await chartPNG();if(b)saveFile(`${S.info.name||'고객'}_보장한눈에.png`,b);else toast('사진을 만들지 못했습니다')};return}
+  if(covView==='report'){$('#rpKey').onchange=e=>{rpKey=e.target.checked;vCov()};if($('#rpChg'))$('#rpChg').onchange=e=>{rpChg=e.target.checked;vCov()};return}
   if(covView==='map')return;
   v.querySelectorAll('input[data-hid]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>keepScroll(()=>{setHid(S.cov[+el.dataset.hid],!el.checked);vCov()})});
   v.querySelectorAll('label.hidck').forEach(l=>l.onclick=e=>e.stopPropagation());
@@ -4565,8 +4596,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v124 · 2026.12.09';
+const APPVER='v125 · 2026.12.09';
 const UPDATES=[
+  ['2026.12.09','v125 담보 비교에 「요약 리포트」 보기: 분류별 상자 2단 · ★ 핵심 보장 · 지금/컨설팅 후 색(늘어남 파랑 · 줄어듦 빨강) · 핵심만/바뀌는 것만 거르기'],
   ['2026.12.09','v124 계약 화면: 월보험료 요약 카드 · 종류별 걸러보기(실손·운전자·갱신·납입완료·해지·신규) · 보험사 로고'],
   ['2026.12.08','v123 다크 모드 예외질환 상자 색 · 저장된 고객 시험용 표시와 한꺼번에 지우기'],
   ['2026.12.08','v122 글자 PDF 절약 + 금액 글자 변환'],
