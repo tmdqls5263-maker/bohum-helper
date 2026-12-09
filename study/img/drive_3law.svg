@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-label="교통사고 책임 세 갈래">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}.big{font-size:20px;font-weight:800}</style>
+<rect width="760" height="330" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">교통사고 1건, 책임은 세 갈래</text>
+<rect x="280" y="56" width="200" height="46" rx="23" fill="#13203a"/><text x="380" y="86" class="h w c">교통사고</text>
+<path d="M380 102V120M133 120H627M133 120V140M380 120V140M627 120V140" stroke="#8a92a1" stroke-width="2" fill="none"/>
+<g stroke-width="1.5">
+<rect x="20" y="140" width="226" height="148" rx="14" fill="#eaf1fb" stroke="#2c5a9e"/>
+<rect x="267" y="140" width="226" height="148" rx="14" fill="#fff7df" stroke="#b8901a"/>
+<rect x="514" y="140" width="226" height="148" rx="14" fill="#fbece8" stroke="#b8452f"/>
+</g>
+<text x="133" y="172" class="h c" style="fill:#2c5a9e">민사 — 배상</text><text x="133" y="204" class="c">치료비·위자료·수리비</text><text x="133" y="232" class="s c">↓</text><text x="133" y="266" class="big c" style="fill:#2c5a9e">자동차보험</text>
+<text x="380" y="172" class="h c" style="fill:#8a6a10">형사 — 처벌</text><text x="380" y="204" class="c">합의금·벌금·변호사비</text><text x="380" y="232" class="s c">↓</text><text x="380" y="266" class="big c" style="fill:#8a6a10">운전자보험</text>
+<text x="627" y="172" class="h c" style="fill:#b8452f">행정 — 면허</text><text x="627" y="204" class="c">벌점·면허 정지·취소</text><text x="627" y="232" class="s c">↓</text><text x="627" y="266" class="big c" style="fill:#b8452f">보험으로 못 막음</text>
+<text x="380" y="316" class="s c">12대 중과실·사망·뺑소니 등은 종합보험에 가입해도 형사 절차가 진행됩니다</text>
+</svg>
