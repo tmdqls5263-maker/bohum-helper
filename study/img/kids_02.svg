@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 325" role="img" aria-label="임신 주수별 검사와 태아보험 가입 시기">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:18px;font-weight:700}.s{font-size:15px;fill:#525b6b}.c{text-anchor:middle}.e{text-anchor:end}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1f7a5c"/></marker></defs>
+<rect width="760" height="325" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">임신 주수별 검사와 태아특약 가입 시기(일반적 흐름)</text>
+<rect x="414" y="56" width="306" height="190" rx="8" fill="#fbece8"/>
+<text x="567" y="80" class="h c" style="fill:#b8452f">22주 무렵 이후</text>
+<text x="567" y="102" class="s c" style="fill:#b8452f">태아특약 대부분 가입 불가(회사별)</text>
+<text x="215" y="76" class="h e" style="fill:#1f7a5c">1차 검사 결과 전에 점검</text>
+<path d="M222 70Q227 80 227 104" stroke="#1f7a5c" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<g fill="#b8901a"><rect x="227" y="110" width="51" height="26" rx="5"/><rect x="295" y="146" width="85" height="26" rx="5"/></g>
+<g fill="#2c5a9e"><rect x="380" y="182" width="68" height="26" rx="5"/><rect x="448" y="216" width="68" height="26" rx="5"/></g>
+<text x="286" y="129" class="s" style="fill:#1a2130">1차 기형아 검사</text>
+<text x="388" y="165" class="s" style="fill:#1a2130">2차 기형아 검사</text>
+<text x="456" y="201" class="s" style="fill:#1a2130">정밀 초음파</text>
+<text x="524" y="235" class="s" style="fill:#1a2130">임신성 당뇨 검사</text>
+<path d="M40 252H720" stroke="#13203a" stroke-width="2"/>
+<path d="M40 246V258M210 246V258M278 246V258M380 246V258M414 246V258M516 246V258M720 246V258" stroke="#13203a" stroke-width="2"/>
+<text y="276" class="s c" style="fill:#13203a;font-weight:700"><tspan x="40">0주</tspan><tspan x="205">10주</tspan><tspan x="278">14주</tspan><tspan x="372">20주</tspan><tspan x="420">22주</tspan><tspan x="516">28주</tspan><tspan x="716">40주</tspan></text>
+<text x="24" y="310" class="s">검사 시기는 병원·산모 상태마다 다릅니다 · 가입 가능 시점은 회사·담보별로 확인</text>
+</svg>
