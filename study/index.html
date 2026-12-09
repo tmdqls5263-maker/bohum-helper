@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>천진사업단 Study Room</title>
-<meta name="claude:search" content="보험설계사 사내 교육 자료실. 실손·상해·간병·고지의무·세금·상속·준법 영업 등 14개 장을 목차·검색·설명 그림·확인 퀴즈로 공부한다. 짙은 남색 머리글과 흰 카드 화면의 공부방 형태.">
+<meta name="claude:search" content="보험설계사 사내 교육 자료실. 실손·상해·간병·고지의무·세금·상속·준법 영업·간편심사·펫·여행자보험 등 17개 장을 목차·검색·설명 그림·확인 퀴즈로 공부한다. 짙은 남색 머리글과 흰 카드 화면의 공부방 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -174,6 +174,22 @@ table tr.em td{background:#fff7df}
 .navrow button.nx{text-align:right}
 .navrow button:disabled{visibility:hidden}
 .foot{max-width:1240px;margin:0 auto;padding:18px 20px 40px;color:#8a92a1;font-size:13px;border-top:1px solid var(--line)}
+/* 진도·도구 */
+.sec h2{position:relative;padding-right:44px}
+.lk{position:absolute;right:0;top:2px;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:30px;font-size:15px;color:var(--sub);padding:0}
+.lk:hover{border-color:var(--navy);color:var(--navy)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:9px;padding:5px 12px;font-size:14px;font-weight:600}
+.bk .prog{font-size:12.5px;color:var(--ok);font-weight:700}
+.bk .prog i{display:block;height:5px;border-radius:3px;background:#eef0f4;margin-top:4px;overflow:hidden}
+.bk .prog i:after{content:"";display:block;height:100%;width:var(--p,0);background:var(--ok)}
+.resume{display:none;background:#fff;border:1px solid #efe5c4;border-left:5px solid var(--gold);border-radius:12px;padding:11px 16px;margin-bottom:16px;cursor:pointer;font-size:15px}
+.resume b{color:var(--navy)}
+.toc a.read:after{content:" ✓";color:var(--ok);font-weight:700}
+.redo{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font-size:13.5px;margin-left:6px;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:10px;padding:10px 18px;font-size:14.5px;z-index:40;display:none;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.hit .tag{display:inline-block;background:#f3efe2;color:var(--gold);font-size:12px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:6px}
+@media print{.lk,.tools,.redo,.resume,.toast{display:none!important}.dochead{background:#fff!important;color:#000!important;border:1px solid #ccc}.dochead p{color:#333!important}}
 #topbtn{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.2);display:none;z-index:30}
 @media (max-width:900px){
   .reader.on{display:block}
@@ -213,11 +229,12 @@ table tr.em td{background:#fff7df}
 <section class="hero" id="hero"><div class="in">
   <div class="kicker">INSURANCE PLANNER STUDY ROOM</div>
   <h1>상담 전에 펼쳐 보는<br>보험설계사 공부방</h1>
-  <p>실손·상해·간병부터 고지의무·판례, 세금·상속까지. 공식 자료로 다시 확인한 내용만 담았고, 장마다 상담 화법·체크리스트·확인 퀴즈가 있습니다.</p>
+  <p>실손·간편심사·간병부터 고지의무·판례, 세금·상속까지. 공식 자료로 다시 확인한 내용만 담았고, 장마다 상담 화법·체크리스트·확인 퀴즈가 있습니다.</p>
   <div class="stats" id="stats"></div>
 </div></section>
 
 <main class="wrap" id="home">
+  <div class="resume" id="resume"></div>
   <div class="tabs" id="tabs"></div>
   <div class="results" id="results"></div>
   <div class="grid" id="grid"></div>
@@ -235,25 +252,29 @@ table tr.em td{background:#fff7df}
 
 <footer class="foot">천진사업단 Study Room · 사내 교육용 · 내용 기준일은 각 장 머리에 표시 · 최종 판단은 약관·관련 법령을 따릅니다.</footer>
 <button id="topbtn" onclick="scrollTo(0,0)" aria-label="맨 위로">↑</button>
+<div class="toast" id="toast" role="status"></div>
 
 <script>window.CHAPTERS=[];window.IMAGES={};</script>
-<script src="data/catalog.js"></script>
-<script src="data/images.js"></script>
+<script src="data/catalog.js?v=20261210b"></script>
+<script src="data/images.js?v=20261210b"></script>
 <!-- 장 추가 시 아래에 한 줄씩 -->
-<script src="data/ch_basic.js"></script>
-<script src="data/ch_silson.js"></script>
-<script src="data/ch_injury.js"></script>
-<script src="data/ch_care.js"></script>
-<script src="data/ch_disclose.js"></script>
-<script src="data/ch_dental.js"></script>
-<script src="data/ch_kids.js"></script>
-<script src="data/ch_nonlife.js"></script>
-<script src="data/ch_pension.js"></script>
-<script src="data/ch_tax.js"></script>
-<script src="data/ch_inherit.js"></script>
-<script src="data/ch_cases.js"></script>
-<script src="data/ch_needs.js"></script>
-<script src="data/ch_comply.js"></script>
+<script src="data/ch_basic.js?v=20261210b"></script>
+<script src="data/ch_silson.js?v=20261210b"></script>
+<script src="data/ch_struct.js?v=20261210b"></script>
+<script src="data/ch_simple.js?v=20261210b"></script>
+<script src="data/ch_injury.js?v=20261210b"></script>
+<script src="data/ch_care.js?v=20261210b"></script>
+<script src="data/ch_disclose.js?v=20261210b"></script>
+<script src="data/ch_dental.js?v=20261210b"></script>
+<script src="data/ch_kids.js?v=20261210b"></script>
+<script src="data/ch_nonlife.js?v=20261210b"></script>
+<script src="data/ch_special.js?v=20261210b"></script>
+<script src="data/ch_pension.js?v=20261210b"></script>
+<script src="data/ch_tax.js?v=20261210b"></script>
+<script src="data/ch_inherit.js?v=20261210b"></script>
+<script src="data/ch_cases.js?v=20261210b"></script>
+<script src="data/ch_needs.js?v=20261210b"></script>
+<script src="data/ch_comply.js?v=20261210b"></script>
 <script>
 const $=s=>document.querySelector(s);
 const CAT={all:"전체",cover:"보장 · 상품",nonlife:"손해 · 배상",law:"제도 · 법률",tax:"세금 · 상속",sales:"상담 · 영업"};
@@ -271,6 +292,18 @@ let Z=1;try{Z=+(localStorage.getItem("srz")||1)||1}catch(e){}
 function fz(d){Z=Math.min(1.3,Math.max(.9,Math.round((Z+d*.1)*10)/10));try{localStorage.setItem("srz",Z)}catch(e){}document.documentElement.style.setProperty("--z",Z)}
 fz(0);
 const content=id=>window.CHAPTERS.find(c=>c.id===id);
+// 진도 기억(이 기기·이 브라우저에만 저장): {장id:{q:{문항:고른보기}, r:[읽은 절], k:[체크한 항목]}, _last:{id,s}}
+let P={};try{P=JSON.parse(localStorage.getItem("srp")||"{}")||{}}catch(e){P={}}
+function saveP(){try{localStorage.setItem("srp",JSON.stringify(P))}catch(e){}}
+const pc=id=>(P[id]=P[id]||{q:{},r:[],k:[]});
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2200)}
+function copyLink(id,i){
+  const u=location.origin+location.pathname+"#ch="+id+(i!=null?"&s="+i:"");
+  const done=()=>toast("이 부분으로 바로 가는 주소를 복사했습니다");
+  const fb=()=>{const t=document.createElement("textarea");t.value=u;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();ok?done():window.prompt("아래 주소를 복사하세요",u)};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(u).then(done,fb);else fb();
+}
+function resetQuiz(id){if(!confirm("이 장의 퀴즈 기록을 지우고 다시 풀까요?"))return;pc(id).q={};saveP();render(id,"quiz")}
 
 function stats(){
   const ready=CATALOG.filter(c=>content(c.id)).length;
@@ -289,17 +322,23 @@ function grid(){
   $("#grid").innerHTML=CATALOG.filter(c=>cat==="all"||c.cat===cat).map(c=>{
     const ok=!!content(c.id);
     const cv=IMAGES["cover_"+c.id];
+    let pg="";
+    if(ok&&P[c.id]){const ch=content(c.id),p=P[c.id],rd=(p.r||[]).length,tot=ch.sections.length,qd=Object.keys(p.q||{}).length,qn=(ch.quiz||[]).length;
+      const qr=Object.entries(p.q||{}).filter(([n,k])=>ch.quiz[n]&&ch.quiz[n].a==k).length;
+      if(rd||qd)pg=`<div class="prog">읽음 ${rd}/${tot}${qn?` · 퀴즈 ${qd}/${qn}문 중 ${qr}문 정답`:""}<i style="--p:${Math.round(rd/tot*100)}%"></i></div>`}
     return `<div class="bk ${ok?"":"soon"}" style="--c:${CCOL[c.cat]}" data-id="${c.id}">
       ${cv?`<div class="thumb" style="background-image:url('${cv.src||cv}')"></div>`:""}
       ${ok?"":'<span class="badge">준비 중</span>'}
       <span class="cat">${CAT[c.cat]}</span><h3>${c.title}</h3><p>${c.desc}</p>
-      <div class="meta">${(c.tags||[]).map(t=>`<i>${t}</i>`).join("")}</div></div>`}).join("");
+      <div class="meta">${(c.tags||[]).map(t=>`<i>${t}</i>`).join("")}</div>${pg}</div>`}).join("");
   document.querySelectorAll(".bk:not(.soon)").forEach(e=>e.onclick=()=>openCh(e.dataset.id));
+  const L=P._last,lc=L&&content(L.id),rs=$("#resume");
+  if(lc){const s=lc.sections[L.s];rs.innerHTML=`▶ <b>이어서 보기</b> · ${lc.title}${s?" › "+s.h:""}`;rs.style.display="block";rs.onclick=()=>openCh(L.id,L.s)}else rs.style.display="none";
 }
 function strip(h){return h.replace(/<[^>]+>/g," ").replace(/\s+/g," ")}
 function search(t){
   const r=$("#results");t=t.trim();
-  if(!t){r.style.display="none";$("#grid").style.display="";$("#tabs").style.display="";return}
+  if(!t){r.style.display="none";$("#grid").style.display="";$("#tabs").style.display="";grid();return}
   const hits=[];
   window.CHAPTERS.forEach(c=>c.sections.forEach((s,i)=>{
     const txt=strip(s.html);const k=txt.indexOf(t);
@@ -307,8 +346,11 @@ function search(t){
       const snip=(k>=0?(st?"…":"")+txt.slice(st,k+t.length+70)+"…":txt.slice(0,110)+"…").split(t).join(`<mark>${t}</mark>`);
       hits.push({c,i,s,snip})}
   }));
-  r.style.display="block";$("#grid").style.display="none";$("#tabs").style.display="none";
-  r.innerHTML=`<p class="src">'${t}' 검색 결과 ${hits.length}건</p>`+hits.slice(0,60).map((h,n)=>`<div class="hit" data-n="${n}"><b>${h.c.title}</b> › ${h.s.h}<small>${h.snip}</small></div>`).join("");
+  window.CHAPTERS.forEach(c=>(c.quiz||[]).forEach((q,n)=>{
+    const txt=strip(q.q+" "+q.o.join(" ")+" "+q.e);const k=txt.indexOf(t);if(k<0)return;
+    const st=Math.max(0,k-40);hits.push({c,i:"quiz",s:{h:"확인 퀴즈 Q"+(n+1)},quiz:1,snip:((st?"…":"")+txt.slice(st,k+t.length+70)+"…").split(t).join(`<mark>${t}</mark>`)})}));
+  r.style.display="block";$("#grid").style.display="none";$("#tabs").style.display="none";$("#resume").style.display="none";
+  r.innerHTML=`<p class="src">'${t}' 검색 결과 ${hits.length}건 (본문 ${hits.filter(h=>!h.quiz).length} · 퀴즈 ${hits.filter(h=>h.quiz).length})</p>`+hits.slice(0,80).map((h,n)=>`<div class="hit" data-n="${n}">${h.quiz?'<span class="tag">퀴즈</span>':""}<b>${h.c.title}</b> › ${h.s.h}<small>${h.snip}</small></div>`).join("");
   r.querySelectorAll(".hit").forEach(e=>e.onclick=()=>{const h=hits[+e.dataset.n];openCh(h.c.id,h.i)});
 }
 $("#q").addEventListener("input",e=>{if(!$("#reader").classList.contains("on"))search(e.target.value);else{goHome();search(e.target.value)}});
@@ -318,7 +360,7 @@ function openCh(id,si){
   location.hash="ch="+id+(si!=null?"&s="+si:"");
 }
 function render(id,si){
-  const c=content(id),meta=byId(id);if(!c)return goHome();
+  const c=content(id),meta=byId(id)||{cat:"cover",title:(content(id)||{}).title};if(!c)return goHome();
   $("#hero").style.display="none";$("#home").style.display="none";$("#reader").classList.add("on");
   let toc=`<a class="back" onclick="goHome()">← 목록으로</a><button class="tgl" onclick="this.parentNode.classList.toggle('open');this.textContent=this.parentNode.classList.contains('open')?'목차 접기 ▴':'목차 펼치기 ▾'">목차 펼치기 ▾</button>`;
   let lastPart="";
@@ -329,13 +371,14 @@ function render(id,si){
   toc+=`<a class="sub" data-i="src">출처 · 기준일</a>`;
   $("#toc").innerHTML=toc;
   let h=`<div class="dochead"><div class="cat">${CAT[meta.cat]}</div><h1>${c.title}</h1><p>${c.lead}</p>
-    <div class="meta"><span>기준일 ${c.updated}</span><span>근거 자료 ${(c.based||[]).length}건 — 맨 아래 ‘출처’ 참고</span></div></div>`;
+    <div class="meta"><span>기준일 ${c.updated}</span><span>근거 자료 ${(c.based||[]).length}건 — 맨 아래 ‘출처’ 참고</span></div>
+    <div class="tools"><button onclick="window.print()" title="이 장 전체를 인쇄하거나 PDF로 저장">🖨 인쇄 · PDF 저장</button><button onclick="copyLink('${id}')" title="이 장으로 바로 가는 주소 복사">🔗 이 장 주소 복사</button></div></div>`;
   if(IMAGES["cover_"+id])h+=fig(IMAGES["cover_"+id]);else if(EDIT)h+=fig(null,"cover_"+id);
   c.sections.forEach((s,i)=>{const key=id+"_"+(s.no||i);
     const im=[].concat(IMAGES[key]||[]).map(x=>fig(x)).join("")||(EDIT?fig(null,key):"");
-    h+=`<section class="sec" id="s${i}"><h2>${s.no?`<span class="no">${s.no}</span>`:""}${s.h}</h2>${s.lead?`<p class="lead">${s.lead}</p>`:""}${im}${s.html}</section>`});
+    h+=`<section class="sec" id="s${i}"><h2>${s.no?`<span class="no">${s.no}</span>`:""}${s.h}<button class="lk" onclick="copyLink('${id}',${i})" title="이 부분 주소 복사(단톡방 공유용)" aria-label="이 부분 주소 복사">🔗</button></h2>${s.lead?`<p class="lead">${s.lead}</p>`:""}${im}${s.html}</section>`});
   if(c.quiz&&c.quiz.length){
-    h+=`<section class="sec quiz" id="squiz"><h2>확인 퀴즈</h2><p class="lead">보기를 누르면 정답과 해설이 나옵니다. <span class="score" id="score"></span></p>`+
+    h+=`<section class="sec quiz" id="squiz"><h2>확인 퀴즈</h2><p class="lead">보기를 누르면 정답과 해설이 나옵니다. 푼 기록은 이 기기에 남습니다. <span class="score" id="score"></span><button class="redo" onclick="resetQuiz('${id}')">다시 풀기</button></p>`+
     c.quiz.map((q,n)=>`<div class="qitem" data-a="${q.a}"><div class="qn">Q${n+1}</div><div class="qt">${q.q}</div>${q.o.map((o,k)=>`<button class="opt" data-k="${k}">${"①②③④⑤"[k]} ${o}</button>`).join("")}<div class="exp"><b>정답 ${"①②③④⑤"[q.a]}</b> · ${q.e}</div></div>`).join("")+`</section>`;
   }
   h+=`<section class="sec" id="ssrc"><h2>출처 · 기준일</h2><p class="lead">기준일 ${c.updated}</p><h3>근거 법령·자료</h3><ul class="src">${(c.based||[]).map(s=>`<li>${s}</li>`).join("")}</ul><h3>참고 출처</h3><ul class="src">${(c.sources||[]).map(s=>`<li>${s}</li>`).join("")}</ul>
@@ -345,26 +388,40 @@ function render(id,si){
   h+=`<div class="navrow"><button ${pv?"":"disabled"} onclick="openCh('${pv}')">이전 장<b>${pv?byId(pv).title:""}</b></button><button class="nx" ${nx?"":"disabled"} onclick="openCh('${nx}')">다음 장<b>${nx?byId(nx).title:""}</b></button></div>`;
   $("#doc").innerHTML=h;
   document.querySelectorAll("#toc a[data-i]").forEach(a=>a.onclick=()=>{const t=document.getElementById("s"+a.dataset.i);if(t)t.scrollIntoView()});
-  document.querySelectorAll(".qitem").forEach(qi=>qi.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
-    if(qi.classList.contains("done"))return;qi.classList.add("done");
-    const a=+qi.dataset.a,k=+b.dataset.k;qi.querySelectorAll(".opt")[a].classList.add("right");if(k!==a)b.classList.add("wrong");
-    qi.dataset.ok=k===a?1:0;const all=[...document.querySelectorAll(".qitem")],d=all.filter(x=>x.classList.contains("done"));
-    $("#score").textContent=`· ${d.length}/${all.length}문 풀이, ${d.filter(x=>x.dataset.ok==1).length}문 정답`}));
-  document.querySelectorAll(".check li").forEach(li=>li.onclick=()=>li.classList.toggle("done"));
+  const pp=pc(id);
+  const answer=(qi,k)=>{qi.classList.add("done");const a=+qi.dataset.a;const os=qi.querySelectorAll(".opt");os[a].classList.add("right");if(k!==a&&os[k])os[k].classList.add("wrong");qi.dataset.ok=k===a?1:0};
+  const score=()=>{const all=[...document.querySelectorAll(".qitem")],d=all.filter(x=>x.classList.contains("done"));
+    $("#score").textContent=d.length?`· ${d.length}/${all.length}문 풀이, ${d.filter(x=>x.dataset.ok==1).length}문 정답`:""};
+  document.querySelectorAll(".qitem").forEach((qi,n)=>{
+    if(pp.q[n]!=null)answer(qi,+pp.q[n]);
+    qi.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(qi.classList.contains("done"))return;const k=+b.dataset.k;answer(qi,k);pp.q[n]=k;saveP();score()})});
+  if($("#score"))score();
+  document.querySelectorAll(".check li").forEach((li,n)=>{if(pp.k.includes(n))li.classList.add("done");
+    li.onclick=()=>{li.classList.toggle("done");pp.k=pp.k.filter(x=>x!==n);if(li.classList.contains("done"))pp.k.push(n);saveP()}});
+  const markToc=()=>document.querySelectorAll("#toc a[data-i]").forEach(a=>a.classList.toggle("read",pp.r.includes(+a.dataset.i)&&a.dataset.i!==""));
+  markToc();render.cur={id,pp,markToc};
+  if(!(si==null&&P._last&&P._last.id===id))P._last={id,s:si==null||si==="quiz"?0:si};saveP();
   if(si!=null){const t=document.getElementById("s"+si);if(t)setTimeout(()=>t.scrollIntoView(),30)}else scrollTo(0,0);
   document.title=c.title+" · 천진사업단 Study Room";
 }
 function goHome(){if(location.hash)location.hash="";show()}
 function show(){
-  const m=location.hash.match(/ch=([\w-]+)(?:&s=(\d+))?/);
-  if(m)return render(m[1],m[2]!=null?+m[2]:null);
+  const m=location.hash.match(/ch=([\w-]+)(?:&s=(\d+|quiz))?/);
+  if(m)return render(m[1],m[2]==null?null:m[2]==="quiz"?"quiz":+m[2]);
   $("#reader").classList.remove("on");$("#hero").style.display="";$("#home").style.display="";document.title="천진사업단 Study Room";
+  if(!$("#q").value.trim())grid();
 }
 window.addEventListener("hashchange",show);
 window.addEventListener("scroll",()=>{$("#topbtn").style.display=scrollY>600?"block":"none";
   if(!$("#reader").classList.contains("on"))return;let cur=null;
   document.querySelectorAll(".sec").forEach(s=>{if(s.getBoundingClientRect().top<140)cur=s.id.slice(1)});
-  document.querySelectorAll("#toc a[data-i]").forEach(a=>a.classList.toggle("on",a.dataset.i===cur))});
+  document.querySelectorAll("#toc a[data-i]").forEach(a=>a.classList.toggle("on",a.dataset.i===cur));
+  // 절 끝이 화면 위쪽을 지나가면 '읽음'으로 기록
+  const R=render.cur;if(!R)return;let ch=false;
+  document.querySelectorAll(".sec[id^='s']").forEach(s=>{const i=+s.id.slice(1);if(isNaN(i))return;
+    if(s.getBoundingClientRect().bottom<innerHeight*0.6&&!R.pp.r.includes(i)){R.pp.r.push(i);ch=true}});
+  const ci=+cur;if(!isNaN(ci)&&cur!==null&&P._last&&P._last.s!==ci){P._last={id:R.id,s:ci};ch=true}
+  if(ch){saveP();R.markToc()}},{passive:true});
 stats();tabs();grid();show();
 </script>
 </body>
