@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 268" role="img" aria-label="치아보험 면책 감액 기간">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff;font-weight:700}.c{text-anchor:middle}</style>
+<rect width="760" height="268" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">치아보험 면책·감액 — 무진단형 예시(회사마다 다름)</text>
+<text x="20" y="102" class="h">충전·크라운</text>
+<rect x="220" y="76" width="100" height="44" rx="6" fill="#b8452f"/><rect x="320" y="76" width="150" height="44" rx="6" fill="#b8901a"/><rect x="470" y="76" width="270" height="44" rx="6" fill="#1f7a5c"/>
+<text y="104" class="w c"><tspan x="270">면책</tspan><tspan x="395">50%</tspan><tspan x="605">100%</tspan></text>
+<text x="20" y="160" class="h">보철(임플란트 등)</text>
+<rect x="220" y="134" width="250" height="44" rx="6" fill="#b8452f"/><rect x="470" y="134" width="150" height="44" rx="6" fill="#b8901a"/><rect x="620" y="134" width="120" height="44" rx="6" fill="#1f7a5c"/>
+<text y="162" class="w c"><tspan x="345">면책</tspan><tspan x="545">50%</tspan><tspan x="680">100%</tspan></text>
+<path d="M220 196H740" stroke="#13203a" stroke-width="2"/>
+<path d="M220 190V202M320 190V202M470 190V202M620 190V202" stroke="#13203a" stroke-width="2"/>
+<text y="222" class="s c" style="font-weight:700;fill:#13203a"><tspan x="220">가입</tspan><tspan x="320">90일</tspan><tspan x="470">1년</tspan><tspan x="620">2년</tspan></text>
+<text x="24" y="254" class="s">보철은 발치일 기준 — 면책기간에 뺀 치아는 나중에 임플란트를 해도 보상되지 않을 수 있음</text>
+</svg>
