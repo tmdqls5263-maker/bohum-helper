@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-label="고객의 권리 세 가지">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:14px;fill:#7a8291}.w{fill:#fff}.c{text-anchor:middle}.v{font-size:16px}.m{font-size:18px;font-weight:800}</style>
+<rect width="760" height="350" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">고객의 권리 세 가지 — 상황에 맞게 안내합니다</text>
+<g fill="#fcfcfd" stroke="#e3e6ec"><rect x="20" y="56" width="226" height="282" rx="14"/><rect x="267" y="56" width="226" height="282" rx="14"/><rect x="514" y="56" width="226" height="282" rx="14"/></g>
+<path d="M20 70a14 14 0 0 1 14-14h198a14 14 0 0 1 14 14v30H20z" fill="#2c5a9e"/>
+<path d="M267 70a14 14 0 0 1 14-14h198a14 14 0 0 1 14 14v30H267z" fill="#b8901a"/>
+<path d="M514 70a14 14 0 0 1 14-14h198a14 14 0 0 1 14 14v30H514z" fill="#b8452f"/>
+<text y="85" class="h w c"><tspan x="133">청약철회</tspan><tspan x="380">계약 취소(품질보증)</tspan><tspan x="627">위법계약해지</tspan></text>
+<text y="126" class="s c"><tspan x="133">이럴 때</tspan><tspan x="380">이럴 때</tspan><tspan x="627">이럴 때</tspan></text>
+<text y="150" class="c" style="font-weight:700"><tspan x="133">마음이 바뀌었을 때</tspan><tspan x="380">서류·설명·서명 누락</tspan><tspan x="627">판매원칙 위반</tspan></text>
+<text y="186" class="s c"><tspan x="133">기간</tspan><tspan x="380">기간</tspan><tspan x="627">기간</tspan></text>
+<text class="v c"><tspan x="133" y="210">증권 받고 15일·청약 후</tspan><tspan x="133" y="232">30일 중 먼저 오는 날</tspan><tspan x="133" y="254" style="font-size:14px;fill:#525b6b">65세 이상 전화 가입 45일</tspan></text>
+<text class="v c"><tspan x="380" y="210">계약 성립일부터</tspan><tspan x="380" y="232">3개월</tspan></text>
+<text class="v c"><tspan x="627" y="210">안 날부터 1년,</tspan><tspan x="627" y="232">계약일부터 5년 안</tspan></text>
+<text y="282" class="s c"><tspan x="133">돌려받는 돈</tspan><tspan x="380">돌려받는 돈</tspan><tspan x="627">돌려받는 돈</tspan></text>
+<text y="308" class="m c" style="fill:#1f7a5c"><tspan x="133">낸 보험료 전액</tspan><tspan x="380">보험료 + 이자</tspan><tspan x="627">해지 시점 적립액</tspan></text>
+<text y="328" class="s c"><tspan x="627">위약금 없음 · 원금 보장 아님</tspan></text>
+</svg>
