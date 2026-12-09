@@ -3,7 +3,7 @@
 // 이름 규칙
 //   "장id_절번호"  → 그 절 제목·요약 바로 아래에 표시   예) "tax_03"  (세금 장 03절)
 //   "cover_장id"   → 목록 카드 사진 + 장 첫머리 그림     예) "cover_silson"
-// 장 id: basic silson injury care disclose dental kids nonlife pension tax inherit cases needs comply
+// 장 id: basic silson struct simple injury care disclose dental kids nonlife specialpension tax inherit cases needs comply
 //
 // 빈 그림 칸이 어디 있는지 보려면 주소 뒤에 ?edit=1 을 붙여 여십시오.  예) index.html?edit=1#ch=tax
 //
@@ -38,5 +38,7 @@ Object.assign(window.IMAGES, {
   "inherit_08": {src:"img/inherit_08.svg", cap:"보험료를 낸 사람에 따라 달라지는 사망보험금 세금", credit:"자체 제작"},
   "needs_08":   {src:"img/needs_08.svg",   cap:"필요보장액 계산 예시(가정)", credit:"자체 제작"},
   "comply_02":  {src:"img/comply_02.svg",  cap:"청약철회·계약 취소·위법계약해지 비교", credit:"자체 제작"},
-  "comply_06":  {src:"img/comply_06.svg",  cap:"부당승환 판단 기간 — 1개월과 6개월", credit:"자체 제작"}
+  "comply_06":  {src:"img/comply_06.svg",  cap:"부당승환 판단 기간 — 1개월과 6개월", credit:"자체 제작"},
+  "simple_02":  {src:"img/simple_02.svg",  cap:"간편심사 3·N·5 질문 세 칸", credit:"자체 제작"},
+  "struct_02":  {src:"img/struct_02.svg",  cap:"갱신형과 비갱신형 보험료 흐름(개념도)", credit:"자체 제작"}
 });
