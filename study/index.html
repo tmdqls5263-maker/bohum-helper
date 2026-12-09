@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>천진사업단 Study Room</title>
-<meta name="claude:search" content="보험설계사 사내 교육 자료실. 실손·상해·간병·고지의무·세금·상속·준법 영업·간편심사·펫·여행자보험 등 17개 장을 목차·검색·설명 그림·확인 퀴즈로 공부한다. 짙은 남색 머리글과 흰 카드 화면의 공부방 형태.">
+<meta name="claude:search" content="보험설계사 사내 교육 자료실. 실손·상해·간병·고지의무·세금·상속·준법 영업·간편심사·펫·여행자보험·보험금 청구 등 18개 장을 목차·검색·설명 그림·확인 퀴즈로 공부한다. 짙은 남색 머리글과 흰 카드 화면의 공부방 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -96,6 +96,11 @@ button{font:inherit;cursor:pointer}
 table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.6;min-width:560px}
 th,td{border-bottom:1px solid var(--line);padding:11px 13px;text-align:left;vertical-align:top}
 th{background:#edf0f5;color:var(--navy);font-weight:700;white-space:nowrap}
+.swipe{margin:12px 0 -6px;font-size:13px;color:var(--sub);text-align:right;transition:opacity .2s}
+.swipe.end{opacity:0}
+@media print{.swipe{display:none}}
+/* 휴대폰: 2칸 표는 옆으로 밀지 않고 화면 폭에 맞춤 */
+@media (max-width:640px){table:not(:has(th:nth-child(3),td:nth-child(3))){min-width:0}table:not(:has(th:nth-child(3),td:nth-child(3))) td:first-child{width:34%}table:not(:has(th:nth-child(3),td:nth-child(3))) th{white-space:normal}}
 tbody tr:nth-child(even) td,table tr:nth-child(even) td{background:#fafbfc}
 td:first-child{font-weight:600}
 tr:last-child td{border-bottom:0}
@@ -255,26 +260,27 @@ table tr.em td{background:#fff7df}
 <div class="toast" id="toast" role="status"></div>
 
 <script>window.CHAPTERS=[];window.IMAGES={};</script>
-<script src="data/catalog.js?v=20261210b"></script>
-<script src="data/images.js?v=20261210b"></script>
+<script src="data/catalog.js?v=20261210c"></script>
+<script src="data/images.js?v=20261210c"></script>
 <!-- 장 추가 시 아래에 한 줄씩 -->
-<script src="data/ch_basic.js?v=20261210b"></script>
-<script src="data/ch_silson.js?v=20261210b"></script>
-<script src="data/ch_struct.js?v=20261210b"></script>
-<script src="data/ch_simple.js?v=20261210b"></script>
-<script src="data/ch_injury.js?v=20261210b"></script>
-<script src="data/ch_care.js?v=20261210b"></script>
-<script src="data/ch_disclose.js?v=20261210b"></script>
-<script src="data/ch_dental.js?v=20261210b"></script>
-<script src="data/ch_kids.js?v=20261210b"></script>
-<script src="data/ch_nonlife.js?v=20261210b"></script>
-<script src="data/ch_special.js?v=20261210b"></script>
-<script src="data/ch_pension.js?v=20261210b"></script>
-<script src="data/ch_tax.js?v=20261210b"></script>
-<script src="data/ch_inherit.js?v=20261210b"></script>
-<script src="data/ch_cases.js?v=20261210b"></script>
-<script src="data/ch_needs.js?v=20261210b"></script>
-<script src="data/ch_comply.js?v=20261210b"></script>
+<script src="data/ch_basic.js?v=20261210c"></script>
+<script src="data/ch_silson.js?v=20261210c"></script>
+<script src="data/ch_struct.js?v=20261210c"></script>
+<script src="data/ch_simple.js?v=20261210c"></script>
+<script src="data/ch_injury.js?v=20261210c"></script>
+<script src="data/ch_care.js?v=20261210c"></script>
+<script src="data/ch_disclose.js?v=20261210c"></script>
+<script src="data/ch_dental.js?v=20261210c"></script>
+<script src="data/ch_kids.js?v=20261210c"></script>
+<script src="data/ch_nonlife.js?v=20261210c"></script>
+<script src="data/ch_special.js?v=20261210c"></script>
+<script src="data/ch_pension.js?v=20261210c"></script>
+<script src="data/ch_tax.js?v=20261210c"></script>
+<script src="data/ch_inherit.js?v=20261210c"></script>
+<script src="data/ch_cases.js?v=20261210c"></script>
+<script src="data/ch_claim.js?v=20261210c"></script>
+<script src="data/ch_needs.js?v=20261210c"></script>
+<script src="data/ch_comply.js?v=20261210c"></script>
 <script>
 const $=s=>document.querySelector(s);
 const CAT={all:"전체",cover:"보장 · 상품",nonlife:"손해 · 배상",law:"제도 · 법률",tax:"세금 · 상속",sales:"상담 · 영업"};
@@ -289,7 +295,7 @@ function fig(x,key){
   return `<figure class="fig"><a href="${x.src}" target="_blank" title="크게 보기"><img src="${x.src}" alt="${x.alt||x.cap||""}" loading="lazy"></a>${x.cap||x.credit?`<figcaption>${x.cap||""}${x.credit?`<em>출처: ${x.credit}</em>`:""}<em class="zoom">· 그림을 누르면 크게 보기</em></figcaption>`:""}</figure>`;
 }
 let Z=1;try{Z=+(localStorage.getItem("srz")||1)||1}catch(e){}
-function fz(d){Z=Math.min(1.3,Math.max(.9,Math.round((Z+d*.1)*10)/10));try{localStorage.setItem("srz",Z)}catch(e){}document.documentElement.style.setProperty("--z",Z)}
+function fz(d){Z=Math.min(1.3,Math.max(.9,Math.round((Z+d*.1)*10)/10));try{localStorage.setItem("srz",Z)}catch(e){}document.documentElement.style.setProperty("--z",Z);if(typeof wideMark==="function")setTimeout(wideMark,50)}
 fz(0);
 const content=id=>window.CHAPTERS.find(c=>c.id===id);
 // 진도 기억(이 기기·이 브라우저에만 저장): {장id:{q:{문항:고른보기}, r:[읽은 절], k:[체크한 항목]}, _last:{id,s}}
@@ -399,11 +405,17 @@ function render(id,si){
   document.querySelectorAll(".check li").forEach((li,n)=>{if(pp.k.includes(n))li.classList.add("done");
     li.onclick=()=>{li.classList.toggle("done");pp.k=pp.k.filter(x=>x!==n);if(li.classList.contains("done"))pp.k.push(n);saveP()}});
   const markToc=()=>document.querySelectorAll("#toc a[data-i]").forEach(a=>a.classList.toggle("read",pp.r.includes(+a.dataset.i)&&a.dataset.i!==""));
-  markToc();render.cur={id,pp,markToc};
+  markToc();render.cur={id,pp,markToc};wideMark();
   if(!(si==null&&P._last&&P._last.id===id))P._last={id,s:si==null||si==="quiz"?0:si};saveP();
   if(si!=null){const t=document.getElementById("s"+si);if(t)setTimeout(()=>t.scrollIntoView(),30)}else scrollTo(0,0);
   document.title=c.title+" · 천진사업단 Study Room";
 }
+/* 옆으로 넘치는 표: 위에 「옆으로 밀어 보기」 표시, 끝까지 밀면 사라짐 */
+function wideMark(){document.querySelectorAll(".tw").forEach(w=>{const on=w.scrollWidth>w.clientWidth+2;w.classList.toggle("wide",on);
+  const tip=w.previousElementSibling&&w.previousElementSibling.classList.contains("swipe")?w.previousElementSibling:null;
+  if(on&&!tip){const p=document.createElement("p");p.className="swipe";p.textContent="표를 옆으로 밀어 보세요 →";w.before(p);w.addEventListener("scroll",()=>w.previousElementSibling.classList.toggle("end",w.scrollLeft+w.clientWidth>=w.scrollWidth-4),{passive:true})}
+  else if(!on&&tip)tip.remove()})}
+addEventListener("resize",()=>{clearTimeout(wideMark.t);wideMark.t=setTimeout(wideMark,200)});
 function goHome(){if(location.hash)location.hash="";show()}
 function show(){
   const m=location.hash.match(/ch=([\w-]+)(?:&s=(\d+|quiz))?/);
