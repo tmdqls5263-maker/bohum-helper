@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-label="고지의무와 통지의무">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#13203a"/></marker></defs>
+<rect width="760" height="300" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">알릴 의무는 두 번 — 청약할 때, 그리고 보험기간 중</text>
+<rect x="20" y="58" width="300" height="70" rx="12" fill="#fff7df" stroke="#b8901a"/>
+<text x="40" y="88" class="h" style="fill:#8a6a10">고지의무 · 계약 전</text><text x="40" y="114" class="s">질문표에 묻는 것을 사실대로</text>
+<rect x="380" y="58" width="360" height="70" rx="12" fill="#eaf1fb" stroke="#2c5a9e"/>
+<text x="400" y="88" class="h" style="fill:#2c5a9e">통지의무 · 계약 후</text><text x="400" y="114" class="s">위험이 뚜렷이 커지면 지체 없이</text>
+<path d="M120 128V150M560 128V150" stroke="#c9cfda" stroke-width="2"/>
+<path d="M40 160H735" stroke="#13203a" stroke-width="3" marker-end="url(#a)"/>
+<circle cx="120" cy="160" r="9" fill="#b8901a"/><rect x="200" y="152" width="520" height="16" rx="8" fill="#2c5a9e" opacity=".25"/>
+<text y="190" class="h c"><tspan x="120">청약</tspan><tspan x="460">보험기간</tspan></text>
+<rect x="20" y="206" width="340" height="80" rx="12" fill="#fcfcfd" stroke="#e3e6ec"/>
+<text x="36" y="234" class="s">고의·중대한 과실로 빠뜨리거나 틀리게 알리면</text>
+<text x="36" y="262" style="font-weight:700;fill:#b8452f">안 날 1개월·계약일 3년 안 해지 가능</text>
+<rect x="380" y="206" width="360" height="80" rx="12" fill="#fcfcfd" stroke="#e3e6ec"/>
+<text x="396" y="234" class="s">예) 위험 직군으로 직업 변경, 자가용→영업용,</text>
+<text x="396" y="262" class="s">이륜차·개인형 이동장치 계속 사용</text>
+</svg>
