@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 255" role="img" aria-label="돈의 흐름과 세금">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:20px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8a92a1"/></marker></defs>
+<rect width="760" height="255" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">돈의 흐름 다섯 순간마다 세금이 있습니다</text>
+<g fill="#13203a"><rect x="14" y="62" width="132" height="44" rx="22"/><rect x="164" y="62" width="132" height="44" rx="22"/><rect x="314" y="62" width="132" height="44" rx="22"/><rect x="464" y="62" width="132" height="44" rx="22"/><rect x="614" y="62" width="132" height="44" rx="22"/></g>
+<text y="91" class="h w c"><tspan x="80">벌 때</tspan><tspan x="230">쓸 때</tspan><tspan x="380">가질 때</tspan><tspan x="530">팔 때</tspan><tspan x="680">물려줄 때</tspan></text>
+<path d="M148 84H162M298 84H312M448 84H462M598 84H612" stroke="#8a92a1" stroke-width="2" marker-end="url(#a)"/>
+<g fill="#fff7df" stroke="#e8d9a8"><rect x="14" y="118" width="132" height="82" rx="12"/><rect x="164" y="118" width="132" height="82" rx="12"/><rect x="314" y="118" width="132" height="82" rx="12"/><rect x="464" y="118" width="132" height="82" rx="12"/><rect x="614" y="118" width="132" height="82" rx="12"/></g>
+<text y="152" class="c" style="font-weight:700"><tspan x="80">소득세</tspan><tspan x="230">부가가치세</tspan><tspan x="380">재산세</tspan><tspan x="530">양도소득세</tspan><tspan x="680">상속세</tspan></text>
+<text y="178" class="s c"><tspan x="80">근로·사업·금융 등</tspan><tspan x="380">종합부동산세</tspan><tspan x="680" style="font-weight:700;fill:#1a2130;font-size:17px">증여세</tspan></text>
+<text x="380" y="236" class="s c">설계사가 자주 만나는 것: 소득세(연말정산·금융소득) · 건강보험료 · 상속·증여세</text>
+</svg>
