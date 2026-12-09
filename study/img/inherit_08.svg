@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-label="보험료 낸 사람에 따른 사망보험금 세금">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}.big{font-size:23px;font-weight:800}</style>
+<rect width="760" height="320" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">사망보험금의 세금 — 한 가지 질문으로 갈립니다</text>
+<rect x="210" y="58" width="340" height="54" rx="27" fill="#13203a"/><text x="380" y="92" class="h w c">보험료를 실제로 누가 냈나?</text>
+<path d="M380 112V132M133 132H627M133 132V156M380 132V156M627 132V156" stroke="#8a92a1" stroke-width="2" fill="none"/>
+<rect x="20" y="156" width="226" height="118" rx="14" fill="#e8f5ef" stroke="#1f7a5c"/>
+<rect x="267" y="156" width="226" height="118" rx="14" fill="#eaf1fb" stroke="#2c5a9e"/>
+<rect x="514" y="156" width="226" height="118" rx="14" fill="#fff7df" stroke="#b8901a"/>
+<text y="188" class="h c"><tspan x="133">받는 사람 본인</tspan><tspan x="380">돌아가신 분</tspan><tspan x="627">살아 있는 다른 사람</tspan></text>
+<text y="226" class="big c"><tspan x="133" style="fill:#1f7a5c">상속·증여세 없음</tspan><tspan x="380" style="fill:#2c5a9e">상속세</tspan><tspan x="627" style="fill:#8a6a10">증여세</tspan></text>
+<text y="254" class="s c"><tspan x="133">내 돈 내고 내가 받음</tspan><tspan x="380">상속재산에 포함(상증법 8조)</tspan><tspan x="627">낸 비율만큼(상증법 34조)</tspan></text>
+<text x="380" y="304" class="s c">계약자 칸의 이름이 아니라, 보험료가 빠져나간 통장과 그 돈의 출처를 봅니다</text>
+</svg>
