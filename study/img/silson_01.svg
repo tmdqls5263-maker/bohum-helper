@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 312" role="img" aria-label="실손 세대 구분">
+<style>text{font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#1a2130;font-size:17px}.t{font-size:23px;font-weight:800;fill:#13203a}.h{font-size:19px;font-weight:700}.s{font-size:15px;fill:#525b6b}.w{fill:#fff}.c{text-anchor:middle}.p{font-size:15px;font-weight:700;fill:#13203a}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8a92a1"/></marker></defs>
+<rect width="760" height="312" rx="16" fill="#fff"/>
+<text x="24" y="40" class="t">실손 세대 — 가입일로 먼저 나눕니다</text>
+<g stroke="#e3e6ec" fill="#fcfcfd"><rect x="14" y="60" width="140" height="168" rx="12"/><rect x="162" y="60" width="140" height="168" rx="12"/><rect x="310" y="60" width="140" height="168" rx="12"/><rect x="458" y="60" width="140" height="168" rx="12"/><rect x="606" y="60" width="140" height="168" rx="12"/></g>
+<path d="M14 72a12 12 0 0 1 12-12h116a12 12 0 0 1 12 12v28H14z" fill="#8fa9cf"/>
+<path d="M162 72a12 12 0 0 1 12-12h116a12 12 0 0 1 12 12v28H162z" fill="#6e8fc0"/>
+<path d="M310 72a12 12 0 0 1 12-12h116a12 12 0 0 1 12 12v28H310z" fill="#4e74ae"/>
+<path d="M458 72a12 12 0 0 1 12-12h116a12 12 0 0 1 12 12v28H458z" fill="#2c5a9e"/>
+<path d="M606 72a12 12 0 0 1 12-12h116a12 12 0 0 1 12 12v28H606z" fill="#13203a"/>
+<text y="87" class="h w c"><tspan x="84">1세대</tspan><tspan x="232">2세대</tspan><tspan x="380">3세대</tspan><tspan x="528">4세대</tspan><tspan x="676">5세대</tspan></text>
+<text y="124" class="p c"><tspan x="84">~2009.9</tspan><tspan x="232">2009.10~2017.3</tspan><tspan x="380">2017.4~2021.6</tspan><tspan x="528">2021.7~2026.4</tspan><tspan x="676">2026.5~</tspan></text>
+<text y="154" class="s c"><tspan x="84">입원 자기부담</tspan><tspan x="232">입원 자기부담</tspan><tspan x="380">입원 자기부담</tspan><tspan x="528">입원 자기부담</tspan><tspan x="676">입원 자기부담</tspan></text>
+<text y="182" class="c"><tspan x="84">손보 0%</tspan><tspan x="232">10% →</tspan><tspan x="380">급여 10~20%</tspan><tspan x="528">급여 20%</tspan><tspan x="676">급여 20%</tspan></text>
+<text y="206" class="c"><tspan x="84">(생보 20%)</tspan><tspan x="232">10·20% 선택</tspan><tspan x="380">비급여 20%</tspan><tspan x="528">비급여 30%</tspan><tspan x="676">비급여 30·50%</tspan></text>
+<path d="M30 248H730" stroke="#8a92a1" stroke-width="2" marker-end="url(#a)"/>
+<text x="380" y="274" class="s c">뒤 세대로 갈수록 자기부담 비율이 커지고, 비급여를 더 잘게 나눕니다</text>
+<text x="380" y="298" class="s c" style="font-weight:700;fill:#b8452f">세대 판단 = 증권의 가입일 + 약관 (연도만 보고 단정하지 않기)</text>
+</svg>
