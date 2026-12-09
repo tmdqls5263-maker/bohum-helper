@@ -4499,7 +4499,7 @@ const clRange=()=>{const d=CL.visits.map(v=>v.date).filter(Boolean).sort();retur
 /* v127 비밀번호 걸린 PDF: 올린 뒤 창으로 묻는다. 맞은 비밀번호는 이 창(페이지)에서만 기억해 다음 파일에 먼저 써 봄 · 저장 안 함 */
 let CLPW='';
 /* v131 천진 보험금 청구 도우미 바로가기 칸(청구 화면) */
-function claimCard(){return `<a class="claim-card" href="https://tmdqls5263-maker.github.io/claim-helper/" target="_blank" rel="noopener noreferrer"><img src="${document.querySelector('a.claim-go img')?.src||''}" alt=""><span><b>천진 보험금 청구 도우미</b><small>청구서 작성 · 서명 · 서류를 팩스 한 번에, 카톡으로도 보내기</small></span><em>열기 ↗</em></a>`}
+function claimCard(){return `<a class="claim-card" href="https://tmdqls5263-maker.github.io/claim-helper/" target="_blank" rel="noopener noreferrer"><img src="${document.querySelector('a.claim-go img')?.src||''}" alt=""><span><b>천진 보험금 청구 도우미</b><small>청구서 작성 · 서명 · 서류를 팩스 한 번에, 카톡으로도 보내기 · 청구 종류별 챙길 서류 체크</small></span><em>열기 ↗</em></a>`}
 function pwAsk(name,wrong){return new Promise(res=>{const d=document.createElement('dialog');d.className='pw-dlg';
   d.innerHTML=`<form><h3>🔒 비밀번호가 걸린 PDF</h3><p class="pw-f">${esc(name)}</p>${wrong?'<p class="pw-bad">비밀번호가 맞지 않습니다. 다시 넣어 주세요.</p>':''}<label class="f">PDF 비밀번호 (보통 생년월일 8자리)<input type="password" autocomplete="off" required></label><p class="note">파일을 여는 데만 쓰고 저장하지 않습니다.</p><div class="btns"><button type="button" class="ghost" data-x>건너뛰기</button><button type="submit" class="primary">열기</button></div></form>`;
   document.body.append(d);const inp=d.querySelector('input');let v=null;
@@ -4735,8 +4735,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v133 · 2026.12.09';
+const APPVER='v134 · 2026.12.10';
 const UPDATES=[
+  ['2026.12.10','v134 청구 도우미 안내 칸에 「청구 종류별 챙길 서류 체크」 추가(청구 도우미 새 기능 연결)'],
   ['2026.12.09','v133 휴대폰에서 옆으로 밀리는 줄(머리 버튼·시세 띠·단계) 가려진 쪽 끝 흐림 표시'],
   ['2026.12.09','v132 맨 위 · 공통 바로가기에 「스터디룸」(설계사 공부방) 바로가기'],
   ['2026.12.09','v131 알릴의무 · 청구 화면에 「천진 보험금 청구 도우미」 바로가기 칸(PDF 올리기 전 첫 화면 + 청구 탭 맨 위)'],
