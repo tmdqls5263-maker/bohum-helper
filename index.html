@@ -367,6 +367,9 @@ a.one-erp img{height:32px;width:auto;display:block}
 a.claim-go{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:3px 12px 3px 5px;border-radius:9px;border:1px solid #2E4A6B;background:#1F3550;color:#F3D27A;text-decoration:none;font-weight:700;font-size:.9rem}
 a.claim-go:hover{box-shadow:var(--shadow);filter:brightness(1.1)}
 a.claim-go img{height:30px;width:30px;object-fit:contain;display:block}
+.simbox{margin:10px 0;padding:12px 14px;border:1px solid #E6D3A3;background:#FFF9EA;border-radius:10px}
+.simbox ul{margin:8px 0 0;padding:0;list-style:none}.simbox li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:7px 0;border-top:1px dashed #E6D3A3}
+.simbox li>span:first-child{min-width:0;font-weight:700}.simbox .sb{display:flex;gap:6px}.mgc{background:#FFF9EA;padding:8px;border-radius:8px}
 a.claim-card{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#1F3550;color:#FFFFFF;text-decoration:none;border:1px solid #2E4A6B}
 a.claim-card:hover{box-shadow:var(--shadow);filter:brightness(1.08)}
 a.claim-card img{height:44px;width:44px;object-fit:contain;flex:none}
@@ -1978,7 +1981,7 @@ const BLANK=()=>({mode:S?.mode||'리모델링',example:false,info:{name:'',sex:'
    같은 PC를 여럿이 써도 서로의 고객이 보이지 않음. claude.ai 안에서는 이름 없이 그대로 */
 const IS_SITE0=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 const UID=(()=>{try{if(!IS_SITE0||!sessionStorage.getItem('bohum-tok'))return '';return String(JSON.parse(localStorage.getItem('bohum-team')||'{}').user||'')}catch(e){return ''}})();
-const PERU=['bohum-remodel-v2','bohum-remodel-list','bohum-todo','bohum-lkfav','bohum-lkown','bohum-lkmemo','bohum-inscode','bohum-lastbk','bohum-erpfold','bohum-aicost','bohum-aicache'];
+const PERU=['bohum-remodel-v2','bohum-remodel-list','bohum-todo','bohum-lkfav','bohum-lkown','bohum-lkmemo','bohum-inscode','bohum-lastbk','bohum-erpfold','bohum-aicost','bohum-aicache','bohum-covalias'];
 const NS=k=>UID&&PERU.includes(k)?k+'@'+UID:k;
 /* 이 브라우저에서 처음 로그인한 사람이 예전(이름 없이 저장된) 기록을 한 번만 이어받음 */
 try{if(UID&&!localStorage.getItem('bohum-legacy-owner')){PERU.forEach(k=>{const v=localStorage.getItem(k);if(v!=null&&localStorage.getItem(k+'@'+UID)==null)localStorage.setItem(k+'@'+UID,v)});localStorage.setItem('bohum-legacy-owner',UID)}}catch(e){}
@@ -2046,7 +2049,27 @@ function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'');
    .replace(/플러스|\bnew\b|\(\s*(?:기본|주계약|주)\s*\)|주계약|보장(?=$|\s|\()/gi,'').replace(/(진단|수술|치료)비/g,'$1');
   const z=norm(s);if(/^(일반)?암진단(유사암제외)?$/.test(z))s='일반암진단비';else if(/^(소액암|유사암)진단(유사암진단)?$/.test(z))s='유사암진단비';
   return s.replace(/\(\s*[·,\/]*\s*\)/g,'')}
-const covKey=n=>norm(covCanon(n));
+/* v135 사용자가 「같은 담보」로 합친 이름을 기억(다음 고객부터 자동 합침) · a: 원래 열쇠 → 합친 열쇠, no: 「다른 담보」로 표시한 쌍 */
+let COVAL={s:null,v:null};
+const covAl=()=>{let s=null;try{s=localStorage.getItem(NS('bohum-covalias'))}catch(e){}if(s!==COVAL.s||!COVAL.v){let v={};try{v=JSON.parse(s)||{}}catch(e){}v.a=v.a||{};v.no=v.no||{};COVAL={s,v}}return COVAL.v};
+const covAlSave=v=>{try{const s=JSON.stringify(v);localStorage.setItem(NS('bohum-covalias'),s);COVAL={s,v}}catch(e){}};
+const covKey0=n=>norm(covCanon(n));
+const covKey=n=>{let k=covKey0(n);const A=covAl().a;for(let i=0;i<6&&A[k]&&A[k]!==k;i++)k=A[k];return k};
+/* 이름이 비슷한 담보 쌍 찾기: 같은 구분 · 숫자 같음 · 뜻을 가르는 말(입원/통원, 유사암, 상급종합 등)이 같고 글자가 70% 이상 같을 때만 */
+const COV_DISC=['유사암','소액암','갑상선','상급','종합병원','요양','표적','특정','주요','허혈','뇌혈관','뇌졸중','뇌출혈','심근','심장','급성','재진단','계속','통원','입원','수술','진단','사망','장해','일당','중환자','간병','1인실','상해','질병','암','항암','방사선','양성자','중입자','로봇','비급여','급여','통합','차','종','골절','화상','깁스','치아','치매','요양','운전','벌금','변호사','배상','화재','실손','후유','%','이상','미만','여성','어린이','고액','산정특례','응급','특수','부위','순환계','호흡기','소화기','남성'];
+const covMgOk=i=>{const c=S.cov[i];return c&&!isSub(c)&&!isSub(S.cov[i+1])&&!/납입\s*(면제|지원)/.test(c[1]+c[2])};
+function covSims(){if(!S?.cov)return[];const no=covAl().no,R=[],L=S.cov.map((c,i)=>({c,i,k:covKey(c[2])})).filter(o=>covMgOk(o.i));
+  for(let x=0;x<L.length;x++)for(let y=x+1;y<L.length;y++){const a=L[x],b=L[y];if(a.c[0]!==b.c[0]||a.k===b.k||no[a.k+'|'+b.k]||no[b.k+'|'+a.k])continue;
+    if((a.k.match(/\d+/g)||[]).join()!==(b.k.match(/\d+/g)||[]).join())continue;
+    if(COV_DISC.some(w=>a.k.includes(w)!==b.k.includes(w)))continue;
+    const sc=bigram(a.k,b.k);if(sc>=.7)R.push({a:a.i,b:b.i,sc})}
+  return R.sort((p,q)=>q.sc-p.sc).slice(0,6)}
+/* si 줄 금액을 di 줄로 옮기고 si 줄은 없앰 + 기억 */
+function covMergeInto(si,di){const sr=S.cov[si],dr=S.cov[di];if(!sr||!dr||si===di)return;const has=v=>v!==''&&v!=null;
+  Object.entries(sr[3]).forEach(([k,v])=>{if(!has(v))return;const o=dr[3][k];dr[3][k]=!has(o)?v:String(o)===String(v)&&isNaN(numOf(v))?o:`${String(o).replace(/,/g,'')}+${String(v).replace(/,/g,'')}`});
+  const A=covAl(),ks=covKey0(sr[2]),kd=covKey(dr[2]);if(ks!==kd){A.a[ks]=kd;covAlSave(A)}
+  S.cov.splice(si,1);if(S.xo){delete S.xo['인쇄_2_보장비교'];delete S.xo['인쇄_4_보장한눈에']}S.example=false;openCov=-1;covMgPend=null;save()}
+let covMgPend=null;
 /* 합친 줄 이름: 표준 이름(교통사고처리지원금 등)과 같은 쪽 → 아니면 꼬리말 없는 짧은 쪽 */
 const covBetter=(a,b)=>{const k=covKey(a),sa=norm(a)===k,sb=norm(b)===k;if(sa!==sb)return sa?a:b;if(!sa&&!sb&&/교통사고처리지원금|자동차부상치료비|변호사선임비용|^일반암진단비$|^유사암진단비$/.test(covCanon(a)))return covCanon(a);return(b.length<a.length&&!/[(（]/.test(b))?b:a};
 /* 이미 저장된 고객: 같은 담보가 두 줄로 나뉘어 있으면(같은 계약에 둘 다 금액이 있는 경우는 빼고) 한 줄로 합침 */
@@ -3146,9 +3169,16 @@ function vCov(){
       const hd=HS.has(c),own=!!(S.hid||{})[hidKey(c)],ck=`<label class="hidck" title="체크 = 인쇄 · 한눈에 보기에 표기 / 빼면 표기 안 함"><input type="checkbox" data-hid="${i}" ${hd?'':'checked'} ${hd&&!own?'disabled':''} aria-label="${esc(String(c[2]).trim())} 표기"></label>`;
       body+=`<tr class="cv-row${hd?' cv-hid':''}" style="--sec:var(${col})" data-cv="${i}" tabindex="0" aria-expanded="${openCov===i}"><td class="cat">${esc(c[1])}</td>${/^\s*└/.test(c[2])?`<td class="cn sub" style="padding-left:22px">${ck}${esc(noRed(c[2].trim()))}${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`:`<td class="cn">${ck}<b>${esc(covLabel(c))}</b>${hd?' <span class="hidtag">표기 안 함</span>':''}</td>`}<td class="r num" data-l="${rem?'현재':'가입금액'}">${fmtAmt(a)}</td>${rem?`<td class="r num${tint}" data-l="컨설팅 후"><b>${fmtAmt(b)}</b></td><td class="r" data-l="증감">${chg}</td>`:''}<td class="src">${srcChips(c)||'<span class="note">미가입</span>'}</td></tr>`;
       if(openCov===i) body+=`<tr class="edit-row"><td colspan="${cols}"><div class="edit-grid">${S.pol.filter(p=>rem||p.act!=='신규').map(p=>`<label>${no(pidx(p.id))} ${esc(p.co)} ${esc(p.nm)}<input id="cv${i}_${p.id}" data-cv="${i}" data-p="${p.id}" value="${esc(c[3][p.id]??'')}" placeholder="만원"></label>`).join('')}</div>
-        <div class="row" style="margin-top:6px"><span class="note">숫자(만원), 500+500처럼 더하기, 현물급부 같은 글자도 됩니다.</span><button type="button" class="ghost" id="delCov">이 담보 줄 지우기</button></div></td></tr>`;
+        <div class="row" style="margin-top:6px"><span class="note">숫자(만원), 500+500처럼 더하기, 현물급부 같은 글자도 됩니다.</span><button type="button" class="ghost" id="delCov">이 담보 줄 지우기</button></div>
+        ${covMgOk(i)?(covMgPend&&covMgPend[0]===i&&S.cov[covMgPend[1]]?`<div class="row mgc" style="margin-top:6px"><span>「${esc(covLabel(c))}」 금액을 「${esc(covLabel(S.cov[covMgPend[1]]))}」 줄로 옮기고 이 줄은 없앱니다. 다음 고객부터는 자동으로 합칩니다.</span><button type="button" class="primary" id="mgOk">합치기</button><button type="button" class="ghost" id="mgNo">취소</button></div>`
+          :`<div class="row" style="margin-top:6px"><select id="mgSel" aria-label="같은 담보에 합치기" style="width:auto;max-width:100%"><option value="">이름만 다른 같은 담보에 합치기…</option>${S.cov.map((x,j)=>({x,j})).filter(o=>o.j!==i&&o.x[0]===c[0]&&covMgOk(o.j)).sort((p,q)=>bigram(covKey(q.x[2]),covKey(c[2]))-bigram(covKey(p.x[2]),covKey(c[2]))).map(o=>`<option value="${o.j}">「${esc(covLabel(o.x))}」에 합치기</option>`).join('')}</select></div>`):''}</td></tr>`;
     });
   });
+  const SIM=covView==='table'&&!covFilt?covSims():[],ALN=Object.keys(covAl().a).length;
+  const lb=j=>esc(covLabel(S.cov[j]));
+  const simBox=covView!=='table'?'':(SIM.length?`<div class="simbox"><b>이름만 조금 다른 같은 담보일 수 있어요</b><span class="note"> 보험사마다 특약 이름이 달라 두 줄로 나뉜 것 같으면 「한 줄로 합치기」를 누르세요. 금액은 「a+b」로 합쳐지고, <b>다음 고객부터는 자동으로</b> 한 줄로 나옵니다. 뜻이 다른 담보면 「다른 담보」를 누르세요(다시 묻지 않음).</span>
+      <ul>${SIM.map(p=>{const d=covLabel(S.cov[p.a]).length<=covLabel(S.cov[p.b]).length?p.a:p.b,sr=d===p.a?p.b:p.a;return `<li><span>「${lb(sr)}」 → 「${lb(d)}」</span><span class="sb"><button type="button" class="primary" data-smg="${sr},${d}">한 줄로 합치기</button><button type="button" class="ghost" data-sno="${p.a},${p.b}">다른 담보</button></span></li>`}).join('')}</ul></div>`:'')
+    +(ALN&&covView==='table'?`<p class="note">기억해 둔 같은 담보 ${ALN}쌍(이 이름들은 자동으로 한 줄) <button type="button" class="ghost" id="alClr">기억 모두 지우기</button></p>`:'');
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>${rem?'담보 전·후 비교':'현재 보장 현황'}</h2>
       <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="report" class="on" aria-pressed="${covView==='report'}">요약 리포트</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
@@ -3157,6 +3187,7 @@ function vCov(){
     ${cards}
     ${covView==='map'?mapHTML():covView==='chart'?chartHTML():covView==='report'?reportHTML():''}
     <div ${covView!=='table'?'hidden':''}>
+    ${simBox}
     <div class="legend">${SECS.map(([s,c])=>`<span><i style="background:var(${c})"></i>${s}</span>`).join('')}<span>· 줄을 누르면 보험별 금액을 고칠 수 있습니다</span></div>
     <p class="note hidnote">☑ 담보 이름 앞 체크를 빼면 <b>엑셀 인쇄_2(보장비교) · 인쇄_4(보장 한눈에) · 한눈에 보기 · 그림 요약</b>에서 빠집니다(금액은 지워지지 않고 입력 시트에는 남음).${HS.size?` 지금 <b>${HS.size}개</b> 표기 안 함 <button type="button" class="ghost" id="hidAll">모두 다시 표기</button>`:''}</p>
     <div class="tbl mcw"><table class="mc cov-t${rem?'':' one'}"><thead><tr><th>분류</th><th>담보</th><th class="r">${rem?'현재(만원)':'가입금액(만원)'}</th>${rem?'<th class="r">컨설팅 후</th><th class="r">증감</th>':''}<th>${rem?'어느 보험':'가입 보험'}</th></tr></thead><tbody>${body||`<tr><td colspan="${cols}" class="note">아직 담보가 없습니다.</td></tr>`}</tbody></table></div>
@@ -3181,6 +3212,12 @@ function vCov(){
   v.querySelectorAll('tr.cv-row').forEach(r=>{const t=()=>{openCov=openCov===+r.dataset.cv?-1:+r.dataset.cv;vCov()};r.onclick=t;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
   v.querySelectorAll('input[data-p]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>{const m=S.cov[el.dataset.cv][3],x=el.value.trim();if(!x)delete m[el.dataset.p];else{const n=numOf(x);m[el.dataset.p]=isNaN(n)||x.includes('+')?x:n}S.example=false;vCov();renderAlerts();save()}});
   const dc=$('#delCov'); if(dc)dc.onclick=()=>{S.cov.splice(openCov,1);openCov=-1;render()};
+  const ms=$('#mgSel');if(ms){ms.onclick=e=>e.stopPropagation();ms.onchange=()=>{if(ms.value!==''){covMgPend=[openCov,+ms.value];vCov()}}}
+  if($('#mgOk'))$('#mgOk').onclick=()=>{const[a,b]=covMgPend;covMergeInto(a,b);toast('한 줄로 합쳤습니다');render()};
+  if($('#mgNo'))$('#mgNo').onclick=()=>{covMgPend=null;vCov()};
+  v.querySelectorAll('[data-smg]').forEach(b=>b.onclick=()=>keepScroll(()=>{const[a,d]=b.dataset.smg.split(',').map(Number);covMergeInto(a,d);toast('한 줄로 합쳤습니다');render()}));
+  v.querySelectorAll('[data-sno]').forEach(b=>b.onclick=()=>keepScroll(()=>{const[a,d]=b.dataset.sno.split(',').map(Number),A=covAl();A.no[covKey(S.cov[a][2])+'|'+covKey(S.cov[d][2])]=1;covAlSave(A);vCov()}));
+  if($('#alClr'))$('#alClr').onclick=()=>{const A=covAl();A.a={};covAlSave(A);toast('기억을 지웠습니다(이미 합친 줄은 그대로)');vCov()};
   $('#addCov').onclick=()=>{$('#addForm').hidden=!$('#addForm').hidden};
   $('#nOk').onclick=()=>{const nm=$('#nNm').value.trim();if(!nm)return;S.cov.push([$('#nSec').value,$('#nCat').value.trim()||'기타',nm,{}]);openCov=S.cov.length-1;render()};
 }
@@ -4735,8 +4772,10 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v134 · 2026.12.10';
+const APPVER='v135 · 2026.12.10';
 const UPDATES=[
+  ['2026.12.10','v135 담보 비교: 이름만 다른 같은 담보 한 줄로 합치기(제안 + 직접) · 합친 이름 기억'],
+  ['2026.12.10','v135 담보 비교: 이름만 조금 다른 같은 담보를 찾아 「한 줄로 합치기」 제안 + 줄을 펼쳐 직접 합치기. 합친 이름은 기억해서 다음 고객부터 자동으로 한 줄'],
   ['2026.12.10','v134 청구 도우미 안내 칸에 「청구 종류별 챙길 서류 체크」 추가(청구 도우미 새 기능 연결)'],
   ['2026.12.09','v133 휴대폰에서 옆으로 밀리는 줄(머리 버튼·시세 띠·단계) 가려진 쪽 끝 흐림 표시'],
   ['2026.12.09','v132 맨 위 · 공통 바로가기에 「스터디룸」(설계사 공부방) 바로가기'],
