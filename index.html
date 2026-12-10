@@ -887,13 +887,15 @@ button:disabled{opacity:.45;box-shadow:none}
 .seg{border-color:var(--btn-line);border-radius:10px;box-shadow:0 1px 0 rgba(16,32,56,.06)}
 .seg button{box-shadow:none;min-height:38px;border-radius:0;transform:none!important}
 .seg button+button{border-left:1px solid var(--line)}
+/* v136 휴대폰: 버튼 4개짜리 묶음은 2×2 칸(옆으로 잘리지 않게) */
+@media(max-width:560px){.seg.g2{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg.g2 button{white-space:normal;min-height:44px;font-size:.95rem}.seg.g2 button:nth-child(odd){border-left:0}.seg.g2 button:nth-child(n+3){border-top:1px solid var(--line)}}
 .seg button:hover:not(:disabled){box-shadow:none;background:var(--soft)}
 .seg button[aria-pressed="true"].keep{box-shadow:inset 0 0 0 2px var(--up);font-weight:700}
 .seg button[aria-pressed="true"].cut{box-shadow:inset 0 0 0 2px var(--down);font-weight:700}
 .seg button[aria-pressed="true"].on,.et-bar .seg button[aria-pressed="true"]{font-weight:700}
 .sec-head td{background:color-mix(in srgb,var(--sec) 16%,var(--paper));color:color-mix(in srgb,var(--sec) 40%,var(--ink));font-weight:700;letter-spacing:.04em}
 .chip{border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
-.po-grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.po-grp>b{flex-basis:100%}.po-grp .po-sub{font-weight:600;color:var(--muted);margin-left:4px}.po-grp label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}.po-grp input{width:20px;height:20px;min-height:0;margin:0}
+.po-grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.po-grp>b{flex-basis:100%}.po-grp .po-sub{font-weight:600;color:var(--muted);margin-left:4px}@media(max-width:760px){.po-grp .po-sub{flex-basis:100%;margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}}.po-grp label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}.po-grp input{width:20px;height:20px;min-height:0;margin:0}
 .rrn-pick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:4px 0}.rrn-pick label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}.rrn-pick input{width:20px;height:20px;min-height:0;margin:0}
 /* ── 아이콘(v112): 선 아이콘 크기 · 색 통일 ── */
 .ico{display:block;flex:none}
@@ -3181,7 +3183,7 @@ function vCov(){
     +(ALN&&covView==='table'?`<p class="note">기억해 둔 같은 담보 ${ALN}쌍(이 이름들은 자동으로 한 줄) <button type="button" class="ghost" id="alClr">기억 모두 지우기</button></p>`:'');
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>${rem?'담보 전·후 비교':'현재 보장 현황'}</h2>
-      <span class="seg" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="report" class="on" aria-pressed="${covView==='report'}">요약 리포트</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
+      <span class="seg g2" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="report" class="on" aria-pressed="${covView==='report'}">요약 리포트</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
       ${covView==='map'&&rem?`<span class="seg" role="group" aria-label="기준"><button type="button" data-mwhen="now" class="on" aria-pressed="${mapWhen==='now'}">지금</button><button type="button" data-mwhen="after" class="on" aria-pressed="${mapWhen==='after'}">컨설팅 후</button></span>`:''}
       ${covView==='table'?'<button type="button" id="addCov">담보 추가</button>':''}</div>
     ${cards}
@@ -4772,8 +4774,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v135 · 2026.12.10';
+const APPVER='v136 · 2026.12.10';
 const UPDATES=[
+  ['2026.12.10','v136 휴대폰: 담보 비교 보기 단추 2x2(그림 요약 잘림) · 엑셀 표기할 것 묶음 줄 나눔'],
   ['2026.12.10','v135 담보 비교: 이름만 다른 같은 담보 한 줄로 합치기(제안 + 직접) · 합친 이름 기억'],
   ['2026.12.10','v135 담보 비교: 이름만 조금 다른 같은 담보를 찾아 「한 줄로 합치기」 제안 + 줄을 펼쳐 직접 합치기. 합친 이름은 기억해서 다음 고객부터 자동으로 한 줄'],
   ['2026.12.10','v134 청구 도우미 안내 칸에 「청구 종류별 챙길 서류 체크」 추가(청구 도우미 새 기능 연결)'],
