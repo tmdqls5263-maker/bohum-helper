@@ -2024,7 +2024,10 @@ const norm=s=>String(s||'').replace(/[\s·.,()\[\]\-~_/]/g,'').toLowerCase();
    이름만 다른 같은 담보(형사합의금 = 교통사고처리지원금, 부상위로금 = 부상치료비 — 사용자 확정)는 하나로 */
 const COND_RE=[/동일\s*(질병|사고|상해|원인)\s*(당|별|마다)?/g,/연간?\s*\d+\s*회\s*(한도|한)?/g,/최초\s*\d*\s*회\s*(한도|한)?/g,/\d+\s*회\s*(한도|한)/g,
   /(비)?갱신형?|무해지형?|해약환급금\s*(미지급|일부지급)형?|간편\s*고지형?|기본\s*계약|선택\s*계약|특약|담보|\(무\)|무배당/g];
-function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'').replace(/^\s*\[(?:간편|유병|간편고지|기본|선택)[^\]]{0,6}\]\s*/,'');
+function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'').replace(/^\s*\[(?:간편|유병|간편고지|기본|선택|건강)[^\]]{0,6}\]\s*/,'')
+    /* v139 보험사별 꼬리: 현대 (간편맞춤고지)(갱신형)담보 · 롯데 (건강체할인형)(보통약관) · 기본계약(상해사망(…)) · 하나 「선택 」 */
+    .replace(/^(?:기본|선택|의무)\s+(?=\S)/,'').replace(/[(（]\s*간\s*편[^()（）]{0,8}?고\s*지\s*[)）]/g,'').replace(/[(（]\s*건\s*강\s*체\s*할\s*인\s*형?\s*[)）]/g,'').replace(/[(（]\s*보\s*통\s*약\s*관\s*[)）]/g,'')
+    .replace(/[(（]\s*갱\s*신\s*형\s*[)）]/g,'').replace(/^기본\s*계약\s*[(（]\s*([^()（）]+?)\s*[)）]/,'$1');
   if(/교통사고\s*처리\s*지원금|형사\s*합의|교통사고\s*처리비/.test(s)&&!/6\s*주\s*미만|경상해|스쿨존\s*\(?\s*상해/.test(s))s=s.replace(/.*/,'교통사고처리지원금');
   else if(/교통사고\s*처리\s*지원금|형사\s*합의/.test(s))s='교통사고처리지원금(6주미만)';
   if(/변호사\s*선임/.test(s)&&!/급발진/.test(s))s='변호사선임비용';
@@ -2324,9 +2327,15 @@ async function pdfPages(file,maxPages,skip){
     if(skip?.has(i))continue;
     const page=await doc.getPage(i);
     const tc=await page.getTextContent();
-    const text=tc.items.map(t=>t.str).join(' ').replace(/\s+/g,' ').trim();
+    /* v139: 글자마다 따로 찍힌 PDF(하나손보 등 「하 나 손 해」)는 글자 위치로 낱말을 다시 붙임 → 담보 목록 규칙이 읽히고 AI 글자 수도 줄어듦 */
+    const its=tc.items.filter(t=>t&&typeof t.str==='string'),one=its.filter(t=>t.str.trim().length===1).length,spaced=its.length>40&&one>its.length*0.6;
+    let text;
+    if(spaced){let b='',px=null,py=null;for(const t of its){const tr=t.transform||[1,0,0,1,0,0],x=tr[4],y=tr[5],fs=Math.hypot(tr[0],tr[1])||t.height||10;
+        if(px!=null){const g=x-px;if(Math.abs(y-py)>fs*0.5||g>fs*0.3||g<-fs)b+=' '}b+=t.str;px=x+(t.width||0);py=y;if(t.hasEOL){b+=' ';px=null}}
+      text=b.replace(/\s+/g,' ').trim()}
+    else text=tc.items.map(t=>t.str).join(' ').replace(/\s+/g,' ').trim();
     if(text.replace(/\s/g,'').length>120){
-      const items=tc.items.map(t=>String(t.str||'').replace(/\s+/g,' ').trim()).filter(Boolean);
+      const items=spaced?[text]:tc.items.map(t=>String(t.str||'').replace(/\s+/g,' ').trim()).filter(Boolean);
       new Set(items).forEach(s=>seen.set(s,(seen.get(s)||0)+1));
       out.push({text,items,page:i});continue}
     const v1=page.getViewport({scale:1}),sc=Math.min(2.2,1500/v1.width),vp=page.getViewport({scale:sc});
@@ -2741,9 +2750,9 @@ async function readAll(){
     $('#btnRead').disabled=!files.length; $('#btnStop').hidden=true; drawFound();
   }
 }
-/* v137 무료 글자 규칙: 가입제안서 「번호 담보명 가입금액 보험료 N년납 N세만기」 목록을 직접 읽어 AI가 빠뜨린 담보를 채움(AI가 아무것도 못 읽어도 목록은 들어감) */
+/* v137→v139 무료 글자 규칙: 가입제안서 「번호 담보명 가입금액 보험료 N년납 N세만기」 목록을 직접 읽어 AI가 빠뜨린 담보를 채움(AI가 아무것도 못 읽어도 목록은 들어감) */
 function wonOf(x){x=String(x).replace(/[,\s]/g,'').replace(/원$/,'');let tot=0,blk=0,cur=0;
-  for(const m of x.matchAll(/(\d+)|(억|만|천|백|십)/g)){if(m[1]){cur=+m[1];continue}const u=m[2];
+  for(const m of x.matchAll(/(\d+(?:\.\d+)?)|(억|만|천|백|십)/g)){if(m[1]){cur=+m[1];continue}const u=m[2];
     if(u==='억'||u==='만'){tot+=(blk+cur)*(u==='억'?1e8:1e4);blk=0;cur=0}else{blk+=(cur||1)*{천:1000,백:100,십:10}[u];cur=0}}
   return tot+blk+cur}
 function ruleSC(n){const x=n.replace(/^\s*\[[^\]]*\]\s*/,'');
@@ -2758,16 +2767,23 @@ function ruleSC(n){const x=n.replace(/^\s*\[[^\]]*\]\s*/,'');
   if(inj)return['상해',c||(/진단/.test(x)?'진단':'치료비')];
   return['질병',c||(/통합\s*치료|치료비/.test(x)?'주요치료비':/(?<!양성)암|종양/.test(x)?'암':/뇌|심장|순환계|허혈|심근|심혈관/.test(x)?'뇌·심장':'주요치료비')]}
 function ruleList(txt){const t=txt.map(p=>p.text).join(' ').replace(/\s+/g,' '),out=[],seen=new Set();
-  const re=/(?:^|\s)\d{1,4}\s+((?:\[[^\]]{1,8}\]\s*[가-힣A-Za-z(\d]|[가-힣A-Za-z(])[^]{1,110}?)\s+((?:\d[\d,]*\s*억\s*)?(?:\d[\d,]*\s*천\s*)?(?:\d[\d,]*\s*백\s*)?(?:\d[\d,]*\s*만\s*)?(?:\d[\d,]*\s*천\s*)?원)\s+([\d,]+)\s+(\d+\s*년\s*납|일시납|전기납)\s*\/?\s*(\d+\s*(?:세|년)\s*만기)/g;
-  let m;while(m=re.exec(t)){const nm=m[1].replace(/\s*·\s*/g,'·').trim();if(/\d\s*(?:만|억|천)?\s*원\s|^(?:\[[^\]]*\]\s*)?(?:보장\s*)?보험료\s*합계|^합계/.test(nm)||seen.has(nm))continue;seen.add(nm);
-    const w=wonOf(m[2]);if(!w)continue;const[sec,cat]=ruleSC(nm);out.push({sec,cat,name:nm,amt:Math.round(w/1e4*100)/100,term:m[4].replace(/\s/g,'')+' '+m[5].replace(/\s/g,'')})}
+  const AMT='((?=\\d)(?:\\d[\\d,.]*\\s*억\\s*)?(?:\\d[\\d,]*\\s*천\\s*)?(?:\\d[\\d,]*\\s*백\\s*)?(?:\\d[\\d,]*\\s*십\\s*)?(?:(?:\\d[\\d,.]*)?\\s*만\\s*)?(?:\\d[\\d,]*\\s*천\\s*)?(?:\\d[\\d,]*\\s*백\\s*)?(?:\\d[\\d,]*)?\\s*원)',
+    TAIL='(?=(?:[\\d,]+\\s*원?\\s+)?(?:\\d+\\s*년\\s*납|\\d+\\s*(?:년|세)\\s*/\\s*\\d+\\s*(?:년|세)|\\d+\\s*세\\s*만기|\\d+\\s*년\\s*만기|전기납|일시납))';
+  const re=new RegExp('(?:^|\\s)\\d{1,4}\\.?\\s+((?:\\[[^\\]]{1,8}\\]\\s*[가-힣A-Za-z(\\d]|[가-힣A-Za-z(])[^]{1,120}?)\\s+'+AMT+'\\s+'+TAIL,'g');
+  let m;while(m=re.exec(t)){let nm=m[1].replace(/\s*·\s*/g,'·').trim();const a=m[2];
+    if(!/[억만천백]/.test(a)||/\d\s*(?:만|억|천)?\s*원\s|^(?:\[[^\]]*\]\s*)?(?:보장\s*)?보험료\s*합계|^합계/.test(nm))continue;
+    if(/보험기간\s*중|경우에?\s|피보험자가|합니다|않음|상품명|가입금액|납입기간|\d\s*년\s*만기|\d\s*년\s*납|^(?:만|억|천)?\s*원\s/.test(nm))continue;
+    nm=nm.replace(/^(?:기본|선택|의무)\s+/,'');if(seen.has(nm))continue;seen.add(nm);
+    const w=wonOf(a);if(!w)continue;const[sec,cat]=ruleSC(nm);out.push({sec,cat,name:nm,amt:Math.round(w/1e4*100)/100,term:''})}
   return out}
 function ruleFill(name,txt,results,r0){try{
   const L=ruleList(txt);if(L.length<3)return;
   const mine=results.slice(r0).flatMap(r=>(r.policies||[]).filter(p=>p&&(p.isNew||r.docType==='가입제안서')));
   const main=mine.sort((a,b)=>(b.coverages?.length||0)-(a.coverages?.length||0))[0];
-  const have=new Set(mine.flatMap(p=>(p.coverages||[]).map(c=>Array.isArray(c)?c[2]:c?.name)).filter(Boolean).map(covKey0));
-  const miss=L.filter(c=>!have.has(covKey0(c.name)));
+  const ai=mine.flatMap(p=>(p.coverages||[]).map(c=>Array.isArray(c)?{name:c[2],amt:c[3],parent:c[4]}:c)).filter(c=>c&&c.name&&!c.parent).map(c=>({k:covKey0(c.name),a:numOf(normAmt(c.amt))}));
+  if(ai.length>=L.length*0.9){log(`📋 ${name}: 가입담보 목록 ${L.length}줄 · AI가 ${ai.length}개 읽음(충분)`);return}
+  const same=c=>{const k=covKey0(c.name);return ai.some(x=>x.k===k||(k.length>=4&&x.k.length>=4&&(x.k.includes(k)||k.includes(x.k)))||(Math.abs(x.a-c.amt)<0.01&&bigram(x.k,k)>=0.5))};
+  const miss=L.filter(c=>!same(c));
   if(!miss.length){log(`📋 ${name}: 가입담보 목록 ${L.length}줄 · 읽은 결과에 모두 있음`);return}
   const t0=txt[0]?.text||'',ins=(Engine.INSURERS.slice().sort((a,b)=>b.length-a.length).find(n=>t0.replace(/\s/g,'').includes(n))||'');
   const prem=+((t0.match(/보험료\s*([\d,]+)\s*원/)||txt.map(p=>p.text).join(' ').match(/보장\s*보험료\s*합계\s*([\d,]+)\s*원/)||[])[1]||'0').replace(/,/g,'');
@@ -4814,8 +4830,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v138 · 2026.12.11';
+const APPVER='v139 · 2026.12.11';
 const UPDATES=[
+  ['2026.12.11','v139 자동 읽기: 담보 목록 규칙을 현대 · 롯데 · 한화 · 하나 형식까지 넓힘(금액 1천만원 · 30년/100세 등) · AI가 이름을 다르게 적은 담보는 중복으로 채우지 않음 · 글자마다 띄어 찍힌 PDF(하나손보)는 낱말로 다시 붙여 읽음(AI 글자 수 절약) · (간편맞춤고지) · (건강체할인형) · 기본계약(…) 꼬리는 같은 담보로'],
   ['2026.12.11','v138 가입제안서(신규)를 「현재 현황 안내」에서 반영하면 담보가 표에 안 보이던 문제: 반영 시 리모델링 전·후로 자동 전환 + 이미 반영한 고객은 담보 비교 화면에 바꾸기 단추'],
   ['2026.12.11','v137 자동 읽기: 글자로 된 가입제안서의 「가입담보 목록」을 무료 규칙으로 직접 읽어 AI가 빠뜨리거나 못 읽은 담보를 채움 · 「[간편]」 머리말 담보는 같은 담보로'],
   ['2026.12.10','v136 휴대폰: 담보 비교 보기 단추 2x2(그림 요약 잘림) · 엑셀 표기할 것 묶음 줄 나눔'],
