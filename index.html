@@ -653,6 +653,7 @@ nav.steps a[aria-current="page"]{background:var(--brand)}
 /* 홈 보험사 표: 남색 머리 띠 + 접기 */
 .erp-board,html.m-mobile .erp-board{padding-top:0!important;overflow:hidden}
 .erp-board>.row:first-child{margin:0 -20px;padding:14px 20px;background:linear-gradient(120deg,var(--brand),var(--brand2));border:0}
+.m-mobile .erp-board>.row:first-child{margin:0 -14px;padding:14px}
 .erp-board>.row:first-child h2{color:#fff;display:flex;align-items:center;gap:10px}
 .panel.erp-board>.row:first-child>h2::before{display:none}
 .erp-board>.row:first-child .eb-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);font-size:1.05rem}
@@ -2027,7 +2028,9 @@ const COND_RE=[/동일\s*(질병|사고|상해|원인)\s*(당|별|마다)?/g,/�
 function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'').replace(/^\s*\[(?:간편|유병|간편고지|기본|선택|건강)[^\]]{0,6}\]\s*/,'')
     /* v139 보험사별 꼬리: 현대 (간편맞춤고지)(갱신형)담보 · 롯데 (건강체할인형)(보통약관) · 기본계약(상해사망(…)) · 하나 「선택 」 */
     .replace(/^(?:기본|선택|의무)\s+(?=\S)/,'').replace(/[(（]\s*간\s*편[^()（）]{0,8}?고\s*지\s*[)）]/g,'').replace(/[(（]\s*건\s*강\s*체\s*할\s*인\s*형?\s*[)）]/g,'').replace(/[(（]\s*보\s*통\s*약\s*관\s*[)）]/g,'')
-    .replace(/[(（]\s*갱\s*신\s*형\s*[)）]/g,'').replace(/^기본\s*계약\s*[(（]\s*([^()（）]+?)\s*[)）]/,'$1');
+    .replace(/[(（]\s*갱\s*신\s*형\s*[)）]/g,'').replace(/^기본\s*계약\s*[(（]\s*([^()（）]+?)\s*[)）]/,'$1')
+    /* v140 생명보험 상품명 꼬리 (무) · 無 · 무배당 (배당 여부 표시일 뿐, 지급 조건 아님) */
+    .replace(/[(（]\s*(?:무|無)\s*[)）]/g,'').replace(/^\s*(?:무배당|無배당|無)\s*/,'').trim();
   if(/교통사고\s*처리\s*지원금|형사\s*합의|교통사고\s*처리비/.test(s)&&!/6\s*주\s*미만|경상해|스쿨존\s*\(?\s*상해/.test(s))s=s.replace(/.*/,'교통사고처리지원금');
   else if(/교통사고\s*처리\s*지원금|형사\s*합의/.test(s))s='교통사고처리지원금(6주미만)';
   if(/변호사\s*선임/.test(s)&&!/급발진/.test(s))s='변호사선임비용';
@@ -4830,8 +4833,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v139 · 2026.12.11';
+const APPVER='v140 · 2026.12.11';
 const UPDATES=[
+  ['2026.12.11','v140 휴대폰 홈 보험사 머리 띠 잘림 · 담보 이름 (무)·無·무배당 꼬리 정리'],
   ['2026.12.11','v139 자동 읽기: 담보 목록 규칙을 현대 · 롯데 · 한화 · 하나 형식까지 넓힘(금액 1천만원 · 30년/100세 등) · AI가 이름을 다르게 적은 담보는 중복으로 채우지 않음 · 글자마다 띄어 찍힌 PDF(하나손보)는 낱말로 다시 붙여 읽음(AI 글자 수 절약) · (간편맞춤고지) · (건강체할인형) · 기본계약(…) 꼬리는 같은 담보로'],
   ['2026.12.11','v138 가입제안서(신규)를 「현재 현황 안내」에서 반영하면 담보가 표에 안 보이던 문제: 반영 시 리모델링 전·후로 자동 전환 + 이미 반영한 고객은 담보 비교 화면에 바꾸기 단추'],
   ['2026.12.11','v137 자동 읽기: 글자로 된 가입제안서의 「가입담보 목록」을 무료 규칙으로 직접 읽어 AI가 빠뜨리거나 못 읽은 담보를 채움 · 「[간편]」 머리말 담보는 같은 담보로'],
