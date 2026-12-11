@@ -2781,8 +2781,15 @@ function ruleList(txt){const t=txt.map(p=>p.text).join(' ').replace(/\s+/g,' '),
   const re=new RegExp('(?:^|\\s)\\d{1,4}\\.?\\s+((?:\\[[^\\]]{1,8}\\]\\s*[가-힣A-Za-z(\\d]|[가-힣A-Za-z(])[^]{1,120}?)\\s+'+AMT+'\\s+'+TAIL,'g');
   let m;while(m=re.exec(t)){let nm=m[1].replace(/\s*·\s*/g,'·').trim();const a=m[2];
     if(!/[억만천백]/.test(a)||/\d\s*(?:만|억|천)?\s*원\s|^(?:\[[^\]]*\]\s*)?(?:보장\s*)?보험료\s*합계|^합계/.test(nm))continue;
-    if(/보험기간\s*중|경우에?\s|피보험자가|합니다|않음|상품명|가입금액|납입기간|\d\s*년\s*만기|\d\s*년\s*납|^(?:만|억|천)?\s*원\s/.test(nm))continue;
+    if(/(?:[가-힣]\s){5,}|보험기간\s*중|경우|피보험자가|합니다|않음|상품명|가입금액|납입기간|\d\s*년\s*만기|\d\s*년\s*납|^(?:만|억|천)?\s*원\s/.test(nm))continue;
     nm=nm.replace(/^(?:기본|선택|의무)\s+/,'');if(seen.has(nm))continue;seen.add(nm);
+    const w=wonOf(a);if(!w)continue;const[sec,cat]=ruleSC(nm);out.push({sec,cat,name:nm,amt:Math.round(w/1e4*100)/100,term:''})}
+  /* v142 흥국화재 형식: 「선택 간병 담보명 20년납 90세만기 20만원 460」(번호 없음 · 납기가 금액 앞) */
+  const re2=new RegExp('(?:^|\\s)(?:기본|선택)(?:납입면제|납입지원)?\\s+((?:(?:기본|치료|간병|수술|진단|입원|통원|사망|장해|배상|기타|운전자|납입면제|납입지원)\\s+)?[가-힣A-Za-z(\\d][^]{1,160}?)\\s+(\\d+\\s*년\\s*납\\s*\\d+\\s*(?:세|년)\\s*만기|전기납\\s*\\d+\\s*(?:세|년)\\s*만기)\\s+'+AMT+'\\s+[\\d,]+(?=\\s|$)','g');
+  const k0=new Set(out.map(c=>covKey0(c.name)));
+  while(m=re2.exec(t)){let nm=m[1].replace(/\s*·\s*/g,'·').trim().replace(/^(?:기본|치료|간병|수술|진단|입원|통원|사망|장해|배상|기타|운전자|납입면제|납입지원)\s+(?=\S{3})/,'');const a=m[3];
+    if(!/[억만천백]/.test(a)||/(?:[가-힣]\s){5,}|보험기간\s*중|경우|피보험자가|합니다|않음|상품명|가입금액|\d\s*년\s*납|합\s*계|원\s/.test(nm))continue;
+    const k=covKey0(nm);if(seen.has(nm)||k0.has(k))continue;seen.add(nm);k0.add(k);
     const w=wonOf(a);if(!w)continue;const[sec,cat]=ruleSC(nm);out.push({sec,cat,name:nm,amt:Math.round(w/1e4*100)/100,term:''})}
   return out}
 function ruleFill(name,txt,results,r0){try{
@@ -4839,8 +4846,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v141 · 2026.12.11';
+const APPVER='v142 · 2026.12.12';
 const UPDATES=[
+  ['2026.12.12','v142 자동 읽기: 흥국화재 가입담보 목록 형식(「선택 간병 담보명 20년납 90세만기 20만원」)도 무료 규칙으로 읽음 · 설명 문장이나 글자마다 띄운 이름이 담보로 잘못 들어가던 것 거름'],
   ['2026.12.11','v141 같은 담보 판정 보완(고객 자료 담보 이름 286개로 시험): 교통사고처리지원금 타인부상 · 타인사망은 따로 둠(합치면 금액이 두 배로 보임) · 합치기 제안에서 비중증/중증 · 관혈/비관혈 · 뇌질환/심질환 · 유사암/일반암 · 괄호 안 부위가 다른 담보(간·폐/대장)는 빼기'],
   ['2026.12.11','v140 휴대폰 홈 보험사 머리 띠 잘림 · 담보 이름 (무)·無·무배당 꼬리 정리'],
   ['2026.12.11','v139 자동 읽기: 담보 목록 규칙을 현대 · 롯데 · 한화 · 하나 형식까지 넓힘(금액 1천만원 · 30년/100세 등) · AI가 이름을 다르게 적은 담보는 중복으로 채우지 않음 · 글자마다 띄어 찍힌 PDF(하나손보)는 낱말로 다시 붙여 읽음(AI 글자 수 절약) · (간편맞춤고지) · (건강체할인형) · 기본계약(…) 꼬리는 같은 담보로'],
