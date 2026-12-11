@@ -2910,7 +2910,9 @@ function applyPending(fresh){
   }
   if(upd)S.pol.forEach(x=>{if(x.act==='유지'&&!x.of&&!seen.has(x.id))chg.push({t:'gone',pid:x.id})});
   if(chg.length)S.changes={date:new Date().toISOString().slice(0,10),items:chg};
-  pending=null; files=[]; toast(chg.length?`저장된 내용과 다른 곳 ${chg.length}곳 · 3단계에서 확인하세요`:'읽은 내용을 반영했습니다'); location.hash='#policies'; render();
+  /* v138: 「현재 현황 안내」에서는 신규 계약 담보가 표에 안 나옴 → 가입제안서(신규)를 반영하면 리모델링으로 */
+  const mv=S.mode==='현황'&&S.pol.some(x=>x.act==='신규');if(mv)S.mode='리모델링';
+  pending=null; files=[]; toast((chg.length?`저장된 내용과 다른 곳 ${chg.length}곳 · 3단계에서 확인하세요`:'읽은 내용을 반영했습니다')+(mv?' · 가입제안서(신규)가 있어 「리모델링 전·후」로 바꿨습니다':'')); location.hash='#policies'; render();
 }
 
 /* ───────── 2. 고객정보 ───────── */
@@ -3222,6 +3224,7 @@ function vCov(){
       <span class="seg g2" role="group" aria-label="보기 방식"><button type="button" data-cview="table" class="on" aria-pressed="${covView==='table'}">표로 비교</button><button type="button" data-cview="report" class="on" aria-pressed="${covView==='report'}">요약 리포트</button><button type="button" data-cview="map" class="on" aria-pressed="${covView==='map'}">한눈에 보기</button><button type="button" data-cview="chart" class="on" aria-pressed="${covView==='chart'}">그림 요약</button></span>
       ${covView==='map'&&rem?`<span class="seg" role="group" aria-label="기준"><button type="button" data-mwhen="now" class="on" aria-pressed="${mapWhen==='now'}">지금</button><button type="button" data-mwhen="after" class="on" aria-pressed="${mapWhen==='after'}">컨설팅 후</button></span>`:''}
       ${covView==='table'?'<button type="button" id="addCov">담보 추가</button>':''}</div>
+    ${!rem&&S.pol.some(x=>x.act==='신규')?`<div class="warnbox"><b>신규 계약 ${S.pol.filter(x=>x.act==='신규').length}건의 담보는 「현재 현황 안내」 표에 나오지 않습니다.</b> 가입제안서를 비교하려면 <button type="button" class="primary" id="toRem">리모델링 전·후로 바꾸기</button></div>`:''}
     ${cards}
     ${covView==='map'?mapHTML():covView==='chart'?chartHTML():covView==='report'?reportHTML():''}
     <div ${covView!=='table'?'hidden':''}>
@@ -3237,6 +3240,7 @@ function vCov(){
     </div>
   </section>`;
   const v=$('#view');
+  if($('#toRem'))$('#toRem').onclick=()=>{S.mode='리모델링';openCov=-1;save();render()};
   v.querySelectorAll('[data-cview]').forEach(b=>b.onclick=()=>{covView=b.dataset.cview;try{localStorage.setItem('bohum-covview',covView)}catch(e){}vCov()});
   v.querySelectorAll('[data-mwhen]').forEach(b=>b.onclick=()=>{mapWhen=b.dataset.mwhen;vCov()});
   v.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{const k=b.dataset.cf;covFilt=covFilt===k?'':k;if(covFilt&&covView!=='table'){covView='table'}vCov()});
@@ -4810,8 +4814,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v137 · 2026.12.11';
+const APPVER='v138 · 2026.12.11';
 const UPDATES=[
+  ['2026.12.11','v138 가입제안서(신규)를 「현재 현황 안내」에서 반영하면 담보가 표에 안 보이던 문제: 반영 시 리모델링 전·후로 자동 전환 + 이미 반영한 고객은 담보 비교 화면에 바꾸기 단추'],
   ['2026.12.11','v137 자동 읽기: 글자로 된 가입제안서의 「가입담보 목록」을 무료 규칙으로 직접 읽어 AI가 빠뜨리거나 못 읽은 담보를 채움 · 「[간편]」 머리말 담보는 같은 담보로'],
   ['2026.12.10','v136 휴대폰: 담보 비교 보기 단추 2x2(그림 요약 잘림) · 엑셀 표기할 것 묶음 줄 나눔'],
   ['2026.12.10','v135 담보 비교: 이름만 조금 다른 같은 담보를 찾아 「한 줄로 합치기」 제안 + 줄을 펼쳐 직접 합치기. 합친 이름은 기억해서 다음 고객부터 자동으로 한 줄'],
