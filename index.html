@@ -2024,7 +2024,7 @@ const norm=s=>String(s||'').replace(/[\s·.,()\[\]\-~_/]/g,'').toLowerCase();
    이름만 다른 같은 담보(형사합의금 = 교통사고처리지원금, 부상위로금 = 부상치료비 — 사용자 확정)는 하나로 */
 const COND_RE=[/동일\s*(질병|사고|상해|원인)\s*(당|별|마다)?/g,/연간?\s*\d+\s*회\s*(한도|한)?/g,/최초\s*\d*\s*회\s*(한도|한)?/g,/\d+\s*회\s*(한도|한)/g,
   /(비)?갱신형?|무해지형?|해약환급금\s*(미지급|일부지급)형?|간편\s*고지형?|기본\s*계약|선택\s*계약|특약|담보|\(무\)|무배당/g];
-function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'');
+function covCanon(n){let s=String(n||'').replace(/^\s*└\s*/,'').replace(/^\s*\[(?:간편|유병|간편고지|기본|선택)[^\]]{0,6}\]\s*/,'');
   if(/교통사고\s*처리\s*지원금|형사\s*합의|교통사고\s*처리비/.test(s)&&!/6\s*주\s*미만|경상해|스쿨존\s*\(?\s*상해/.test(s))s=s.replace(/.*/,'교통사고처리지원금');
   else if(/교통사고\s*처리\s*지원금|형사\s*합의/.test(s))s='교통사고처리지원금(6주미만)';
   if(/변호사\s*선임/.test(s)&&!/급발진/.test(s))s='변호사선임비용';
@@ -2701,7 +2701,7 @@ async function readAll(){
       if(hit){results.push(...hit);log(`${f.name}: 전에 읽은 결과를 다시 씁니다(요금 없음). 새로 읽으려면 「저장된 결과 쓰기」를 끄세요.`);continue}
       $('#readState').textContent=`${f.name} · 쪽 나누는 중…`;
       const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40,skipSet(skip));
-      let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);
+      let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);const txtAll=txt.slice();
       const txtMajor=txt.length>=Math.max(2,pages.length*0.6);
       if(autoSkip&&txt.length>=3){const sk=textSkip(txt);if(sk.length){log(`✂️ ${f.name}: ${sk.map(p=>p.page+'쪽('+p.why+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄세요.`);txt=txt.filter(p=>!p.why)}}
       if(sample===apiSample&&maxImg&&autoSkip&&(imgs.length>=4||txtMajor&&imgs.length)){/* v122: 글자 PDF에 섞인 그림 쪽(광고 · 안내)은 1쪽이라도 싼 쪽 고르기를 거침 */$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig,txtMajor)}
@@ -2722,6 +2722,7 @@ async function readAll(){
         if(r&&Array.isArray(r.policies)){results.push(r);log(`${info}: 계약 ${r.policies.length}건 · 담보 ${r.policies.reduce((s,p)=>s+(p.coverages?.length||0),0)}개 찾음`)}
         else log(`${info}: 읽은 내용이 없습니다.`);
       }
+      if(kind!=='보장분석')ruleFill(f.name,txtAll,results,r0);
       if(kind!=='보장분석'){const col=await coverColor(f);if(col){results.slice(r0).forEach(r=>r.coverColor=col);if(results.length>r0)log(`${f.name}: 제안서 표지 색 ${col} → 신규가입 안내 카드 색`)}}
       if(results.length>r0)aiCacheSet(ck,results.slice(r0));
     }
@@ -2740,6 +2741,41 @@ async function readAll(){
     $('#btnRead').disabled=!files.length; $('#btnStop').hidden=true; drawFound();
   }
 }
+/* v136 무료 글자 규칙: 가입제안서 「번호 담보명 가입금액 보험료 N년납 N세만기」 목록을 직접 읽어 AI가 빠뜨린 담보를 채움(AI가 아무것도 못 읽어도 목록은 들어감) */
+function wonOf(x){x=String(x).replace(/[,\s]/g,'').replace(/원$/,'');let tot=0,blk=0,cur=0;
+  for(const m of x.matchAll(/(\d+)|(억|만|천|백|십)/g)){if(m[1]){cur=+m[1];continue}const u=m[2];
+    if(u==='억'||u==='만'){tot+=(blk+cur)*(u==='억'?1e8:1e4);blk=0;cur=0}else{blk+=(cur||1)*{천:1000,백:100,십:10}[u];cur=0}}
+  return tot+blk+cur}
+function ruleSC(n){const x=n.replace(/^\s*\[[^\]]*\]\s*/,'');
+  if(/납입\s*(면제|지원)/.test(x))return['기타','납입면제'];
+  if(/실손|의료비/.test(x))return['기타','실손의료비'];
+  if(/운전|벌금|교통사고|변호사|자동차|면허/.test(x))return['기타','운전자'];
+  if(/배상/.test(x))return['기타','배상'];
+  if(/간병/.test(x))return['간병인',/상해/.test(x)&&!/질병/.test(x)?'간병인 상해':'간병인 질병'];
+  if(/치매|장기\s*요양/.test(x))return['치매',/요양/.test(x)?'장기요양·돌봄':'치매 진단·치료'];
+  const inj=/상해|골절|화상|깁스|재해|부상|탈구|파열/.test(x)&&!/질병/.test(x);
+  const c=/사망|장해/.test(x)?'사망·장해':/수술/.test(x)?'수술':/입원|일당/.test(x)?'입원':null;
+  if(inj)return['상해',c||(/진단/.test(x)?'진단':'치료비')];
+  return['질병',c||(/통합\s*치료|치료비/.test(x)?'주요치료비':/(?<!양성)암|종양/.test(x)?'암':/뇌|심장|순환계|허혈|심근|심혈관/.test(x)?'뇌·심장':'주요치료비')]}
+function ruleList(txt){const t=txt.map(p=>p.text).join(' ').replace(/\s+/g,' '),out=[],seen=new Set();
+  const re=/(?:^|\s)\d{1,4}\s+((?:\[[^\]]{1,8}\]\s*[가-힣A-Za-z(\d]|[가-힣A-Za-z(])[^]{1,110}?)\s+((?:\d[\d,]*\s*억\s*)?(?:\d[\d,]*\s*천\s*)?(?:\d[\d,]*\s*백\s*)?(?:\d[\d,]*\s*만\s*)?(?:\d[\d,]*\s*천\s*)?원)\s+([\d,]+)\s+(\d+\s*년\s*납|일시납|전기납)\s*\/?\s*(\d+\s*(?:세|년)\s*만기)/g;
+  let m;while(m=re.exec(t)){const nm=m[1].replace(/\s*·\s*/g,'·').trim();if(/\d\s*(?:만|억|천)?\s*원\s|^(?:\[[^\]]*\]\s*)?(?:보장\s*)?보험료\s*합계|^합계/.test(nm)||seen.has(nm))continue;seen.add(nm);
+    const w=wonOf(m[2]);if(!w)continue;const[sec,cat]=ruleSC(nm);out.push({sec,cat,name:nm,amt:Math.round(w/1e4*100)/100,term:m[4].replace(/\s/g,'')+' '+m[5].replace(/\s/g,'')})}
+  return out}
+function ruleFill(name,txt,results,r0){try{
+  const L=ruleList(txt);if(L.length<3)return;
+  const mine=results.slice(r0).flatMap(r=>(r.policies||[]).filter(p=>p&&(p.isNew||r.docType==='가입제안서')));
+  const main=mine.sort((a,b)=>(b.coverages?.length||0)-(a.coverages?.length||0))[0];
+  const have=new Set(mine.flatMap(p=>(p.coverages||[]).map(c=>Array.isArray(c)?c[2]:c?.name)).filter(Boolean).map(covKey0));
+  const miss=L.filter(c=>!have.has(covKey0(c.name)));
+  if(!miss.length){log(`📋 ${name}: 가입담보 목록 ${L.length}줄 · 읽은 결과에 모두 있음`);return}
+  const t0=txt[0]?.text||'',ins=(Engine.INSURERS.slice().sort((a,b)=>b.length-a.length).find(n=>t0.replace(/\s/g,'').includes(n))||'');
+  const prem=+((t0.match(/보험료\s*([\d,]+)\s*원/)||txt.map(p=>p.text).join(' ').match(/보장\s*보험료\s*합계\s*([\d,]+)\s*원/)||[])[1]||'0').replace(/,/g,'');
+  const pol=main?{isNew:true,co:main.co,nm:main.nm,prem:main.prem,start:main.start}:{isNew:true,co:ins,nm:((t0.match(/\S*(?:무배당|\(무\))\S*/)||[])[0]||name.replace(/\.pdf$/i,'')).slice(0,60),prem,term:L[0].term,tags:/간편/.test(t0)?['간편']:[]};
+  pol.listRows=main?0:L.length;pol.coverages=miss.map(({sec,cat,name,amt})=>({sec,cat,name,amt}));
+  results.push({docType:'가입제안서',policies:[pol]});
+  log(`📋 ${name}: 가입담보 목록 ${L.length}줄을 글자 규칙으로 확인 → ${main?'AI가 빠뜨린':'AI가 못 읽은'} 담보 ${miss.length}개를 채웠습니다(구분 · 분류는 자동 추정이니 5단계에서 확인).`)
+}catch(e){}}
 /* v122 절약(무료 · 글자 규칙): 금액 읽기에 필요 없는 글자 쪽을 AI에 안 보냄. 애매하면 보냄 */
 function textSkip(txt){
   const AMT=/\d[\d,]*\s*(?:만\s*원|억\s*원|천\s*원)|\d{1,3}(?:,\d{3})+\s*원/g,GUIDE=/면책|감액|보장\s*개시|납입\s*면제|갱신\s*(?:주기|형|시)|최대\s*\d+\s*세|해약환급금\s*(?:미지급|일부|\d+\s*%)/;
@@ -4774,8 +4810,10 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v136 · 2026.12.10';
+const APPVER='v136 · 2026.12.11';
 const UPDATES=[
+  ['2026.12.11','v136 자동 읽기: 가입제안서 담보 목록 무료 규칙으로 직접 읽어 AI가 빠뜨린 담보 채움'],
+  ['2026.12.11','v136 자동 읽기: 글자로 된 가입제안서의 「가입담보 목록」을 무료 규칙으로 직접 읽어, AI가 빠뜨리거나 못 읽은 담보를 채움(삼성 간편365 등) · 「[간편]」 머리말 담보는 같은 담보로'],
   ['2026.12.10','v136 휴대폰: 담보 비교 보기 단추 2x2(그림 요약 잘림) · 엑셀 표기할 것 묶음 줄 나눔'],
   ['2026.12.10','v135 담보 비교: 이름만 다른 같은 담보 한 줄로 합치기(제안 + 직접) · 합친 이름 기억'],
   ['2026.12.10','v135 담보 비교: 이름만 조금 다른 같은 담보를 찾아 「한 줄로 합치기」 제안 + 줄을 펼쳐 직접 합치기. 합친 이름은 기억해서 다음 고객부터 자동으로 한 줄'],
