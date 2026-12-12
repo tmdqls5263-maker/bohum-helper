@@ -563,7 +563,7 @@ nav.tooltabs a b{font-size:.98rem}
 }
 .m-mobile .et{max-height:none;border:0;overflow:visible} .m-mobile .et-h{display:none} .m-mobile .et-g{top:0}
 .m-mobile .et-r{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px;column-gap:8px;padding:6px 2px} .m-mobile .et-n{grid-column:1/-1;padding:2px 0}
-.m-mobile .et-c{text-align:left;font-size:.8rem;min-width:0;overflow:hidden;text-overflow:ellipsis} .m-mobile .et-c::before{content:attr(data-k);display:block;font-size:.66rem;font-weight:600;color:var(--muted)} .m-mobile .et-fax{min-height:26px;padding:1px 4px;font-size:.8rem} .m-mobile .et-l{display:none}
+.m-mobile .et-c{text-align:left;font-size:.8rem;min-width:0;overflow:hidden;text-overflow:ellipsis} .m-mobile .et-c::before{content:attr(data-k);display:block;font-size:.66rem;font-weight:600;color:var(--muted)} .m-mobile .et-fax{min-height:36px;padding:4px 6px;font-size:.8rem} .m-mobile main label>input[type=checkbox]{width:24px;height:24px;flex:none} .m-mobile .et-l{display:none}
 .fsz button{min-width:44px}
 /* 맨 위로 */
 #toTop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:8;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--navy);color:var(--paper);border-color:var(--navy);box-shadow:var(--shadow)}
@@ -2279,7 +2279,7 @@ function vUpload(){
       <div class="row"><input type="password" id="aiKey" placeholder="sk-ant- 로 시작하는 API 키 붙여넣기" autocomplete="off" aria-label="API 키"><select id="aiMod" aria-label="AI 모델"><option value="auto">자동 절약 (글자 PDF=Haiku · 스캔=Sonnet, 추천)</option><option value="claude-sonnet-5-5">항상 Sonnet 5.5</option><option value="claude-opus-5-5">항상 Opus 5.5 (가장 비쌈)</option></select><button type="button" id="aiSave">저장</button><button type="button" class="ghost" id="aiDel">키 지우기</button></div>
       <p class="note">팀 비밀번호가 있으면 팀 서버를 먼저 씁니다. 개인 키는 팀 서버 없이 쓸 때만 넣으세요.</p></details>
       <p class="note">금액은 대략 환산(1달러≈${KRW.toLocaleString()}원)이며 실제 청구는 Anthropic 관리 화면 기준입니다.</p></details>
-    <p class="note">💡 절약 팁: KB 보장분석은 요약표(보통 3~5쪽)와 끝의 실효 · 해지 계약 쪽을 「안 읽을 쪽」에 적으면 그만큼 요금이 줄어듭니다(금액은 담보 상세 쪽 기준으로 씀). <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="reuse" checked style="width:18px;height:18px;min-height:0;flex:none;margin:0"> 같은 파일은 저장된 결과 쓰기(무료)</label> <label style="display:inline-flex;align-items:center;gap:4px;max-width:100%"><input type="checkbox" id="autoSkip" checked style="width:18px;height:18px;min-height:0;flex:none;margin:0"> 필요 없는 쪽 자동 건너뛰기(스캔본 · 요약표 · 실효/해지 · 표지)</label></p>
+    <p class="note">💡 절약 팁: KB 보장분석은 요약표(보통 3~5쪽)와 끝의 실효 · 해지 계약 쪽을 「안 읽을 쪽」에 적으면 그만큼 요금이 줄어듭니다(금액은 담보 상세 쪽 기준으로 씀). <label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="reuse" checked style="width:22px;height:22px;min-height:0;flex:none;margin:0"> 같은 파일은 저장된 결과 쓰기(무료)</label> <label style="display:inline-flex;align-items:center;gap:4px;max-width:100%"><input type="checkbox" id="autoSkip" checked style="width:22px;height:22px;min-height:0;flex:none;margin:0"> 필요 없는 쪽 자동 건너뛰기(스캔본 · 요약표 · 실효/해지 · 표지)</label></p>
     <div class="row"><div class="btns"><button type="button" class="primary" id="btnRead" ${files.length?'':'disabled'}>자동으로 읽기</button><button type="button" id="btnStop" hidden>멈추기</button></div><span class="note" id="readState"></span></div>
     <div class="prog" id="prog" hidden><i></i></div>
     <div class="log" id="log"></div>
@@ -4888,8 +4888,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v146 · 2026.12.12';
+const APPVER='v147 · 2026.12.12';
 const UPDATES=[
+  ['2026.12.12','v147 옆으로 넘치는 표(계약표·보험사 표)에 흐림 표시 · 휴대폰 팩스 복사 단추·체크박스 크게'],
   ['2026.12.12','v146 자동 읽기: AI가 못 읽었을 때 무료 규칙으로 만든 신규 계약의 보험사 · 상품명 · 월보험료를 제안서 앞 3쪽 전체에서 찾음(흥국화재 · 롯데 등 보험사 빈칸 · 0원이던 것). 고객 이름 · 설명 문장은 상품명에서 뺌'],
   ['2026.12.12','v145 자동 읽기: 신한라이프 제안서 담보 목록도 무료 규칙으로 읽음(「[2-1] (간편N)[기본]암진단특약D(일반암) 2,000만원」 형식, 주계약 줄은 건너뜀)'],
   ['2026.12.12','v144 자동 읽기: 생명보험 제안서도 무료 규칙으로 담보 목록 읽음 — 흥국생명(300만원 20년갱신 전기납) · 미래에셋 · ABL(가입금액 만원 표) · (치매포함) 간병인은 간병인으로, 소액암보장은 암진단비로 · 상품명(주계약) 줄은 건너뜀'],
@@ -5958,8 +5959,8 @@ function applyFs(v){v=String(v||0);if(document.body.dataset.fs!==v)document.body
 document.querySelectorAll('button[data-fs]').forEach(b=>b.onclick=()=>{lkSet('bohum-fs',b.dataset.fs);applyFs(b.dataset.fs);toast(['글자를 보통으로','글자를 크게','글자를 아주 크게'][+b.dataset.fs]+' 봅니다')});
 applyFs(lkGet('bohum-fs','0'));
 document.querySelectorAll('i[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
-{const SEL='header.top>.btns,#mkt,nav.steps',fx=()=>document.querySelectorAll(SEL).forEach(el=>{const w=el.scrollWidth>el.clientWidth+4;el.classList.toggle('more-r',w&&el.scrollLeft+el.clientWidth<el.scrollWidth-4);el.classList.toggle('more-l',w&&el.scrollLeft>4)});
-document.addEventListener('scroll',e=>{if(e.target.matches?.(SEL))fx()},{capture:true,passive:true});addEventListener('resize',fx);addEventListener('hashchange',()=>setTimeout(fx,300));fx();[800,2500,6000].forEach(t=>setTimeout(fx,t))}
+{const SEL='header.top>.btns,#mkt,nav.steps,div.tbl,div.et',fx=()=>document.querySelectorAll(SEL).forEach(el=>{const w=el.scrollWidth>el.clientWidth+4;el.classList.toggle('more-r',w&&el.scrollLeft+el.clientWidth<el.scrollWidth-4);el.classList.toggle('more-l',w&&el.scrollLeft>4)});
+document.addEventListener('scroll',e=>{if(e.target.matches?.(SEL))fx()},{capture:true,passive:true});addEventListener('resize',fx);addEventListener('hashchange',()=>setTimeout(fx,300));let fxT=0;const fxLater=()=>{clearTimeout(fxT);fxT=setTimeout(fx,350)};document.addEventListener('click',fxLater,{passive:true});document.addEventListener('input',fxLater,{passive:true});fx();[800,2500,6000].forEach(t=>setTimeout(fx,t))}
 {const tt=$('#toTop');tt.onclick=()=>scrollTo({top:0,behavior:'smooth'});addEventListener('scroll',()=>{const s=scrollY>700;if(tt.hidden===s)tt.hidden=!s},{passive:true})}
 /* PC · 모바일 화면: 기본은 화면 폭으로 자동(760px 미만 = 모바일). 버튼으로 바꾸면 이 기기에서만 기억 */
 let viewPref=(()=>{try{return localStorage.getItem('bohum-view')||'auto'}catch(e){return 'auto'}})();
