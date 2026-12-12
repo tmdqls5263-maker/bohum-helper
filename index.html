@@ -2835,9 +2835,17 @@ function ruleFill(name,txt,results,r0){try{
   const same=c=>{const k=covKey0(c.name);return ai.some(x=>x.k===k||(k.length>=4&&x.k.length>=4&&(x.k.includes(k)||k.includes(x.k)))||(Math.abs(x.a-c.amt)<0.01&&bigram(x.k,k)>=0.5))};
   const miss=L.filter(c=>!same(c));
   if(!miss.length){log(`📋 ${name}: 가입담보 목록 ${L.length}줄 · 읽은 결과에 모두 있음`);return}
-  const t0=txt[0]?.text||'',ins=(Engine.INSURERS.slice().sort((a,b)=>b.length-a.length).find(n=>t0.replace(/\s/g,'').includes(n))||'');
-  const prem=+((t0.match(/보험료\s*([\d,]+)\s*원/)||txt.map(p=>p.text).join(' ').match(/보장\s*보험료\s*합계\s*([\d,]+)\s*원/)||[])[1]||'0').replace(/,/g,'');
-  const pol=main?{isNew:true,co:main.co,nm:main.nm,prem:main.prem,start:main.start}:{isNew:true,co:ins,nm:((t0.match(/\S*(?:무배당|\(무\))\S*/)||[])[0]||name.replace(/\.pdf$/i,'')).slice(0,60),prem,term:L[0].term,tags:/간편/.test(t0)?['간편']:[]};
+  /* v146 AI가 못 읽었을 때 보험사 · 상품명 · 보험료를 앞 3쪽 전체에서 찾음(흥국화재: 보험사 빈칸 · 상품명 「무배당」 · 0원 이던 것) */
+  const t0=txt[0]?.text||'',t3=txt.slice(0,3).map(p=>p.text).join(' '),tall=txt.map(p=>p.text).join(' ');
+  const ins=(Engine.INSURERS.slice().sort((a,b)=>b.length-a.length).find(n=>t3.replace(/\s/g,'').includes(n))||Engine.INSURERS.slice().sort((a,b)=>b.length-a.length).find(n=>tall.replace(/\s/g,'').includes(n))||(/흥\s*Good/i.test(t3)?'흥국화재':/let\s*:\s*smile/i.test(t3)?'롯데손해보험':''));
+  const pm=t3.match(/(?:합계\s*보험료|보험료\s*합계|보장\s*보험료\s*합계|실\s*납입\s*보험료|초회\s*보험료)\s*[:：]?\s*([\d,]+)\s*원/)||tall.match(/(?:합계\s*보험료|보험료\s*합계|보장\s*보\s*험\s*료\s*합\s*계)\s*[:：]?\s*([\d,]+)\s*원/)||t0.match(/보험료\s*[:：]?\s*([\d,]+)\s*원/);
+  const prem=+((pm||[])[1]||'0').replace(/,/g,'');
+  /* 상품명: ① 「무배당 …보험」 ② 없거나 설명 문장이면 띄어쓰기 없는 「…보험」 낱말 중 가장 자주 나온 것 ③ 파일 이름. 고객 이름 · 설명 문장은 빼고 */
+  const BAD=/피보험|에\s*관한|반드시|사항|고객님|님을|위한|설명|보험료|보험금|보험기간|보험계약|보험회사|보장성|저축성|협회|예금자/;
+  let pn=(t3.match(/(?:무배당|\(무\)|무\))\s*[^\s][^]{0,50}?보험(?:\s*[(（][^)）]{0,14}[)）])?/)||[])[0];
+  if(!pn||pn.length<7||BAD.test(pn)){const cand={};for(const m of t3.matchAll(/(?:^|\s)([가-힣A-Za-z0-9:.\-]{4,}보험)(?=[\s(（]|$)/g)){const c=m[1];if(BAD.test(c))continue;cand[c]=(cand[c]||0)+1}
+    pn=Object.entries(cand).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0]?.[0]}
+  const pol=main?{isNew:true,co:main.co,nm:main.nm,prem:main.prem,start:main.start}:{isNew:true,co:ins,nm:(pn&&pn.length>6?pn:name.replace(/\.pdf$/i,'')).replace(/\s+/g,' ').slice(0,60),prem,term:L[0].term,tags:/간편/.test(t0)?['간편']:[]};
   pol.listRows=main?0:L.length;pol.coverages=miss.map(({sec,cat,name,amt})=>({sec,cat,name,amt}));
   results.push({docType:'가입제안서',policies:[pol]});
   log(`📋 ${name}: 가입담보 목록 ${L.length}줄을 글자 규칙으로 확인 → ${main?'AI가 빠뜨린':'AI가 못 읽은'} 담보 ${miss.length}개를 채웠습니다(구분 · 분류는 자동 추정이니 5단계에서 확인).`)
@@ -4880,8 +4888,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v145 · 2026.12.12';
+const APPVER='v146 · 2026.12.12';
 const UPDATES=[
+  ['2026.12.12','v146 자동 읽기: AI가 못 읽었을 때 무료 규칙으로 만든 신규 계약의 보험사 · 상품명 · 월보험료를 제안서 앞 3쪽 전체에서 찾음(흥국화재 · 롯데 등 보험사 빈칸 · 0원이던 것). 고객 이름 · 설명 문장은 상품명에서 뺌'],
   ['2026.12.12','v145 자동 읽기: 신한라이프 제안서 담보 목록도 무료 규칙으로 읽음(「[2-1] (간편N)[기본]암진단특약D(일반암) 2,000만원」 형식, 주계약 줄은 건너뜀)'],
   ['2026.12.12','v144 자동 읽기: 생명보험 제안서도 무료 규칙으로 담보 목록 읽음 — 흥국생명(300만원 20년갱신 전기납) · 미래에셋 · ABL(가입금액 만원 표) · (치매포함) 간병인은 간병인으로, 소액암보장은 암진단비로 · 상품명(주계약) 줄은 건너뜀'],
   ['2026.12.12','v143 자동 읽기: 무료 규칙으로 읽은 담보의 구분 · 분류를 엑셀 양식의 분류 이름(질병수술비 · 암진단비 · 상해입원일당 등)으로 맞춤 — 예전엔 「수술」「암」 같은 분류가 따로 생겼음. 고객 자료 720개로 시험: 분류 일치 165 → 615개'],
