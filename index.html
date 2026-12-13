@@ -875,6 +875,11 @@ h1,h2,h3{font-weight:700} button{font-weight:600}
 :root[data-theme="light"]{--muted:#586577;--warn:#8F5A12;--up:#23694B;--down:#A8432F;--btn-line:#C3CDD9}
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--plus:#2F5FB3;--gold:#80600F;--c-tool:#80600F}}
 :root[data-theme="light"]{--plus:#2F5FB3;--gold:#80600F;--c-tool:#80600F}
+/* v148: 줄어듦/없어짐 빨간 글자 대비 3.4→5.5 (--minus, --down 과 같은 색) · 휴대폰 화면 안 이동 링크 누르는 높이 22→40px */
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--minus:#A8432F}}
+:root[data-theme="light"]{--minus:#A8432F}
+.m-mobile main a.note[href^="#"]{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
+.m-mobile main .note a[target="_blank"]{display:inline-block;padding:9px 0}
 .et-n i{background:color-mix(in srgb,var(--gc) 72%,#000)}.et-g span{color:var(--ink);opacity:.8}
 :root{--btn-line:color-mix(in srgb,var(--navy) 30%,var(--line))}
 button{min-height:42px;border-color:var(--btn-line);box-shadow:0 1px 0 rgba(16,32,56,.06);transition:background-color .15s,border-color .15s,box-shadow .15s,transform .08s}
@@ -4888,8 +4893,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v147 · 2026.12.12';
+const APPVER='v148 · 2026.12.13';
 const UPDATES=[
+  ['2026.12.13','v148 줄어듦 빨간 글자 대비 · 휴대폰 이동 링크 크게'],
   ['2026.12.12','v147 옆으로 넘치는 표(계약표·보험사 표)에 흐림 표시 · 휴대폰 팩스 복사 단추·체크박스 크게'],
   ['2026.12.12','v146 자동 읽기: AI가 못 읽었을 때 무료 규칙으로 만든 신규 계약의 보험사 · 상품명 · 월보험료를 제안서 앞 3쪽 전체에서 찾음(흥국화재 · 롯데 등 보험사 빈칸 · 0원이던 것). 고객 이름 · 설명 문장은 상품명에서 뺌'],
   ['2026.12.12','v145 자동 읽기: 신한라이프 제안서 담보 목록도 무료 규칙으로 읽음(「[2-1] (간편N)[기본]암진단특약D(일반암) 2,000만원」 형식, 주계약 줄은 건너뜀)'],
