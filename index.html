@@ -856,6 +856,9 @@ body:not(.m-mobile) nav.tooltabs a small{line-height:1.2}
 .m-mobile .h-sites a{display:inline-flex;align-items:center;min-height:40px;padding:4px 12px}
 .m-mobile .kbox .k-b button{min-height:40px;font-size:.88rem}
 .m-mobile .erp-board .eb-fold,.m-mobile a.more{min-height:40px;display:inline-flex;align-items:center}
+/* v150 휴대폰: 접어 둔 안내(▸ 사용법 · 둘이 뭐가 달라요? 등) 누르는 높이 22→40px, 바로가기 ☆ 즐겨찾기 32→40px */
+.m-mobile details>summary{min-height:40px;box-sizing:border-box;padding-top:9px;padding-bottom:9px}
+.m-mobile .lk h3 .star,.m-mobile .lk-ed .star{min-height:40px;min-width:40px}
 .mkt::-webkit-scrollbar{display:none}
 .mkt .mi{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;padding:0 12px;border-left:1px solid #3d5170}.mkt .mi:first-child{padding-left:2px;border-left:0}
 .mkt b{font-weight:700;color:#a9b6c7;font-size:max(11px,.92em)}.mkt .v{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
@@ -4901,8 +4904,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v149 · 2026.12.14';
+const APPVER='v150 · 2026.12.15';
 const UPDATES=[
+  ['2026.12.15','v150 휴대폰 접어 둔 안내 · 즐겨찾기 ☆ 누르는 높이 40px'],
   ['2026.12.14','v149 휴대폰 홈 보험사 표 누르는 높이 40px · 칸 이름 글씨 키움 · 시세 띠 기준 글자 대비'],
   ['2026.12.13','v148 줄어듦 빨간 글자 대비 · 휴대폰 이동 링크 크게'],
   ['2026.12.12','v147 옆으로 넘치는 표(계약표·보험사 표)에 흐림 표시 · 휴대폰 팩스 복사 단추·체크박스 크게'],
