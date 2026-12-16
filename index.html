@@ -859,6 +859,11 @@ body:not(.m-mobile) nav.tooltabs a small{line-height:1.2}
 /* v150 휴대폰: 접어 둔 안내(▸ 사용법 · 둘이 뭐가 달라요? 등) 누르는 높이 22→40px, 바로가기 ☆ 즐겨찾기 32→40px */
 .m-mobile details>summary{min-height:40px;box-sizing:border-box;padding-top:9px;padding-bottom:9px}
 .m-mobile .lk h3 .star,.m-mobile .lk-ed .star{min-height:40px;min-width:40px}
+/* v151 휴대폰: 입력칸 글씨 16px(아이폰은 16px 미만 칸을 누르면 화면이 저절로 확대됨) · 체크/선택 줄 누르는 높이 22~32→40px · 담보표 표기 체크 칸 28→40px */
+.m-mobile main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),.m-mobile main select,.m-mobile main textarea,.m-mobile dialog input{font-size:16px}
+.m-mobile main label:has(>input[type=checkbox]),.m-mobile main label:has(>input[type=radio]){min-height:40px;align-items:center}
+.m-mobile main label.hidck{min-width:40px;justify-content:center}
+.m-mobile table.mc input:not([type=checkbox]):not([type=radio]),.m-mobile table.mc select{font-size:16px!important;min-height:40px!important}
 .mkt::-webkit-scrollbar{display:none}
 .mkt .mi{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;padding:0 12px;border-left:1px solid #3d5170}.mkt .mi:first-child{padding-left:2px;border-left:0}
 .mkt b{font-weight:700;color:#a9b6c7;font-size:max(11px,.92em)}.mkt .v{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
@@ -4904,8 +4909,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v150 · 2026.12.15';
+const APPVER='v151 · 2026.12.16';
 const UPDATES=[
+  ['2026.12.16','v151 휴대폰 입력칸 글씨 16px(아이폰 자동 확대 방지) · 체크/선택 줄 · 담보표 표기 체크 누르는 칸 40px'],
   ['2026.12.15','v150 휴대폰 접어 둔 안내 · 즐겨찾기 ☆ 누르는 높이 40px'],
   ['2026.12.14','v149 휴대폰 홈 보험사 표 누르는 높이 40px · 칸 이름 글씨 키움 · 시세 띠 기준 글자 대비'],
   ['2026.12.13','v148 줄어듦 빨간 글자 대비 · 휴대폰 이동 링크 크게'],
