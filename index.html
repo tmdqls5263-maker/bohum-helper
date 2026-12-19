@@ -3264,7 +3264,7 @@ function reportHTML(){const rem=REMODEL(),HS=hidSet(),B=[];let n=0;
     <div class="rp-opt"><label><input type="checkbox" id="rpKey" ${rpKey?'checked':''}>★ 핵심 보장만</label>${rem?`<label><input type="checkbox" id="rpChg" ${rpChg?'checked':''}>바뀌는 보장만</label>`:''}</div></div>
     ${n?`<div class="rp-cols">${B.map(g=>`<div class="rp-blk" style="--sec:var(${g.col})"><div class="rp-cat">${esc(g.cat)}<small>${esc(g.sec)}</small></div>
       <table class="rp-t"><thead><tr><th>보장</th>${rem?'<th>지금</th><th>컨설팅 후</th>':'<th>가입금액</th>'}</tr></thead><tbody>${g.rows.map(row).join('')}</tbody></table></div>`).join('')}</div>`
-      :`<p class="note">${rpKey||rpChg?'조건에 맞는 보장이 없습니다. 위 체크를 풀어 보세요.':'아직 담보가 없습니다.'}</p>`}
+      :`<p class="note">${rpKey||rpChg?'조건에 맞는 보장이 없습니다. 위 체크를 풀어 보세요.':'아직 담보가 없습니다. 2단계 「자료 올리기」에서 PDF를 읽거나 위 「담보 추가」를 누르세요.'}</p>`}
     <p class="note">단위: 만원 · ★ 핵심 보장(암 · 뇌 · 심장 · 실손 · 후유장해 · 간병 · 치매 · 배상책임)${rem?' · 노란 칸 = 컨설팅 후, 파랑 = 늘어남 · 새로 생김, 빨강 = 줄어듦 · 없어짐':''} · 상담 참고용이며 지급 조건 · 제한은 상품설명서와 약관을 확인하세요.</p></div>`}
 /* 그림 요약: 담보마다 지금 · 컨설팅 후 막대(담보끼리 더하지 않고, 한 담보 안에서만 길이 비교) + 카톡용 사진 한 장 */
 let chAll=false;
@@ -3278,7 +3278,7 @@ function chartHTML(){const rem=REMODEL(),D=chartData(),n=D.reduce((s,g)=>s+g.row
   return `<div class="ch-wrap"><div class="row" style="gap:8px">${rem?`<span class="legend" style="margin:0"><span><i style="background:var(--s-etc)"></i>지금</span><span><i style="background:var(--navy)"></i>컨설팅 후</span></span>
       <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="chAll" ${chAll?'checked':''} style="width:18px;height:18px;min-height:0;flex:none">바뀌지 않은 담보도 보기</label>`:''}
       <button type="button" class="primary" id="chImg" ${n?'':'disabled'}>🖼️ 카톡용 사진 저장</button></div>
-    ${n?D.map(g=>`<h3 class="ch-sec" style="--sec:#${g.hex}">${esc(g.sec)}</h3>${g.rows.map(row).join('')}`).join(''):`<p class="note">${rem?'바뀌는 담보가 없습니다. 「바뀌지 않은 담보도 보기」를 켜 보세요.':'아직 담보가 없습니다.'}</p>`}
+    ${n?D.map(g=>`<h3 class="ch-sec" style="--sec:#${g.hex}">${esc(g.sec)}</h3>${g.rows.map(row).join('')}`).join(''):`<p class="note">${rem?'바뀌는 담보가 없습니다. 「바뀌지 않은 담보도 보기」를 켜 보세요.':'아직 담보가 없습니다. 2단계 「자료 올리기」에서 PDF를 읽거나 위 「담보 추가」를 누르세요.'}</p>`}
     <p class="note">단위: 만원 · 막대는 <b>한 담보 안에서</b> 지금과 컨설팅 후를 비교한 길이입니다(다른 담보끼리 길이를 비교하지 않음). 글자로만 된 보장(현물급부 등)은 표에서 확인하세요.</p></div>`}
 async function chartPNG(){const rem=REMODEL(),D=chartData(),i=S.info,a=ageInfo();
   const W=1080,P=48,RH=rem?78:58,rows=D.reduce((s,g)=>s+g.rows.length,0),H=260+D.length*56+rows*RH+120;
@@ -3347,7 +3347,7 @@ function vCov(){
     ${simBox}
     <div class="legend">${SECS.map(([s,c])=>`<span><i style="background:var(${c})"></i>${s}</span>`).join('')}<span>· 줄을 누르면 보험별 금액을 고칠 수 있습니다</span></div>
     <p class="note hidnote">☑ 담보 이름 앞 체크를 빼면 <b>엑셀 인쇄_2(보장비교) · 인쇄_4(보장 한눈에) · 한눈에 보기 · 그림 요약</b>에서 빠집니다(금액은 지워지지 않고 입력 시트에는 남음).${HS.size?` 지금 <b>${HS.size}개</b> 표기 안 함 <button type="button" class="ghost" id="hidAll">모두 다시 표기</button>`:''}</p>
-    <div class="tbl mcw"><table class="mc cov-t${rem?'':' one'}"><thead><tr><th>분류</th><th>담보</th><th class="r">${rem?'현재(만원)':'가입금액(만원)'}</th>${rem?'<th class="r">컨설팅 후</th><th class="r">증감</th>':''}<th>${rem?'어느 보험':'가입 보험'}</th></tr></thead><tbody>${body||`<tr><td colspan="${cols}" class="note">아직 담보가 없습니다.</td></tr>`}</tbody></table></div>
+    <div class="tbl mcw"><table class="mc cov-t${rem?'':' one'}"><thead><tr><th>분류</th><th>담보</th><th class="r">${rem?'현재(만원)':'가입금액(만원)'}</th>${rem?'<th class="r">컨설팅 후</th><th class="r">증감</th>':''}<th>${rem?'어느 보험':'가입 보험'}</th></tr></thead><tbody>${body||`<tr><td colspan="${cols}" class="note">아직 담보가 없습니다. 2단계 「자료 올리기」에서 PDF를 읽거나 위 「담보 추가」를 누르세요.</td></tr>`}</tbody></table></div>
     <div id="addForm" hidden><div class="fields">
       <label class="f n">구분<select id="nSec">${SECS.map(s=>`<option>${s[0]}</option>`).join('')}</select></label>
       <label class="f n">분류<input id="nCat" placeholder="예: 암"></label>
@@ -3774,16 +3774,15 @@ const MCSS=`.gdoc .mt-kpi{display:flex;gap:3mm;align-items:stretch}.gdoc .mt-kpi
 .gdoc ul.chk{list-style:none;padding-left:1mm}.gdoc .mt-2c{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.gdoc .mt-h{font-weight:600;font-size:14.5px;margin-bottom:1mm}`;
 (()=>{const st=document.createElement('style');st.textContent=MCSS;document.head.append(st)})();
 function vMeet(){
-  const nm=esc(S.info.name||'고객'),isB=meetTab==='brief';
+  const nm=esc(S.info.name||'고객'),isB=meetTab==='brief',noPol=!S.pol.length;
   const TABS=`<div class="btns" role="tablist"><button type="button" role="tab" aria-selected="${meetTab==='cmp'}" class="${meetTab==='cmp'?'primary':''}" data-mt="cmp">${ic('users')}고객용 ${REMODEL()?'전 · 후 비교':'보장 현황'}</button><button type="button" role="tab" aria-selected="${isB}" class="${isB?'primary':''}" data-mt="brief">${ic('folder')}설계사용 미팅 브리핑</button><button type="button" role="tab" aria-selected="${meetTab==='flow'}" class="${meetTab==='flow'?'primary':''}" data-mt="flow">상담 진행 순서</button></div>`;
   if(meetTab==='flow'){vFlow(TABS);return}
   $('#view').innerHTML=`<section class="panel">
-    <div class="row"><h2>상담 자료 · ${nm} 님</h2><div class="btns">${IS_SITE?'<button type="button" class="primary" id="mtPrint">'+ic('print')+'인쇄 · PDF</button>':''}<button type="button" class="${IS_SITE?'':'primary'}" id="mtSave">${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button><button type="button" id="mtBoth">둘 다 저장</button></div></div>
+    <div class="row"><h2>상담 자료${S.info.name?' · '+nm+' 님':''}</h2><div class="btns">${IS_SITE?'<button type="button" class="primary" id="mtPrint"'+(noPol?' disabled':'')+'>'+ic('print')+'인쇄 · PDF</button>':''}<button type="button" class="${IS_SITE?'':'primary'}" id="mtSave"${noPol?' disabled':''}>${isB?'미팅 브리핑':'전 · 후 비교'} 저장(HTML)</button><button type="button" id="mtBoth"${noPol?' disabled':''}>둘 다 저장</button></div></div>
     ${!isB&&REMODEL()?`<label class="note" style="display:flex;gap:8px;align-items:center;cursor:pointer;min-height:32px"><input type="checkbox" id="mtSame" ${S.mtSame?'checked':''} style="width:22px;height:22px"> 금액이 같은 보장은 표에서 빼기 (바뀌는 보장만 보여 쪽 수가 줄어듭니다)</label>`:''}
     ${TABS}
     <p class="note">${isB?'미팅 전에 보는 <b>내부 자료</b>입니다(고객에게 주지 마세요). 오른쪽 「컨설턴트 점검」, 3단계 유지/해지, 5단계 담보 비교, 1단계 메모 · 확인사항을 모아 체크리스트로 만듭니다.':'고객에게 드리는 A4 자료입니다(60대 눈높이 큰 글씨). 보험료 → 계약 정리 → 보장 전 · 후(구분 · 분류별, 줄어드는 보장도 모두) → 꼭 확인하실 점 → 유의 문구 순서입니다. 5단계에서 「표기 안 함」으로 뺀 담보는 나오지 않습니다. 주민번호 · 연락처 · 주소는 넣지 않습니다.'} 저장한 HTML을 열어 <b>Ctrl+P → PDF로 저장</b>하면 A4로 인쇄됩니다.</p>
-    ${S.pol.length?'':'<p class="note">계약이 없습니다. 2단계 「자료 올리기」나 3단계에서 계약을 넣어 주세요.</p>'}
-    <div class="gprev" id="mtprev" aria-label="미리보기"></div></section>`;
+    ${noPol?'<p class="note" style="font-size:1.05em;padding:14px;border:1px dashed var(--btn-line);border-radius:10px">아직 계약이 없어 상담 자료를 만들 수 없습니다. <a href="#upload">2단계 「자료 올리기」</a>에서 PDF를 읽거나 <a href="#policies">3단계</a>에서 계약을 넣으면 여기에 A4 미리보기가 나옵니다.</p>':'<div class="gprev" id="mtprev" aria-label="미리보기"></div>'}</section>`;
   document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{meetTab=b.dataset.mt;vMeet()});
   $('#mtSave').onclick=()=>saveMeet(isB);
   $('#mtBoth').onclick=async()=>{await saveMeet(false);await saveMeet(true)};
@@ -4930,8 +4929,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v155 · 2026.12.18';
+const APPVER='v156 · 2026.12.19';
 const UPDATES=[
+  ['2026.12.19','v156 상담 자료 · 담보 비교 빈 화면 안내(계약 없으면 저장 단추 끔 · 빈 미리보기 숨김)'],
   ['2026.12.18','v155 큰 글씨+좁은 휴대폰에서 업무 도구 계산기 넘침 수정 · 계산기 금액 칸 쉼표 자동'],
   ['2026.12.17','v154 자동 읽기 대조: 멈춤·오류로 일부만 읽어도 빠진 계약·담보 경고, 보장분석 머리 (주)·점 날짜도 인식'],
   ['2026.12.17','v153 보장분석 자동 대조: 리포트 「상품별 가입담보상세」의 계약별 담보 개수와 읽은 개수를 비교해, 빠진 계약 · 담보가 있으면 ⚠️ 경고와 설계사 확인사항을 남김'],
