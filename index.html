@@ -3209,13 +3209,14 @@ function vPrem(){
   const rows=list.map(([p,i])=>`<tr class="${rem&&p.act==='해지'?'is-cut':''} ${p.act==='신규'?'is-new':''}"><td class="pol-no">${no(i)}</td><td class="act">${rem?p.act:'보유'}</td><td class="wide nm">${esc(p.co)} ${esc(p.nm)}</td><td class="wide sm">${esc(p.term)}</td><td class="r num" data-l="${rem?'지금':'월보험료'}">${!live(p)?'납입완료':(isOld(p)?won(+p.prem||0):'–')}</td>${rem?`<td class="r num" data-l="컨설팅 후">${!isAfter(p)||!live(p)?'–':won(+p.prem||0)}</td>`:''}</tr>`).join('');
   $('#view').innerHTML=`<section class="panel">
     <h2>${rem?'보험료 비교':'현재 보험료'}</h2>
+    ${S.pol.length?'':'<p class="note" style="font-size:1.05em;padding:14px;border:1px dashed var(--btn-line);border-radius:10px">아직 계약이 없어 보험료가 모두 0원입니다. <a href="#upload">2단계 「자료 올리기」</a>에서 PDF를 읽거나 <a href="#policies">3단계</a>에서 계약을 넣으세요.</p>'}
     ${rem?`<div class="tiles">
       <div class="tile"><div class="k">현재 월보험료</div><div class="v num">${won(now)}원</div></div>
       <div class="tile"><div class="k">해지로 줄어드는 금액</div><div class="v num minus">−${won(cut)}원</div></div>
       <div class="tile"><div class="k">신규로 늘어나는 금액</div><div class="v num plus">+${won(add)}원</div></div>
       <div class="tile after"><div class="k">컨설팅 후 월보험료</div><div class="v num">${won(after)}원</div></div></div>
-    <p style="font-size:1.05rem">월 <span class="delta num ${d>0?'up':'down'}">${d>=0?'+':'−'}${won(Math.abs(d))}원</span>
-      · 연 환산 <span class="delta num ${d>0?'up':'down'}">${d>=0?'+':'−'}${won(Math.abs(d)*12)}원</span> ${d>0?'늘어납니다.':d<0?'줄어듭니다.':'같습니다.'}</p>
+    ${d?`<p style="font-size:1.05rem">월 <span class="delta num ${d>0?'up':'down'}">${d>0?'+':'−'}${won(Math.abs(d))}원</span>
+      · 연 환산 <span class="delta num ${d>0?'up':'down'}">${d>0?'+':'−'}${won(Math.abs(d)*12)}원</span> ${d>0?'늘어납니다.':'줄어듭니다.'}</p>`:`<p style="font-size:1.05rem">${S.pol.length?'컨설팅 전 · 후 월보험료가 같습니다.':''}</p>`}
     <div class="bars">${bar('현재',now,'var(--s-etc)')}${bar('컨설팅 후',after,'var(--navy)')}</div>
     ${(()=>{/* 앞으로 낼 보험료(납입예정): 기존 = 보장분석 조회의 납입예정, 신규 = 월보험료 × 납입개월. 엑셀 인쇄_1과 같은 계산 */
       if(!S.pol.some(p=>p.act!=='신규'&&nOf(p.remain)))return '';
@@ -3531,7 +3532,7 @@ function vGuide(){
   const nw=newPols();
   const ta=(id,label,val,rows=3)=>`<label class="f n">${label}<textarea id="${id}" rows="${rows}">${esc(val)}</textarea></label>`;
   $('#view').innerHTML=`<section class="panel">
-    <div class="row"><h2>신규가입 안내 · ${esc(S.info.name)||'고객'} 님</h2><div class="btns"><button type="button" id="gAI">Claude로 안내 문구 쓰기</button><button type="button" class="primary" id="dlGuide">안내문 저장(HTML)</button></div></div>
+    <div class="row"><h2>신규가입 안내${S.info.name?` · ${esc(S.info.name)} 님`:''}</h2><div class="btns"><button type="button" id="gAI">Claude로 안내 문구 쓰기</button><button type="button" class="primary" id="dlGuide">안내문 저장(HTML)</button></div></div>
     <p class="note">A4 안내문(한눈에 보기 → 계약별 카드 → 취소 기간 · 용어 · 문의 → 보험 상식)입니다. 「Claude로 안내 문구 쓰기」를 누르면 신규 계약의 담보와 제안서 조건으로 쉬운 말 문구를 채웁니다. 아래에서 고친 내용은 미리보기에 바로 반영됩니다. <b>**굵게**</b>, 줄 앞에 <b>!</b>를 붙이면 빨간 글씨입니다.</p>
     <p class="note" id="gState" aria-live="polite"></p>
     <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gBasic" style="width:auto" ${S.gdBasics!==false?'checked':''}> 마지막에 「알아두면 좋은 보험 상식」 쪽 넣기</label>
@@ -3913,6 +3914,7 @@ function vExcel(){
   const nEd=Object.values(S.xo||{}).reduce((a,o)=>a+Object.keys(o).length,0);
   $('#view').innerHTML=`<section class="panel">
     <div class="row"><h2>엑셀 만들기 · 미리보기</h2><div class="btns"><button type="button" id="xlReset" ${nEd?'':'disabled'}>고친 칸 되돌리기${nEd?` (${nEd})`:''}</button><button type="button" class="primary" id="mkXlsx">엑셀 저장</button></div></div>
+    ${S.pol.length?'':'<p class="note" style="font-size:1.05em;padding:14px;border:1px dashed var(--btn-line);border-radius:10px">아직 계약이 없어 <b>빈 양식</b>이 저장됩니다(손으로 채워 쓸 때는 그대로 저장하세요). 고객 자료로 채우려면 <a href="#upload">2단계 「자료 올리기」</a>에서 PDF를 읽거나 <a href="#policies">3단계</a>에서 계약을 넣으세요.</p>'}
     <p class="note">PC에서 만들던 보험분석 엑셀과 같은 구조입니다. <b>1~3번 시트(고객정보 · 보험목록 · 보장분석, 노란 탭)는 입력용</b>이고, 인쇄 시트(인쇄_0~4)가 수식으로 연결돼 있어 엑셀에서 입력 시트를 고치면 인쇄 시트가 자동으로 바뀝니다(나이 · 보험나이 · 상령일, 보험료 합계, 담보 금액, 신규가입 안내 보험료, 보장 한눈에 금액). 계약 · 담보를 새로 넣거나 빼는 것은 이 화면에서 하고 엑셀을 다시 저장하세요. 월소득 · 통신사 · 연락처 · 주민번호 · 주소 · 자동차 만기는 <a href="#info">1. 고객정보</a>에 넣으면 엑셀에 함께 들어갑니다.</p>
     <p class="note">아래 미리보기는 <b>칸을 눌러 바로 고칠 수 있고</b>, 고친 칸(노란 테두리)은 저장하는 엑셀에 그대로 들어갑니다. 빨간 점선은 쪽 나눔입니다. 합계·증감은 엑셀을 열면 다시 계산됩니다. 계약·담보 자체를 바꾸려면 3·5단계에서 고치는 편이 좋습니다(줄 위치가 바뀌면 여기서 고친 칸이 엉뚱한 줄에 남을 수 있음).</p>
     ${(()=>{const P=S.po||{},on=k=>P[k]!==false,ck=(k,l,v=on(k))=>`<label><input type="checkbox" data-po="${k}" ${v?'checked':''}> ${l}</label>`,hasR=S.pol.filter(isOld).some(p=>nOf(p.remain)>0);
@@ -4929,8 +4931,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v156 · 2026.12.19';
+const APPVER='v157 · 2026.12.20';
 const UPDATES=[
+  ['2026.12.20','v157 빈 고객일 때 엑셀·보험료 안내, 보험료 0원 문구·안내 제목 정리'],
   ['2026.12.19','v156 상담 자료 · 담보 비교 빈 화면 안내(계약 없으면 저장 단추 끔 · 빈 미리보기 숨김)'],
   ['2026.12.18','v155 큰 글씨+좁은 휴대폰에서 업무 도구 계산기 넘침 수정 · 계산기 금액 칸 쉼표 자동'],
   ['2026.12.17','v154 자동 읽기 대조: 멈춤·오류로 일부만 읽어도 빠진 계약·담보 경고, 보장분석 머리 (주)·점 날짜도 인식'],
