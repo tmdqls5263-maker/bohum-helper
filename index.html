@@ -790,7 +790,7 @@ fieldset.pii legend{font-weight:800;padding:0 6px}fieldset.pii legend .note{font
 .ex-row{border-bottom:1px solid var(--line);border-left:4px solid var(--line);background:var(--paper)}
 .ex-row:last-child{border-bottom:0}
 .ex-row.ok{border-left-color:var(--ex-ok)}.ex-row.cond{border-left-color:var(--ex-cond)}.ex-row.no{border-left-color:var(--ex-no)}
-.ex-c2,.ex-c3{min-width:0;display:grid;gap:4px}.ex-meta{display:flex;flex-wrap:wrap;gap:4px}
+.ex-c2,.ex-c3{min-width:0;display:grid;gap:4px}.ex-meta{display:flex;flex-wrap:wrap;gap:4px;min-width:0}.ex-meta .chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}.ex-c2>*{min-width:0;overflow-wrap:anywhere}/* v158 휴대폰: 긴 고지유형 칩이 칸 밖으로 8px 밀리던 것 */
 .ex-c4 button{white-space:nowrap;font-size:.88rem;padding:4px 10px}
 .ex-src{font-size:.82rem}
 .ex-tbl .ex-cond{padding:0;background:transparent!important;color:var(--ink)}.ex-tbl .ex-cl{color:var(--muted)}/* v119 다크 모드: 표 안 조건 글자가 어두운 바탕에 묻히던 것 */
@@ -844,7 +844,7 @@ body:not(.m-mobile) nav.tooltabs a small{line-height:1.2}
 .pc-t th{background:var(--soft);color:var(--ink);font-size:.88rem;text-align:center;min-width:110px}.pc-t td.r{text-align:right;white-space:nowrap}
 .pc-t .pc-min{background:#e6f5ea;font-weight:800}.pc-t .pc-off td{opacity:.45}.pc-t .pc-sum td{background:var(--soft)}
 .pc-amt{width:84px}
-.mkt{display:flex;flex-wrap:nowrap;align-items:center;gap:0;padding:6px 12px;margin:0 0 10px;background:#22324a;color:#e9eef5;border-radius:10px;font-size:clamp(11px,1.05vw,13px);line-height:1.3;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.mkt{--mkt-bg:#22324a;--mkt-ink:#e9eef5;--mkt-line:#3d5170;--mkt-sub:#a9b6c7;--mkt-up:#ff8a80;--mkt-dn:#82b1ff;--mkt-fl:#cfd8e3;display:flex;flex-wrap:nowrap;align-items:center;gap:0;padding:6px 12px;margin:0 0 10px;background:var(--mkt-bg);color:var(--mkt-ink);border-radius:10px;font-size:clamp(11px,1.05vw,13px);line-height:1.3;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 @media (max-width:1180px){.mkt .mn{display:none}.mkt{padding:6px 8px}.mkt .mi{padding:0 6px;gap:3px}.mkt .mi b{font-size:max(11px,.9em)}}
 /* 휴대폰: 보험사 표 전화번호 누르는 범위 넓히기 */
 .m-mobile .et-c a{padding:6px 0}
@@ -865,10 +865,10 @@ body:not(.m-mobile) nav.tooltabs a small{line-height:1.2}
 .m-mobile main label.hidck{min-width:40px;justify-content:center}
 .m-mobile table.mc input:not([type=checkbox]):not([type=radio]),.m-mobile table.mc select{font-size:16px!important;min-height:40px!important}
 .mkt::-webkit-scrollbar{display:none}
-.mkt .mi{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;padding:0 12px;border-left:1px solid #3d5170}.mkt .mi:first-child{padding-left:2px;border-left:0}
-.mkt b{font-weight:700;color:#a9b6c7;font-size:max(11px,.92em)}.mkt .v{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
-.mkt .up{color:#ff8a80;font-weight:700}.mkt .dn{color:#82b1ff;font-weight:700}.mkt .fl{color:#cfd8e3}
-.mkt .mn{flex:0 0 auto;margin-left:auto;padding-left:14px;font-size:11px;color:#a9b6c7}
+.mkt .mi{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;padding:0 12px;border-left:1px solid var(--mkt-line)}.mkt .mi:first-child{padding-left:2px;border-left:0}
+.mkt b{font-weight:700;color:var(--mkt-sub);font-size:max(11px,.92em)}.mkt .v{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.mkt .up{color:var(--mkt-up);font-weight:700}.mkt .dn{color:var(--mkt-dn);font-weight:700}.mkt .fl{color:var(--mkt-fl)}
+.mkt .mn{flex:0 0 auto;margin-left:auto;padding-left:14px;font-size:11px;color:var(--mkt-sub)}
 @media print{.mkt{display:none}}
 /* ── 글자 정리(v110): 최소 13px · 본문 16px · 굵기 3단계(보통 400 · 강조 600 · 제목 700) · 숫자 칸 맞춤 ── */
 body{font-size:16px;line-height:1.6;letter-spacing:-.01em}
@@ -4931,8 +4931,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v157 · 2026.12.20';
+const APPVER='v158 · 2026.12.21';
 const UPDATES=[
+  ['2026.12.21','v158 예외질환: 찾은 기록 없을 때 다시 찾기 단추(코드 앞 3자리·낱말) · 휴대폰 결과표 8px 밀림 고침 · 시세 띠 색 토큰'],
   ['2026.12.20','v157 빈 고객일 때 엑셀·보험료 안내, 보험료 0원 문구·안내 제목 정리'],
   ['2026.12.19','v156 상담 자료 · 담보 비교 빈 화면 안내(계약 없으면 저장 단추 끔 · 빈 미리보기 숨김)'],
   ['2026.12.18','v155 큰 글씨+좁은 휴대폰에서 업무 도구 계산기 넘침 수정 · 계산기 금액 칸 쉼표 자동'],
@@ -5287,6 +5288,13 @@ const exNorm=s=>String(s||'').toLowerCase().replace(/[\s·.,()\[\]-]/g,'');
 function exqFind(){const q=EX.q.trim();if(!q)return[];const g=EXQ_ALIAS.find(a=>a.some(x=>exNorm(x)===exNorm(q)||(exNorm(q).length>=2&&exNorm(x).startsWith(exNorm(q))&&!/^[a-z]\d/i.test(q))));
   const terms=[...new Set([q,...(g||[])])].map(exNorm).filter(Boolean);
   return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?(r._c.startsWith(t)||r._c.startsWith(t.replace('.',''))):(r._d.includes(t)||r._c===t)))}
+/* v158 찾은 기록이 없을 때: 코드 앞 3자리 · 띄어 쓴 낱말 · 「증/병/질환」 뗀 이름 중 실제로 찾아지는 것만 단추로 */
+function exRetryHTML(q){const s=String(q||'').trim(),c=[];
+  const m=s.replace(/\s/g,'').match(/^([A-Za-z]\d\d)[.\d]+$/);if(m)c.push(m[1].toUpperCase());
+  s.split(/[\s,·/]+/).filter(w=>w.length>=2&&w!==s).forEach(w=>c.push(w));
+  const t=s.replace(/\s/g,'').replace(/(증|병|질환|질병)$/,'');if(t.length>=2&&t!==s.replace(/\s/g,''))c.push(t);
+  const keep=EX.q,ok=[...new Set(c)].filter(x=>{EX.q=x;const n=exqFind().length;EX.q=keep;return n>0}).slice(0,4);EX.q=keep;
+  return ok.length?`<div class="ex-chips" style="margin:8px 0 2px"><span class="note" style="align-self:center">이렇게 다시 찾기:</span>${ok.map(x=>`<button type="button" data-exq="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
 function exqExplain(r){return `[${r.co}${r.t?' · '+r.t:''}] '${r.d}'${r.c?'('+r.c+')':''}은(는) 보험사 자료에 「${r.r}」${r.cond?'로 정리돼 있습니다. 조건: '+r.cond:'로 정리돼 있습니다.'}${r.w?' / '+r.w:''}\n※ ${r.dt?r.dt+' 기준 ':''}보험사 자료를 정리한 참고용이며, 실제 가입 여부와 조건은 청약할 때 보험사 심사 결과에 따릅니다.`}
 /* 조건 글: 「항목: 값 / 항목: 값」을 줄마다 나누고 기간·불가·부담보 등 핵심 말을 강조 */
 function exHi(s){const t=String(s).trim();if(/^[O○Ｏ◯]$/.test(t))return '<mark class="ex-o">○</mark>';if(/^[X×ｘx]$/.test(t))return '<mark class="ex-x">✖</mark>';if(t==='△')return '<mark class="ex-n">△</mark>';
@@ -5314,7 +5322,7 @@ function exqHTML(){const all=exqData(),cos=[...new Set(all.map(r=>r.co))].sort()
         <div class="ex-c2" role="cell"><b class="ex-d">${esc(r.d)}</b>${r.c||r.t?`<div class="ex-meta">${r.c?`<span class="chip">${esc(r.c)}</span>`:''}${r.t?`<span class="chip">${esc(r.t)}</span>`:''}</div>`:''}</div>
         <div class="ex-c3" role="cell">${r.cond?exCondHTML(r.cond,''):''}${r.w?exCondHTML(r.w,'담보별'):''}${!r.cond&&!r.w?'<span class="note">조건 없음</span>':''}<div class="note ex-src">${esc(r.src||'직접 입력')}${r.dt?' · '+esc(r.dt)+' 기준':''}</div></div>
         <div class="ex-c4" role="cell"><button type="button" class="ghost" data-exx="${esc(c)}|${i}">고객 설명 복사</button></div></div>`).join('')}</div></div>`).join('')}`
-    :`<div class="ex-empty"><b>「${esc(EX.q)}」로는 찾은 기록이 없습니다.</b><br>· 진단서에 적힌 정식 병명으로 바꿔 보세요 (예: 디스크 → 추간판탈출증, 치질 → 치핵)<br>· 진단서의 질병코드 앞 3자리만 넣어 보세요 (예: K63.5 → K63)<br>· 그래도 없으면 그 회사 목록에 없는 병입니다 — 간편심사 질문에 그대로 답하고 심사팀에 문의하세요.</div>`)
+    :`<div class="ex-empty"><b>「${esc(EX.q)}」로는 찾은 기록이 없습니다.</b>${exRetryHTML(EX.q)}<br>· 진단서에 적힌 정식 병명으로 바꿔 보세요 (예: 디스크 → 추간판탈출증, 치질 → 치핵)<br>· 진단서의 질병코드 앞 3자리만 넣어 보세요 (예: K63.5 → K63)<br>· 그래도 없으면 그 회사 목록에 없는 병입니다 — 간편심사 질문에 그대로 답하고 심사팀에 문의하세요.</div>`)
   :`<div class="ex-howto"><b>이렇게 쓰세요</b><ol>
     <li><b>고객 진단서</b>의 병명이나 질병코드를 넣습니다. 흔히 부르는 이름(디스크 · 치질 등)도 정식 병명으로 같이 찾습니다.</li>
     <li>코드는 <b>앞자리만 넣어도</b> 아래 세부코드까지 모두 나옵니다 (K63 → K63.5 포함).</li>
