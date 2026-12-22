@@ -2000,7 +2000,7 @@ const EXAMPLE={
   ['기타','배상','가족일상생활배상책임',{c:10000,i:10000}]
  ]
 };
-const BLANK=()=>({mode:S?.mode||'리모델링',example:false,info:{name:'',sex:'',birth:'',age:'',job:'',drive:'',agent:S?.info?.agent||'',agentPhone:S?.info?.agentPhone||'',date:new Date().toISOString().slice(0,10)},memo:'',consult:'',check:'',pol:[],cov:[]});
+const BLANK=()=>({mode:S?.mode||'리모델링',example:false,info:{name:'',sex:'',birth:'',age:'',job:'',drive:'',agent:S?.info?.agent||'',agentPhone:S?.info?.agentPhone||'',date:ymd(new Date())},memo:'',consult:'',check:'',pol:[],cov:[]});
 /* 아이디별 기록(웹사이트): 로그인한 이름마다 고객 · 할 일 · 일정 · 즐겨찾기 · AI 읽기 기록을 따로 저장.
    같은 PC를 여럿이 써도 서로의 고객이 보이지 않음. claude.ai 안에서는 이름 없이 그대로 */
 const IS_SITE0=/(^|\.)github\.io$|^(127\.0\.0\.1|localhost)$/.test(location.hostname);
@@ -2136,6 +2136,8 @@ function samePol(a,b,loose){
   const x=nmKey(a.nm),y=nmKey(b.nm); if(!x||!y)return false;
   return x.includes(y)||y.includes(x)||bigram(x,y)>=.6;
 }
+/* 지우거나 합친 계약에 남은 「새 자료와 달라진 점」은 같이 지움(빈 상자 · 점검 알림이 남던 것) */
+function chgDrop(pid){if(!S.changes?.items)return;S.changes.items=S.changes.items.filter(x=>x.pid!==pid);if(!S.changes.items.length)S.changes=null}
 function mergePol(ki,di){
   const keep=S.pol[ki],drop=S.pol[di]; if(!keep||!drop||ki===di)return;
   ['co','nm','term','start','end'].forEach(k=>{if(!keep[k]&&drop[k])keep[k]=drop[k]});
@@ -2143,7 +2145,7 @@ function mergePol(ki,di){
   const t=[...new Set([...tags(keep),...tags(drop)])]; keep.note=t.join(','); keep.done=t.includes('납입완료');
   keep.guide=keep.guide||{}; Object.entries(drop.guide||{}).forEach(([k,v])=>{if(v&&!keep.guide[k])keep.guide[k]=v});
   S.cov.forEach(c=>{const v=c[3][drop.id];if(v!==undefined&&(c[3][keep.id]===undefined||c[3][keep.id]===''))c[3][keep.id]=v;delete c[3][drop.id]});
-  S.pol.splice(di,1); toast(`${no(di)}를 ${no(ki)}에 합쳤습니다`);
+  chgDrop(drop.id); S.pol.splice(di,1); toast(`${no(di)}를 ${no(ki)}에 합쳤습니다`);
 }
 function dupPairs(){const out=[];for(let i=0;i<S.pol.length;i++)for(let j=i+1;j<S.pol.length;j++){const a=S.pol[i],b=S.pol[j];if((a.act==='신규')===(b.act==='신규')&&samePol(a,b))out.push([i,j])}return out}
 const REMODEL=()=>S.mode!=='현황';
@@ -2169,7 +2171,7 @@ const yrsSince=d=>{if(!d)return null;const a=new Date(d),b=new Date(S.info.date|
 const addDays=(d,n)=>{const x=new Date(d);if(isNaN(x))return '';x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 /* 생년월일 → 만 나이 · 보험나이 · 상령일 (상담일 기준). 보험나이: 생일 뒤 6개월이 지나면 한 살 올림 */
 const pd=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
-const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function ymd(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 const addMon=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth()+n,1),e=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(d.getDate(),e));return x};
 function normBirth(s){s=String(s||'').replace(/\s/g,'').replace(/^(\d{6})-\d.*$/,'$1');/* 주민번호 형태면 앞 6자리만 */
   let m=s.match(/^(\d{4})(\d{2})(\d{2})$/)||s.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*$/);
@@ -2260,7 +2262,7 @@ function custPanel(){
   </section>`}
 /* v123 시험용 고객: 이름에 예시 · 테스트 · 시험 · test, 또는 이름 없고 계약 0건 */
 function isTestCust(x){const n=(x&&x.name||'').trim();return /예시|테스트|시험|test/i.test(n)||(n==='(이름 없음)'||!n)&&!x.n}
-function doBackup(){lkSet('bohum-lastbk',Date.now());saveFile(`보장분석_고객백업_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({v:1,list:loadList()}));setTimeout(keepRefresh,300)}
+function doBackup(){lkSet('bohum-lastbk',Date.now());saveFile(`보장분석_고객백업_${ymd(new Date())}.json`,JSON.stringify({v:1,list:loadList()}));setTimeout(keepRefresh,300)}
 /* 내 기록 지키기: 백업 파일 · 금고 상태를 한 줄로, 차이는 접어 둔 설명으로 */
 function keepHTML(){const n=Object.keys(loadList()).length,last=+lkGet('bohum-lastbk',0),days=last?Math.floor((Date.now()-last)/864e5):null,site=IS_SITE0&&!!UID,on=site&&syGet('on',false),late=n&&(days==null||days>=(on?30:14));
   const sy=!site?'':!on?'꺼짐':!SY.key?'잠김':syGet('dirty',false)?'곧 올림':'맞춤 완료'+(syGet('last',0)?' · '+syAgo(syGet('last',0)):'');
@@ -2671,8 +2673,8 @@ function apiModel(){try{return localStorage.getItem(AIMOD)||'auto'}catch(e){retu
 /* 100만 토큰당 달러(입력, 출력, 캐시읽기) · 원화는 대략 환산 */
 const PRICE={'claude-opus-5-5':[4,20,.2],'claude-sonnet-5-5':[2,10,.1],'claude-haiku-5-5':[.1,.5,.01]},KRW=1450,AICOST='bohum-aicost';
 const usdWon=d=>Math.round(d*KRW).toLocaleString('ko-KR');
-function costAdd(d){const m=new Date().toISOString().slice(0,7);let c=lkGet(AICOST,{});if(c.m!==m)c={m,usd:0,n:0};c.usd+=d;c.n++;lkSet(AICOST,c);return c}
-function costMonth(){const c=lkGet(AICOST,{});return c.m===new Date().toISOString().slice(0,7)?c:{usd:0,n:0}}
+function costAdd(d){const m=ymd(new Date()).slice(0,7);let c=lkGet(AICOST,{});if(c.m!==m)c={m,usd:0,n:0};c.usd+=d;c.n++;lkSet(AICOST,c);return c}
+function costMonth(){const c=lkGet(AICOST,{});return c.m===ymd(new Date()).slice(0,7)?c:{usd:0,n:0}}
 const toB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 function pickJSON(t){const s=t.indexOf('{'),e=t.lastIndexOf('}');if(s<0||e<s)throw new Error('AI 답에서 결과를 찾지 못했습니다');return JSON.parse(t.slice(s,e+1))}
 async function apiCall(prompt,opt={}){
@@ -2938,7 +2940,7 @@ function mergeResults(rs){
 }
 /* v101 읽은 결과 다듬기: 종신(9999) 표기 · 0년납 · 납입완료 자동 · 금액 없는 설명 쪽 제외 · 생명보험 '사망보험금' → 질병사망 + 상해사망 */
 function tidyRead(out){
-  const today=new Date().toISOString().slice(0,10);
+  const today=ymd(new Date());
   out.policies=out.policies.filter(q=>!(q.isNew&&!q.prem&&q.coverages.every(c=>!numOf(c.amt)&&!/현물/.test(String(c.amt||'')))));
   for(const q of out.policies){
     if(/^9{3,4}/.test(q.end||''))q.end='종신';
@@ -3025,7 +3027,7 @@ function applyPending(fresh){
     if(cmp&&r.coverages.length)S.cov.forEach(row=>{const old=row[3][p.id];if(!touched.has(row)&&old!=null&&old!=='')chg.push({t:'amt',pid:p.id,key:row[0]+'|'+row[2],from:old,to:''})});
   }
   if(upd)S.pol.forEach(x=>{if(x.act==='유지'&&!x.of&&!seen.has(x.id))chg.push({t:'gone',pid:x.id})});
-  if(chg.length)S.changes={date:new Date().toISOString().slice(0,10),items:chg};
+  if(chg.length)S.changes={date:ymd(new Date()),items:chg};
   /* v138: 「현재 현황 안내」에서는 신규 계약 담보가 표에 안 나옴 → 가입제안서(신규)를 반영하면 리모델링으로 */
   const mv=S.mode==='현황'&&S.pol.some(x=>x.act==='신규');if(mv)S.mode='리모델링';
   pending=null; files=[]; toast((chg.length?`저장된 내용과 다른 곳 ${chg.length}곳 · 3단계에서 확인하세요`:'읽은 내용을 반영했습니다')+(mv?' · 가입제안서(신규)가 있어 「리모델링 전·후」로 바꿨습니다':'')); location.hash='#policies'; render();
@@ -3194,7 +3196,7 @@ function vPol(){
   v.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{POLF=b.dataset.pf;render()});
   v.querySelectorAll('input[data-k]').forEach(el=>el.onchange=()=>{const p=S.pol[el.dataset.i];p[el.dataset.k]=el.dataset.k==='prem'?(+el.value.replace(/[^\d]/g,'')||0):el.value;if(el.dataset.k==='note')p.done=tags(p).includes('납입완료');S.example=false;render()});
   v.querySelectorAll('[data-mg]').forEach(s=>s.onchange=()=>{if(s.value!==''){mergePol(+s.value,+s.dataset.mg);render()}});
-  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.remove('ghost');return}const p=S.pol[+b.dataset.del];S.pol.splice(+b.dataset.del,1);S.cov.forEach(c=>delete c[3][p.id]);render()});
+  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.remove('ghost');return}const p=S.pol[+b.dataset.del];S.pol.splice(+b.dataset.del,1);S.cov.forEach(c=>delete c[3][p.id]);chgDrop(p.id);render()});
   $('#addOld').onclick=()=>{const k=S.pol.findIndex(p=>p.act==='신규');S.pol.splice(k<0?S.pol.length:k,0,{id:uid(),act:'유지',co:'',nm:'새 기존 계약',term:'',prem:0,note:'',guide:{}});render()};
   if(rem)$('#addNew').onclick=()=>{S.pol.push({id:uid(),act:'신규',co:'',nm:'새 신규 제안',term:'20년납 90세',prem:0,note:'',guide:{}});render()};
 }
@@ -4553,7 +4555,7 @@ let LASTA=[];
 function renderAlerts(){
   const A=[], rem=REMODEL(), now=premSum(isOld), after=premSum(isAfter), d=after-now;
   const cc=clCalc();
-  if(cc){if(cc.urgent.length)A.push(['down',`청구 기한 90일 안 ${cc.urgent.length}건`,cc.urgent.slice(0,3).map(r=>`${r.date} ${r.company} ${r.cover}`).join(' · ')+'. 「청구 · 알릴의무」 탭에서 서류를 챙기세요.']);
+  if(cc){if(cc.urgent.length)A.push(['down',`청구 기한 90일 안 ${cc.nUrg}건`,cc.urgent.slice(0,3).map(r=>`${r.date} ${r.company} ${r.cover}`).join(' · ')+'. 「청구 · 알릴의무」 탭에서 서류를 챙기세요.']);
     if(cc.dyes)A.push(['warn',`알릴의무 해당 ${cc.dyes}개 질문`,'진료기록상 청약서 질문에 걸리는 기록이 있습니다. 고객이 직접 사실대로 적도록 안내하세요(「청구 · 알릴의무」 탭).'])}
   dupPairs().forEach(([i,j])=>A.push(['down',`${no(i)} · ${no(j)} 같은 계약 같습니다`,`${S.pol[i].co} ${S.pol[i].nm} / ${S.pol[j].co} ${S.pol[j].nm} — 자동 읽기에서 두 번 들어간 것 같습니다. 원본과 확인 후 합치세요.`,[i,j]]));
   if(rem&&d>0) A.push(['warn','보험료가 늘어납니다',`월 +${won(d)}원, 연 +${won(d*12)}원. 고객 요약에 꼭 적어 주세요.`]);
@@ -4596,7 +4598,7 @@ function renderAlerts(){
 /* ───────── 6. 청구 · 알릴의무 (심평원 진료기록) ─────────
    계산은 보장청구분석기 엔진(window.Engine, 규칙 기준일 2026-11-06). 진료기록은 메모리에만 두고 저장·전송하지 않는다 */
 const E=window.Engine;
-const CL={visits:[],rx:[],details:[],files:[],cons:[],dtab:'std',base:new Date().toISOString().slice(0,10),n:5,showExp:false,
+const CL={visits:[],rx:[],details:[],files:[],cons:[],dtab:'std',base:ymd(new Date()),n:5,showExp:false,
   nc:{dosu:{c:'',n:''},inj:{c:'',n:''},mri:{c:'',n:''},etcOut:{c:'',n:''},etcIn:{c:'',n:''}},severe:false,curGen:'',curPrem:''};
 /* ④ 실손 세대비교: 최근 3년 급여 진료를 세대 규칙만 바꿔 다시 계산 + 비급여 예상 + 보험료 비율 환산 */
 const GENS=['1','2a','2b','3','4','5'];
@@ -4638,7 +4640,7 @@ function drawGen(){
   $('#gSev').onchange=e=>{CL.severe=e.target.checked;drawGen()};
   el.querySelectorAll('[data-nc]').forEach(i=>i.onchange=()=>{CL.nc[i.dataset.nc][i.dataset.f]=i.value;drawGen()});
 }
-function clReset(){CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
+function clReset(){CL.rv=null;CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
 const amtOf=v=>String(v??'').split('+').reduce((a,x)=>a+(+String(x).replace(/[^\d.]/g,'')||0),0)*10000;
 /* 5단계 담보 이름 → 엔진 담보 종류 */
 function covType(c){
@@ -4689,7 +4691,7 @@ function clCalc(){
   const recent=(S.example||CL.cons.length?[]:S.pol).filter(p=>isOld(p)&&p.start&&p.start<=CL.base&&p.start>=E.addYears(CL.base,-2)).map(p=>{
     const easy=tags(p).includes('간편'),d=E.disclosure(data,p.start,CL.n),qs=(easy?d.simple:d.std).filter(q=>q.level==='yes');
     return{p,easy,qs}}).filter(x=>x.qs.length);
-  return{dis,cons,claims,live,recent,dyes:dis.std.filter(q=>q.level==='yes').length,urgent:live.filter(r=>r.left<=90),sum:live.reduce((s,r)=>s+r.amount,0)};
+  return{dis,cons,claims,live,recent,dyes:dis.std.filter(q=>q.level==='yes').length,urgent:live.filter(r=>r.left<=90),nUrg:new Set(live.filter(r=>r.left<=90).map(r=>r.company+r.date+r.hosp)).size,sum:live.reduce((s,r)=>s+r.amount,0)};
 }
 const clRange=()=>{const d=CL.visits.map(v=>v.date).filter(Boolean).sort();return d.length?`진료 ${d[0]} ~ ${d[d.length-1]}`:''};
 /* v127 비밀번호 걸린 PDF: 올린 뒤 창으로 묻는다. 맞은 비밀번호는 이 창(페이지)에서만 기억해 다음 파일에 먼저 써 봄 · 저장 안 함 */
@@ -4871,7 +4873,7 @@ const TERT={gen:'제5기',until:'2026-12-31',src:'보건복지부 2023.12.29 발
 const tnorm=s=>String(s||'').replace(/\s|학교법인|학교|의과대학|의과대|부속|재단법인|의료법인|\(|\)/g,'').toLowerCase();
 let tertQ='';
 function tertHTML(){
-  const q=tnorm(tertQ),past=new Date().toISOString().slice(0,10)>TERT.until;
+  const q=tnorm(tertQ),past=ymd(new Date())>TERT.until;
   const hit=q?TERT.list.filter(r=>tnorm(r[1]+' '+r[2]).includes(q)||tnorm(r[2]).includes(q)||q.includes(tnorm(r[1]))):[];
   const groups=[...new Set(TERT.list.map(r=>r[0]))];
   return `<section class="panel" style="margin-top:14px"><div class="row"><h2>상급종합병원 찾기</h2><span class="note">${TERT.gen} ${TERT.list.length}곳 · 지정기간 ~${TERT.until.replace(/-/g,'.')}</span></div>
@@ -4931,8 +4933,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v158 · 2026.12.21';
+const APPVER='v159 · 2026.12.22';
 const UPDATES=[
+  ['2026.12.22','v159 진료기록을 병원 · 약 이름으로 찾은 뒤 「보이는 병명 복사」가 비던 것 고침 · 새벽~아침 9시 전에 기준일 · 상담일이 하루 전으로 나오던 것 고침 · 90일 안 만료 건수를 청구 건수와 같은 기준으로 · 지운 계약의 「달라진 점」 정리'],
   ['2026.12.21','v158 예외질환: 찾은 기록 없을 때 다시 찾기 단추(코드 앞 3자리·낱말) · 휴대폰 결과표 8px 밀림 고침 · 시세 띠 색 토큰'],
   ['2026.12.20','v157 빈 고객일 때 엑셀·보험료 안내, 보험료 0원 문구·안내 제목 정리'],
   ['2026.12.19','v156 상담 자료 · 담보 비교 빈 화면 안내(계약 없으면 저장 단추 끔 · 빈 미리보기 숨김)'],
@@ -5860,7 +5863,7 @@ function drawClaim(){
   const cv=CL.view==='claim'?'claim':'tell',nLive=new Set(live.map(r=>r.company+r.date+r.hosp)).size;
   out.innerHTML=`<div class="cl-tabs" role="tablist" aria-label="보기">
     <button type="button" role="tab" data-clv="tell" aria-selected="${cv==='tell'}"><b>① 알릴의무</b><small>일반심사 해당 ${dyes}개 질문 · 심사 5가지 · 진료기록 정리</small></button>
-    <button type="button" role="tab" data-clv="claim" aria-selected="${cv==='claim'}"><b>② 청구 확인</b><small>${hasCons?`청구 검토 ${nLive}건${urgent.length?` · <span class="hot">90일 안 만료 ${urgent.length}건</span>`:''}`:`병원 ${hosp.length}곳 · 청구해 볼 항목`} · 실손 세대비교</small></button></div>
+    <button type="button" role="tab" data-clv="claim" aria-selected="${cv==='claim'}"><b>② 청구 확인</b><small>${hasCons?`청구 검토 ${nLive}건${urgent.length?` · <span class="hot">90일 안 만료 ${cc.nUrg}건</span>`:''}`:`병원 ${hosp.length}곳 · 청구해 볼 항목`} · 실손 세대비교</small></button></div>
   <div class="stack" id="clvTell" style="margin-top:0" ${cv==='tell'?'':'hidden'}>
   <section class="panel">
     <div class="row"><h2>계약 전 알릴의무</h2><button type="button" id="clCopy" ${copyAll?'':'disabled'}>‘해당 · 확인’ 전체 복사</button></div>
@@ -5949,11 +5952,12 @@ function rvGroups(D){
 }
 function rvLine(x){return `${x.k==='—'?'':x.k+' '}${x.name} (${x.first}${x.last!==x.first?' ~ '+x.last:''})${x.inN?` · 입원 ${x.inN}회 ${x.inD}일`:''}${x.nS?' · [수술] '+x.sg.filter(s=>s.kind==='수술').map(s=>s.item+' '+s.date).join(', '):''}${x.nP?' · [시술] '+x.sg.filter(s=>s.kind!=='수술').map(s=>s.item+' '+s.date).join(', '):''}${x.out.size?` · 통원 ${x.out.size}일`:''}${x.rxD?` · 투약 약 ${x.rxD}일`:''}`}
 function rvQs(k){const dis=CL._dis;if(!dis||!k||k==='—')return [];const out=[];['std','simple','yb','dem','dental'].forEach(s=>(dis[s]||[]).forEach(q=>{if(q.level!=='no'&&q.hits.some(h=>h.text.includes(k)))out.push({s,q})}));return out}
+const rvHit=(x,q)=>!q||[x.k,x.name,...Object.values(x.subs).map(s=>s.c+' '+s.n),...Object.keys(x.hosps),...x.sg.map(s=>s.item),...Object.keys(x.drugs)].join(' ').toLowerCase().includes(q);
 function rvBody(D){
   const R=D.R,q=R.q.trim().toLowerCase(),hit=(...a)=>!q||a.join(' ').toLowerCase().includes(q),w=n=>n?won(n)+'원':'',more=(n)=>n>R.lim?`<div class="row"><span class="note">${R.lim}줄까지 보임 · 전체 ${n}줄</span><button type="button" class="ghost sm" data-rvmore>300줄 더 보기</button></div>`:'';
   const sgRow=s=>{const v=D.sDx(s);return `<tr><td class="num">${esc(s.date)}</td><td><span class="chip ${s.kind==='수술'?'rv-s':'rv-p'}">${esc(s.kind)}</span> ${esc(s.item)}</td><td>${esc(s.hosp||'')}</td><td><small>${v?esc([v.code,v.disease].filter(Boolean).join(' ')):'—'}</small></td></tr>`};
   if(R.tab==='dx'){
-    const gs=rvGroups(D).filter(x=>hit(x.k,x.name,Object.values(x.subs).map(s=>s.c+' '+s.n).join(' '),Object.keys(x.hosps).join(' '),x.sg.map(s=>s.item).join(' '),Object.keys(x.drugs).join(' ')));
+    const gs=rvGroups(D).filter(x=>rvHit(x,q));
     if(!gs.length)return '<p class="note">이 기간 · 검색어에 맞는 병명이 없습니다.</p>';
     return `<div class="row"><span class="note">${gs.length}개 병명 · 최근 진료 순 · 카드를 누르면 입원 · 수술 · 시술 · 약이 펼쳐집니다</span><button type="button" class="ghost sm" data-rvcp>보이는 병명 복사</button></div>
     ${gs.map(x=>{const o=!!R.open[x.k];return `<div class="rv-card${x.last>=D.m3?' rv-hot':''}"><button type="button" class="rv-h" data-rvo="${esc(x.k)}" aria-expanded="${o}"><b class="num">${esc(x.k)}</b> <b>${esc(x.name||'(병명 없음)')}</b> <span class="note num">${esc(x.first)}${x.last!==x.first?' ~ '+esc(x.last):''}</span>
@@ -6006,7 +6010,7 @@ function drawRec(){
     b.querySelectorAll('[data-rvo]').forEach(x=>x.onclick=()=>{R.open[x.dataset.rvo]=!R.open[x.dataset.rvo];body()});
     b.querySelectorAll('[data-rvmore]').forEach(x=>x.onclick=()=>{R.lim+=300;body()});
     b.querySelectorAll('[data-rvx]').forEach(x=>x.onclick=()=>{R.rxv=x.dataset.rvx;R.lim=200;body()});
-    b.querySelectorAll('[data-rvcp]').forEach(x=>x.onclick=()=>{const q=R.q.trim().toLowerCase(),D2=rvData();const gs=rvGroups(D2).filter(g=>!q||rvLine(g).toLowerCase().includes(q));copyText(`진료기록 병명별 정리 (기준일 ${CL.base}, ${RV_PER.find(p=>p[0]===R.per)[1]})\n`+gs.map(g=>'- '+rvLine(g)).join('\n'),'병명별 정리를 복사했습니다')})};
+    b.querySelectorAll('[data-rvcp]').forEach(x=>x.onclick=()=>{const q=R.q.trim().toLowerCase(),D2=rvData();const gs=rvGroups(D2).filter(g=>rvHit(g,q));copyText(`진료기록 병명별 정리 (기준일 ${CL.base}, ${RV_PER.find(p=>p[0]===R.per)[1]})\n`+gs.map(g=>'- '+rvLine(g)).join('\n'),'병명별 정리를 복사했습니다')})};
   bindB();
   sec.querySelectorAll('[data-rvt]').forEach(x=>x.onclick=()=>{R.tab=x.dataset.rvt;R.lim=200;drawRec()});
   sec.querySelectorAll('[data-rvp]').forEach(x=>x.onclick=()=>{R.per=x.dataset.rvp;R.lim=200;drawRec()});
