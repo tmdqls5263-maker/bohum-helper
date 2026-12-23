@@ -2791,19 +2791,78 @@ function readAudit(){covAuditRun();
   pending.policies.filter(q=>q.isNew&&q.listRows>0).forEach(q=>{const n=q.coverages.filter(c=>!c.parent).length;
     if(n<q.listRows*0.9)log(`⚠️ ${q.co} ${q.nm}: 가입담보 목록 ${q.listRows}줄인데 ${n}개만 읽혔습니다 → 「저장된 결과 쓰기」를 끄고 다시 읽거나, 빠진 담보를 5단계 「담보 추가」로 넣어 주세요.`);
     else log(`✔ ${q.co} ${q.nm}: 가입담보 목록 ${q.listRows}줄 · 읽은 담보 ${n}개`)})}
+/* v160 KB 리포트 담보상세를 글자 규칙으로 직접 읽음: 「번호 정액 담보명 신정원분류 금액」. (1/2)·(2/2) 쪽은 상품명으로 합침(전엔 뒤쪽을 버림) */
+const KBCLS='기타 인보험(정액)담보|특정질병수술|상해사망|상해종수술|상해사망(유병자)|질병종수술|특정상해수술|골절진단|항암방사선약물치료비|소액암진단(유사암진단)|상해수술|특정질병진단|기타수술|상해80%이상후유장해|상해중환자실입원일당|질병사망|암수술|상해후유장해|뇌혈관질환수술|허혈성심장질환수술|급성심근경색진단|고액항암치료비|깁스치료|질병사망(유병자)|허혈성심장질환진단|암진단(유병자)|질병 간호·간병통합서비스사용일당|자동차사고부상위로금|특정암수술|뇌혈관질환진단|간병인질병입원일당|기타입원일당|가족생활배상책임|상해 간호·간병통합서비스사용일당|교통사고 벌금(대물)|자동차사고 변호사선임비용|질병수술|뇌출혈진단|뇌졸중진단|암진단|질병수술(유병자)|특정암진단|중대골절진단|교통사고 벌금(대인)|교통사고 처리지원금(6주미만 진단)|질병80%이상후유장해|화상진단|특정상해진단|골절수술|화상수술|상해수술(유병자)|간병인상해입원일당|중상해교통사고처리지원금|교통상해사망|기타위로금|상해입원일당|타인부상교통사고처리지원금|질병(전체질병을 의미)외래의료비|인공관절수술|상해+질병(전체상해 및 전체질병을 포괄)입원의료비|암통원|타인사망교통사고처리지원금|질병(전체질병을 의미)입원의료비|질병(전체질병을 의미)처방조제료|화재벌금담보|교통사고처리지원금|질병입원일당|상해(일반상해,전체상해를 의미)외래의료비|교통사고피해부상치료비|치매진단|장기간병요양진단(1,2급)|홀인원비용|알바트로스비용|두번째 홀인원비용|상해(일반상해,전체상해를 의미)의료비(입원+통원)|질병(전체질병을 의미)의료비(입원+통원)|비급여 MRI 검사|암입원일당|교통상해50%이상후유장해|민사소송법률비용|특정상해사망|상해(일반상해,전체상해를 의미)처방조제료|상해(일반상해,전체상해를 의미)입원의료비|응급치료|특정상해후유장해|상해+질병(전체상해 및 전체질병을 포괄)처방조제료|상해+질병(전체상해 및 전체질병을 포괄)외래의료비|특정질병입원일당|비급여도수, 체외충격파, 증식치료|비급여 주사제|특정질병후유장해|중대화상진단|특정질병사망|기타통원|면허취소위로금|상급종합병원 상해입원일당|교통상해후유장해|질병중환자실입원일당|암요양병원입원일당|과실치사상 벌금|장기간병요양진단(1,2,3,4급)|특정질병통원|상해(일반상해,전체상해를 의미)통원의료비|질병(전체질병을 의미)통원의료비|뇌혈관질환입원일당|허혈성심장질환입원일당|가전제품고장수리비용|중증질환(뇌혈관)산정특례대상|면허정지위로금|기타치과치료비|영업용 교통사고처리지원금|상급종합병원 질병입원일당|종합병원이하 질병입원일당|종합병원이하 상해입원일당|null|교통상해80%이상후유장해|교통상해입원일당|특정상해입원일당|휴일교통상해사망|휴일교통상해후유장해|상해통원|업무상과실 중과실치사상 벌금|치매진단(경증)|자동차부상치료비|질병후유장해'.split('|').map(c=>c.replace(/\s/g,'')).sort((a,b)=>b.length-a.length);
+function kbSplit(x){x=x.trim();const z=x.replace(/\s/g,'');
+  for(const c of KBCLS){if(!z.endsWith(c))continue;let i=x.length,k=c.length;while(k>0){i--;if(!/\s/.test(x[i]))k--}
+    if(i===0||/\s/.test(x[i-1]))return{name:x.slice(0,i).trim(),cls:c==='null'?'':c}}
+  return{name:x,cls:''}}
+function kbRows(blk){const cut=blk.search(/님의\s*(?:담보별|전체|실효|상품별\s*가입\s*현황)|신정원\s*담보명/);if(cut>0)blk=blk.slice(0,cut);
+  /* 줄 번호는 1씩 늘어나는 것만(본문 속 숫자 제외) */
+  const M=[],out=[];for(const m of blk.matchAll(/(?:^|\s)(\d{1,3})\s+(?:정액|실손|비례|기타)\s/g))if(!M.length||+m[1]===+M[M.length-1][1]+1)M.push(m);
+  const A='((?=\\d)(?:\\d[\\d,]*\\s*억)?\\s*(?:\\d[\\d,]*\\s*천)?\\s*(?:(?:\\d[\\d,]*)?\\s*만)?\\s*(?:\\d[\\d,]*\\s*원)?|0)';
+  M.forEach((m,i)=>{const last=i+1>=M.length,seg=blk.slice(m.index+m[0].length-1,last?m.index+m[0].length+400:M[i+1].index).trimEnd();
+    const r={no:+m[1],raw:'',name:'',cls:'',amt:0,zero:false};let h=null;
+    /* 금액 = 줄의 맨 끝 숫자. 이름 속 「연간1억원」은 금액이 아님. 마지막 줄은 뒤에 바닥글이 붙으므로 앞말이 신정원 분류로 끝나는 첫 금액 */
+    if(!last)h=seg.match(new RegExp('^([^]*?\\S)\\s+'+A+'$'));
+    else{const c=[...seg.matchAll(new RegExp('\\s'+A+'(?=\\s|$)','g'))].filter(x=>x[1]==='0'||/[억만원]/.test(x[1]));const x=c.find(x=>kbSplit(seg.slice(0,x.index)).cls)||(c.length===1?c[0]:null);if(x)h=[0,seg.slice(0,x.index),x[1]]}
+    if(h){const w=kbSplit(h[1]);if(h[2].trim()==='0')r.zero=true;r.amt=Math.round(wonOf(h[2])/1e4*100)/100;r.cls=w.cls;r.raw=w.name;
+      let n=w.name.replace(/\s*~\s*/g,'~').replace(/\s*·\s*/g,'·').replace(/\s+/g,' ').trim();
+      /* 주계약 · 상품 이름 · 「질병(전체질병을 의미)」처럼 담보 이름이 아닌 줄은 신정원 분류 이름으로 */
+      if(w.cls&&(!n||/주계약/.test(n)||/전체(?:질병|상해)/.test(n)||/보험|공제/.test(n)&&!/특약|담보|보험료|진단|수술|치료|일당|입원/.test(n)))n=w.cls.replace(/\(유병자\)$/,'').replace(/\((?:일반상해,전체상해를의미|전체질병을의미|전체상해및전체질병을포괄)\)/,'');
+      r.name=n}
+    out.push(r)});
+  return out}
 function covAuditCollect(fname,txt){try{const t=txt.map(p=>p.text).join(' ').replace(/\s+/g,' ');
   /* v154: 회사 이름 뒤 (주) · 날짜 2026.10.02 / 2026/10/02 도 머리로 봄 */
-  const H=[...t.matchAll(/([가-힣A-Za-z]{2,14})\s*(?:\(\s*주\s*\)|㈜)?\s*\|\s*가입\s*일자\s*:?\s*((?:19|20)\d{2})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/g)];
-  H.forEach((h,i)=>{const blk=t.slice(h.index,i+1<H.length?H[i+1].index:t.length);let n=0;const st=`${h[2]}-${h[3].padStart(2,'0')}-${h[4].padStart(2,'0')}`;
-    for(const m of blk.matchAll(/(?:^|\s)(\d{1,3})\s+(?:정액|실손|비례|기타)\s/g))n=Math.max(n,+m[1]);
-    if(n&&!covAudit.some(a=>a.co===h[1]&&a.start===st))covAudit.push({file:fname,co:h[1],start:st,rows:n})})}catch(e){}}
-function covAuditRun(){if(!pending||!covAudit.length)return;let bad=0;
-  for(const a of covAudit){const qs=pending.policies.filter(q=>!q.isNew&&samePol(q,{co:a.co,nm:'',start:a.start,prem:0},true));
-    const n=qs.reduce((s,q)=>s+q.coverages.filter(c=>!c.parent).length,0);
-    if(!qs.length){bad++;const m=`${a.co}(가입 ${a.start}) 계약이 읽히지 않았습니다 — 리포트에는 담보 ${a.rows}개. 「저장된 결과 쓰기」를 끄고 다시 읽거나 3단계에서 직접 추가하세요.`;log('⚠️ '+m);pending.checks.push(m)}
-    else if(n<a.rows*0.8){bad++;const m=`${a.co}(가입 ${a.start}): 리포트 담보 ${a.rows}개 중 ${n}개만 읽혔습니다 → 「저장된 결과 쓰기」를 끄고 다시 읽거나 5단계에서 빠진 담보를 확인하세요.`;log('⚠️ '+m);pending.checks.push(m)}
-    else log(`✔ ${a.co}(가입 ${a.start}): 리포트 담보 ${a.rows}개 · 읽은 담보 ${n}개`)}
-  covAudit=[];return bad}
+  const H=[...t.matchAll(/([가-힣A-Za-z]{2,14})\s*(?:\([^()|]{1,14}\)|㈜)?\s*\|\s*가입\s*일자\s*:?\s*((?:19|20)\d{2})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/g)];
+  H.forEach((h,i)=>{const blk=t.slice(h.index,i+1<H.length?H[i+1].index:t.length);const st=`${h[2]}-${h[3].padStart(2,'0')}-${h[4].padStart(2,'0')}`;
+    const list=kbRows(blk);if(!list.length)return;
+    const hd=blk.slice(h[0].length,h[0].length+260),pm=hd.match(/([\d,]{4,})\s*원/),tm=hd.match(/(\d+)\s*년\s*\/\s*(\d+)\s*세\s*만기/),dm=hd.match(/((?:19|20)\d{2}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})/);
+    const nm=((hd.match(/^\s*\|?\s*([^]*?)\s+\S*\s*\/\s*\S*\s*(?:\S{1,3}납\s*\/|\/?\s*\d+\s*년\s*\/)/)||[])[1]||'').replace(/\s*\(\d+\s*\/\s*\d+\)\s*$/,'').trim();
+    const same=covAudit.filter(a=>a.co===h[1]&&a.start===st&&a.nm===nm);
+    if(same.some(a=>a.file!==fname))return; /* 같은 리포트를 두 번 올림 */
+    /* (2/2) 쪽만 앞쪽에 이어 붙임. 표시가 없으면 같은 날 같은 상품을 여러 건 가입한 것(가정종합보험 3건 등)이므로 따로 셈 */
+    const old=/\(\s*[2-9]\s*\/\s*\d+\s*\)/.test(hd.slice(0,140))&&same[same.length-1];
+    if(old){list.forEach(r=>{if(!old.list.some(x=>x.no===r.no))old.list.push(r)});old.rows=Math.max(old.rows,...list.map(r=>r.no));return}
+    covAudit.push({file:fname,co:h[1],start:st,nm,prem:pm?+pm[1].replace(/,/g,''):0,term:tm?(+tm[1]?tm[1]+'년납 ':'')+(/^9{3,4}$/.test(tm[2])?'종신':tm[2]+'세만기'):'',end:dm?dm[2]:'',rows:Math.max(...list.map(r=>r.no)),list})})}catch(e){}}
+/* 리포트 줄 ↔ 읽은 담보 짝짓기. add = 확실히 빠진 줄, maybe = AI가 이름만 바꿔 읽었을 수 있는 줄(넣지 않고 알림) */
+function covAuditDiff(list,covs){const K=n=>covKey0(n),amt=c=>numOf(normAmt(c.amt));
+  const A=covs.filter(c=>!c.parent).map(c=>({c,k:K(c.name),a:amt(c),u:false})),R=list.filter(r=>r.name&&r.amt).map(r=>({r,k:K(r.name),k2:K(r.cls),a:r.amt,u:false}));
+  const eq=(x,y)=>Math.abs(x-y)<0.01,inc=(x,y)=>x.length>=4&&y.length>=4&&(x.includes(y)||y.includes(x));
+  const pass=f=>R.forEach(r=>{if(r.u)return;const h=A.find(x=>!x.u&&f(r,x));if(h){h.u=true;r.u=true}});
+  pass((r,x)=>r.k===x.k&&eq(r.a,x.a));
+  pass((r,x)=>eq(r.a,x.a)&&inc(r.k,x.k));
+  pass((r,x)=>eq(r.a,x.a)&&bigram(r.k,x.k)>=.5);
+  pass((r,x)=>eq(r.a,x.a)&&!!r.k2&&(r.k2===x.k||inc(r.k2,x.k)||bigram(r.k2,x.k)>=.5));
+  /* 같은 특약이 두 분류로 적힌 줄(뇌심주요치료 → 뇌혈관 · 허혈성)은 한 번만 세야 하므로, 이름 · 금액이 같은 담보가 있으면 읽은 것으로 봄 */
+  R.forEach(r=>{if(!r.u&&A.some(x=>x.k===r.k&&eq(r.a,x.a)))r.u=true});
+  /* 여러 줄을 한 담보로 합쳐 읽음(a+b) */
+  {const g={};R.forEach(r=>{if(!r.u)(g[r.k]=g[r.k]||[]).push(r)});Object.values(g).forEach(v=>{const s=v.reduce((n,r)=>n+r.a,0),h=v.length>1&&A.find(x=>!x.u&&x.k===v[0].k&&eq(x.a,s));if(h){h.u=true;v.forEach(r=>r.u=true)}})}
+  const left=A.filter(x=>!x.u),add=[],maybe=[],seen=new Set();
+  R.filter(r=>!r.u).forEach(r=>{const id=r.k+'|'+r.a;if(seen.has(id))return;seen.add(id);
+    (left.some(x=>eq(x.a,r.a)||x.k===r.k||inc(x.k,r.k)||bigram(x.k,r.k)>=.6||!x.a)?maybe:add).push(r.r)});
+  return{add,maybe}}
+function covAuditCov(r,dup){const D=(sc)=>sc[0]==='질병'&&sc[1]==='주요치료비';let sc=ruleSC(r.name);if(D(sc)&&r.cls&&!/^기타/.test(r.cls))sc=ruleSC(r.cls);
+  return{sec:sc[0],cat:sc[1],name:dup&&r.cls?`${r.name} (${r.cls})`:r.name,amt:r.amt,parent:''}}
+function covAuditRun(){if(!pending||!covAudit.length)return;let bad=0;const used=new Set(),N=x=>`${x.name} ${won(x.amt)}만`,few=l=>l.slice(0,8).map(N).join(', ')+(l.length>8?` 외 ${l.length-8}개`:'');
+  const warn=m=>{bad++;log('⚠️ '+m);pending.checks.push(m)};
+  const cand=a=>pending.policies.filter(q=>!q.isNew&&!used.has(q)&&samePol(q,{co:a.co,nm:'',start:a.start,prem:0},true)).sort((x,y)=>(+(Math.abs((+y.prem||0)-a.prem)<=1)-(+(Math.abs((+x.prem||0)-a.prem)<=1)))||bigram(nmKey(y.nm),nmKey(a.nm))-bigram(nmKey(x.nm),nmKey(a.nm)));
+  for(const a of covAudit){const T=`${a.co}(가입 ${a.start})`,full=a.list.filter(r=>r.name&&r.amt),zero=a.list.filter(r=>r.zero).length,q=cand(a)[0]||(a.prem?pending.policies.find(x=>!x.isNew&&!used.has(x)&&Math.abs((+x.prem||0)-a.prem)<=1&&(dkey(x.start)===dkey(a.start)||coKey(x.co)===coKey(a.co))):null); /* 회사 이름(예별손보 ↔ MG손보)이나 가입일이 다르게 읽혀도 보험료가 같으면 같은 계약 */
+    const push=(o,l)=>{l.forEach(r=>{const dup=o.coverages.some(c=>norm(c.name)===norm(r.name));o.coverages.push(covAuditCov(r,dup))})};
+    if(!q){
+      /* 같은 회사 · 같은 날 계약이 하나로 합쳐졌을 수 있으면 넣지 않고 알림(두 번 세는 것 방지) */
+      const mixed=pending.policies.some(x=>used.has(x)&&!x.isNew&&samePol(x,{co:a.co,nm:'',start:a.start,prem:0},true));
+      if(mixed||!full.length||full.length+zero<a.rows*0.9){warn(`${T} ${a.nm} 계약이 따로 읽히지 않았습니다 — 리포트에는 담보 ${a.rows}개. ${mixed?'같은 회사 · 같은 가입일 계약과 합쳐졌을 수 있으니 ':''}3단계 · 5단계에서 확인하세요.`);continue}
+      const o={isNew:false,co:a.co,nm:a.nm||a.co,term:a.term,start:a.start,end:/^9999/.test(a.end)?'종신':a.end,prem:a.prem,remain:0,tags:/간편|유병/.test(a.nm)?['간편']:[],coverages:[],guide:{}};
+      push(o,full);pending.policies.push(o);used.add(o);warn(`${T} ${a.nm}: AI가 빠뜨린 계약을 리포트 글자로 채웠습니다(담보 ${full.length}개 · 월 ${won(a.prem)}원). 3 · 5단계에서 확인하세요.`);continue}
+    used.add(q);
+    const n=q.coverages.filter(c=>!c.parent).length,d=covAuditDiff(a.list,q.coverages);
+    if(d.add.length){push(q,d.add);warn(`${T}: AI가 빠뜨린 담보 ${d.add.length}개를 리포트 글자로 채웠습니다 — ${few(d.add)}. 5단계에서 확인하세요.`)}
+    if(d.maybe.length)warn(`${T}: 읽은 결과에서 같은 담보를 찾지 못한 줄 ${d.maybe.length}개(이름이나 금액이 다르게 읽혔을 수 있어 넣지 않음) — ${few(d.maybe)}. 원본과 대조하세요.`);
+    const un=a.rows-full.length-zero;if(un>0&&n<a.rows)warn(`${T}: 리포트 담보 ${a.rows}개 중 ${un}개는 금액을 글자로 읽지 못해 대조하지 못했습니다. 원본과 대조하세요.`);
+    else if(!d.add.length&&!d.maybe.length)log(`✔ ${T}: 리포트 담보 ${a.rows}개 · 읽은 담보 ${n}개 · 이름과 금액 대조 완료`)}
+  tidyRead(pending);covAudit=[];return bad}
 function wonOf(x){x=String(x).replace(/[,\s]/g,'').replace(/원$/,'');let tot=0,blk=0,cur=0;
   for(const m of x.matchAll(/(\d+(?:\.\d+)?)|(억|만|천|백|십)/g)){if(m[1]){cur=+m[1];continue}const u=m[2];
     if(u==='억'||u==='만'){tot+=(blk+cur)*(u==='억'?1e8:1e4);blk=0;cur=0}else{blk+=(cur||1)*{천:1000,백:100,십:10}[u];cur=0}}
@@ -4933,8 +4992,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v159 · 2026.12.22';
+const APPVER='v160 · 2026.12.23';
 const UPDATES=[
+  ['2026.12.23','v160 보장분석(KB 형식) 자동 읽기: AI가 빠뜨린 계약 · 담보를 리포트 글자로 바로 채움(확실한 것만, 애매하면 확인사항에 표시) · 이름과 금액까지 대조 · (1/2)(2/2)로 나뉜 계약과 같은 날 여러 건 가입한 계약도 빠짐없이 셈'],
   ['2026.12.22','v159 진료기록을 병원 · 약 이름으로 찾은 뒤 「보이는 병명 복사」가 비던 것 고침 · 새벽~아침 9시 전에 기준일 · 상담일이 하루 전으로 나오던 것 고침 · 90일 안 만료 건수를 청구 건수와 같은 기준으로 · 지운 계약의 「달라진 점」 정리'],
   ['2026.12.21','v158 예외질환: 찾은 기록 없을 때 다시 찾기 단추(코드 앞 3자리·낱말) · 휴대폰 결과표 8px 밀림 고침 · 시세 띠 색 토큰'],
   ['2026.12.20','v157 빈 고객일 때 엑셀·보험료 안내, 보험료 0원 문구·안내 제목 정리'],
