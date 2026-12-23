@@ -2968,20 +2968,26 @@ function textSkip(txt){
     if(why)p.why=why});
   return txt.filter(p=>p.why)}
 /* v122 금액 글자(1천만원 · 5백만원 · 1억5천만원 · 2,000만 · 3천원)를 만원 숫자로 — 엑셀에서 금액이 비던 문제 */
-function normAmt(v){if(typeof v==='number'||v==null)return v;const s0=String(v).trim(),s=s0.replace(/[,\s]/g,'');
+function normAmt(v){if(typeof v==='number'||v==null)return v;const s0=String(v).trim();
+  /* v161 「1000만원+500만원」은 건마다 숫자로 · 「1일당 3만원」 「3만원/일」은 하루(1회) 금액 · 「1만5천원」 = 1.5 — 전엔 글자로 남아 합계에서 빠졌음 */
+  if(/\+/.test(s0)&&/[억만천백십원]/.test(s0)){const a=s0.split('+').map(x=>normAmt(x));return a.every(x=>typeof x==='number')?a.join('+'):s0}
+  const s=s0.replace(/[,\s]/g,'').replace(/^1?[일회]당?(?=\d+[\d.억만천백십]*원?$)/,'').replace(/(원|만)(?:\/1?[일회]|1?[일회]당)$/,'$1');
+  if(/^\d[\d.억천백십]*만\d[\d천백십]*원$/.test(s))return Math.round(wonOf(s)/100)/100;
   if(/^\d+(\.\d+)?$/.test(s))return +s;
   const m=s.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)천)?(?:(\d+(?:\.\d+)?)백)?(?:(\d+(?:\.\d+)?)십)?(\d+(?:\.\d+)?)?(만)?원?(?:\(.*\))?$/);
   if(!m||!(m[1]||m[2]||m[3]||m[4]||m[5]))return s0;
   const big=!!(m[1]||m[6]),x=(m[2]?+m[2]*1000:0)+(m[3]?+m[3]*100:0)+(m[4]?+m[4]*10:0)+(m[5]?+m[5]:0);
   if(big)return Math.round(((m[1]?+m[1]*10000:0)+x)*100)/100;
   if(/원/.test(s))return Math.round(x/10000*100)/100;return s0}
+/* v161 보험료를 「35,000」 「3만5천원」처럼 글자로 받아도 숫자(원)로 — 전엔 0원이 됐음 */
+function premOf(v){if(typeof v==='number')return v||0;const s=String(v??'').trim(),m=s.match(/^(?:월\s*)?(\d[\d,.\s억만천백십]*)/);return m?Math.round(wonOf(m[1]))||0:0}
 function mergeResults(rs){
   const out={customer:{},policies:[],notes:[],checks:[]};
   for(const r of rs){
     for(const [k,v] of Object.entries(r.customer||{}))if(v&&!out.customer[k])out.customer[k]=String(v);
     ['notes','checks'].forEach(k=>(r[k]||[]).forEach(n=>{n=String(n).trim();if(n&&!out[k].includes(n))out[k].push(n)}));
     for(const p of r.policies||[]){
-      if(!p||(!p.nm&&!p.co))continue;
+      if(!p||(!p.nm&&!p.co))continue;p.prem=premOf(p.prem);p.remain=premOf(p.remain);
       let q=out.policies.find(x=>x.isNew===(!!p.isNew||r.docType==='가입제안서')&&samePol(x,{co:p.co,nm:p.nm,start:p.start,prem:p.prem},x.isNew)); /* v119: 제안서는 쪽마다 보험료를 다르게 읽어도 같은 상품이면 합침 */
       if(!q){q={isNew:!!p.isNew||r.docType==='가입제안서',co:p.co||'',nm:p.nm||'',term:p.term||'',start:p.start||'',end:p.end||'',prem:+p.prem||0,remain:+p.remain||0,tags:[],coverages:[],guide:{}};out.policies.push(q)}
       ['term','start','end'].forEach(k=>{if(!q[k]&&p[k])q[k]=String(p[k])});
@@ -3253,7 +3259,7 @@ function vPol(){
   v.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{S.pol[b.dataset.i].act=b.dataset.act;render()});
   v.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chgApply(b.dataset.chg,b.dataset.m));
   v.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{POLF=b.dataset.pf;render()});
-  v.querySelectorAll('input[data-k]').forEach(el=>el.onchange=()=>{const p=S.pol[el.dataset.i];p[el.dataset.k]=el.dataset.k==='prem'?(+el.value.replace(/[^\d]/g,'')||0):el.value;if(el.dataset.k==='note')p.done=tags(p).includes('납입완료');S.example=false;render()});
+  v.querySelectorAll('input[data-k]').forEach(el=>el.onchange=()=>{const p=S.pol[el.dataset.i];p[el.dataset.k]=el.dataset.k==='prem'?(/[억만천백]/.test(el.value)?premOf(el.value):+el.value.replace(/[^\d]/g,'')||0):el.value;if(el.dataset.k==='note')p.done=tags(p).includes('납입완료');S.example=false;render()});
   v.querySelectorAll('[data-mg]').forEach(s=>s.onchange=()=>{if(s.value!==''){mergePol(+s.value,+s.dataset.mg);render()}});
   v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.remove('ghost');return}const p=S.pol[+b.dataset.del];S.pol.splice(+b.dataset.del,1);S.cov.forEach(c=>delete c[3][p.id]);chgDrop(p.id);render()});
   $('#addOld').onclick=()=>{const k=S.pol.findIndex(p=>p.act==='신규');S.pol.splice(k<0?S.pol.length:k,0,{id:uid(),act:'유지',co:'',nm:'새 기존 계약',term:'',prem:0,note:'',guide:{}});render()};
@@ -3430,7 +3436,7 @@ function vCov(){
   v.querySelectorAll('label.hidck').forEach(l=>l.onclick=e=>e.stopPropagation());
   if($('#hidAll'))$('#hidAll').onclick=()=>keepScroll(()=>{S.hid={};save();vCov()});
   v.querySelectorAll('tr.cv-row').forEach(r=>{const t=()=>{openCov=openCov===+r.dataset.cv?-1:+r.dataset.cv;vCov()};r.onclick=t;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
-  v.querySelectorAll('input[data-p]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>{const m=S.cov[el.dataset.cv][3],x=el.value.trim();if(!x)delete m[el.dataset.p];else{const n=numOf(x);m[el.dataset.p]=isNaN(n)||x.includes('+')?x:n}S.example=false;vCov();renderAlerts();save()}});
+  v.querySelectorAll('input[data-p]').forEach(el=>{el.onclick=e=>e.stopPropagation();el.onchange=()=>{const m=S.cov[el.dataset.cv][3],x=el.value.trim();if(!x)delete m[el.dataset.p];else{const y=isNaN(numOf(x))?normAmt(x):x,n=numOf(y);m[el.dataset.p]=isNaN(n)||String(y).includes('+')?y:n}S.example=false;vCov();renderAlerts();save()}});
   const dc=$('#delCov'); if(dc)dc.onclick=()=>{S.cov.splice(openCov,1);openCov=-1;render()};
   const ms=$('#mgSel');if(ms){ms.onclick=e=>e.stopPropagation();ms.onchange=()=>{if(ms.value!==''){covMgPend=[openCov,+ms.value];vCov()}}}
   if($('#mgOk'))$('#mgOk').onclick=()=>{const[a,b]=covMgPend;covMergeInto(a,b);toast('한 줄로 합쳤습니다');render()};
@@ -4619,8 +4625,11 @@ function renderAlerts(){
   dupPairs().forEach(([i,j])=>A.push(['down',`${no(i)} · ${no(j)} 같은 계약 같습니다`,`${S.pol[i].co} ${S.pol[i].nm} / ${S.pol[j].co} ${S.pol[j].nm} — 자동 읽기에서 두 번 들어간 것 같습니다. 원본과 확인 후 합치세요.`,[i,j]]));
   if(rem&&d>0) A.push(['warn','보험료가 늘어납니다',`월 +${won(d)}원, 연 +${won(d*12)}원. 고객 요약에 꼭 적어 주세요.`]);
   if(rem)S.pol.forEach((p,i)=>{const op=opinion(p);if(p.act==='해지'&&op&&op[0]==='keep')A.push(['down',`${no(i)} 해지 주의`,`${op[2]}. 해지하면 같은 조건으로 다시 가입하기 어렵습니다.`])});
-  if(rem){const lost=S.cov.filter(c=>covVal(c,isAfter).s<covVal(c,isOld).s);if(lost.length)A.push(['down',`줄어드는 보장 ${lost.length}개`,lost.slice(0,6).map(c=>c[2]).join(' · ')+(lost.length>6?' 외':'')+'. 고객에게 빠짐없이 설명하세요.'])}
+  if(rem){const lost=S.cov.filter(c=>{const b=covVal(c,isAfter),a=covVal(c,isOld);return b.s<a.s||(!!a.txt&&!b.txt&&!b.s)});if(lost.length)A.push(['down',`줄어드는 보장 ${lost.length}개`,lost.slice(0,6).map(c=>c[2]).join(' · ')+(lost.length>6?' 외':'')+'. 고객에게 빠짐없이 설명하세요.'])}
   const gap=S.cov.filter(c=>{const v=covVal(c,isAfter);return !v.s&&!v.txt});
+  /* v161 숫자가 들어 있는데 합계에 못 더한 금액 글자(현물급부처럼 숫자가 없는 글자는 정상) */
+  const odd=S.cov.filter(c=>S.pol.some(p=>{const v=c[3][p.id];return v!==undefined&&v!==''&&/\d/.test(String(v))&&isNaN(numOf(v))}));
+  if(odd.length)A.push(['warn',`합계에서 빠진 금액 ${odd.length}개`,odd.slice(0,6).map(c=>`${c[2].trim()}(${S.pol.map(p=>c[3][p.id]).filter(v=>/\d/.test(String(v??''))&&isNaN(numOf(v))).join(', ')})`).join(' · ')+(odd.length>6?' 외':'')+' — 글자로 적혀 있어 더하지 못했습니다. 5단계에서 숫자(만원)로 고쳐 주세요.']);
   if(gap.length) A.push(['warn','가입 안 된 보장',gap.map(c=>c[2]).join(' · ')]);
   S.pol.forEach((p,i)=>{if(isOld(p)&&!S.cov.some(c=>c[3][p.id]!==undefined)&&(+p.prem||0)>0)A.push(['warn',`${no(i)} 담보 없음`,'보험료는 있는데 담보가 없습니다. 증권으로 전체 담보를 확인하세요.'])});
   S.pol.forEach((p,i)=>{if(tags(p).includes('계약자다름'))A.push(['warn',`${no(i)} 계약자 다름`,'계약자와 피보험자가 다릅니다. 해지·변경은 계약자 동의가 필요합니다.'])});
@@ -4992,8 +5001,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v160 · 2026.12.23';
+const APPVER='v161 · 2026.12.23';
 const UPDATES=[
+  ['2026.12.23','v161 금액을 「1만5천원」 「1천만원+500만원」 「1일당 3만원」처럼 적어도 숫자로 바꿔 합계에 넣음 · 합계에 못 더한 금액은 알림에 표시'],
   ['2026.12.23','v160 보장분석(KB 형식) 자동 읽기: AI가 빠뜨린 계약 · 담보를 리포트 글자로 바로 채움(확실한 것만, 애매하면 확인사항에 표시) · 이름과 금액까지 대조 · (1/2)(2/2)로 나뉜 계약과 같은 날 여러 건 가입한 계약도 빠짐없이 셈'],
   ['2026.12.22','v159 진료기록을 병원 · 약 이름으로 찾은 뒤 「보이는 병명 복사」가 비던 것 고침 · 새벽~아침 9시 전에 기준일 · 상담일이 하루 전으로 나오던 것 고침 · 90일 안 만료 건수를 청구 건수와 같은 기준으로 · 지운 계약의 「달라진 점」 정리'],
   ['2026.12.21','v158 예외질환: 찾은 기록 없을 때 다시 찾기 단추(코드 앞 3자리·낱말) · 휴대폰 결과표 8px 밀림 고침 · 시세 띠 색 토큰'],
