@@ -1019,8 +1019,9 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
   function toDate(s) { if (!s) return null; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? null : d; }
   function fmtDate(d) { if (!d) return ''; const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
   function addDays(s, n) { const d = toDate(s); return d ? fmtDate(new Date(d.getTime() + n * DAY)) : ''; }
-  function addYears(s, n) { const d = toDate(s); if (!d) return ''; d.setFullYear(d.getFullYear() + n); return fmtDate(d); }
-  function addMonths(s, n) { const d = toDate(s); if (!d) return ''; d.setMonth(d.getMonth() + n); return fmtDate(d); }
+  /* v163 그 달에 없는 날이면 그 달 마지막 날로(5/31의 3개월 전 = 2/28). 전엔 3/3으로 밀려 3개월 안 진료가 빠졌음 */
+  function addMonths(s, n) { const d = toDate(s); if (!d) return ''; const x = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); return fmtDate(x); }
+  function addYears(s, n) { return addMonths(s, n * 12); }
   function diffDays(a, b) { const x = toDate(a), y = toDate(b); return (x && y) ? Math.round((y - x) / DAY) : NaN; }
   function num(s) { if (typeof s === 'number') return s; const v = parseInt(String(s || '').replace(/[^\d-]/g, ''), 10); return isNaN(v) ? 0 : v; }
   function normDate(s) {
@@ -1294,7 +1295,10 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
     const t = String(s).replace(/\s/g, '');
     let m = t.match(/(\d[\d,]*)억(\d[\d,]*)?(천)?만?/);
     if (m) return num(m[1]) * 1e8 + (m[2] ? num(m[2]) * (m[3] ? 1e7 : 1e4) : 0);
+    m = t.match(/(\d+)천(\d)백만/); if (m) return num(m[1]) * 1e7 + num(m[2]) * 1e6; /* v163 「2천5백만」 「5백만」 */
+    m = t.match(/(\d+)천(\d{3})만/); if (m) return num(m[1]) * 1e7 + num(m[2]) * 1e4;
     m = t.match(/(\d[\d,]*)천만/); if (m) return num(m[1]) * 1e7;
+    m = t.match(/(\d+)백만/); if (m) return num(m[1]) * 1e6;
     m = t.match(/(\d[\d,]*)만/); if (m) return num(m[1]) * 1e4;
     m = t.match(/(\d[\d,]{3,})원?/); if (m) return num(m[1]);
     return 0;
@@ -1303,7 +1307,7 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
   const INSURERS_LONG_FIRST = INSURERS.slice().sort((a, b) => b.length - a.length); // KDB생명이 DB생명으로 잡히지 않게
   const findInsurer = line => INSURERS_LONG_FIRST.find(n => line.includes(n));
   const COMPANY_NORM = { 'DB손보': 'DB손해보험', 'KB손보': 'KB손해보험', '한화손보': '한화손해보험', '롯데손보': '롯데손해보험', 'NH농협손보': 'NH농협손해보험', '농협손보': 'NH농협손해보험', '하나손보': '하나손해보험' };
-  const AMOUNT_ONLY = /^[\d,]+\s*(억)?\s*[\d,]*\s*(천만|만)?\s*원?$/;
+  const AMOUNT_ONLY = /^[\d,]+\s*(억)?\s*[\d,]*\s*(천만|만|천\s*\d\s*백\s*만|천\s*\d{3}\s*만|백\s*만)?\s*원?$/;
   const stripDate = s => s.replace(/(19|20)\d{2}[.\-\/년\s]*\d{1,2}[.\-\/월\s]*\d{1,2}일?/g, '');
 
   function parseCoverageText(text) {
@@ -4688,11 +4692,13 @@ const CL={visits:[],rx:[],details:[],files:[],cons:[],dtab:'std',base:ymd(new Da
 /* ④ 실손 세대비교: 최근 3년 급여 진료를 세대 규칙만 바꿔 다시 계산 + 비급여 예상 + 보험료 비율 환산 */
 const GENS=['1','2a','2b','3','4','5'];
 const nOnly=s=>+String(s||'').replace(/[^\d]/g,'')||0;
+/* v163 원 칸에 「3만5천원」 「15만원」처럼 적어도 맞게(전엔 숫자만 뽑아 35원 · 15원으로 계산) */
+const wonIn=s=>/[억만천백십]/.test(String(s??''))?premOf(s):nOnly(s);
 function genCalc(){
   const v=CL.visits.filter(x=>!x.auto&&x.date>=E.addYears(CL.base,-3)&&x.date<=CL.base),hasAmt=v.some(x=>E.num(x.selfPay)>0);
-  const sil=clContracts().find(c=>c.covers.some(x=>x.type==='silson')),cur=CL.curGen||sil?.silsonGen||'',prem=nOnly(CL.curPrem);
+  const sil=clContracts().find(c=>c.covers.some(x=>x.type==='silson')),cur=CL.curGen||sil?.silsonGen||'',prem=wonIn(CL.curPrem);
   const rows=GENS.map(g=>{
-    const pay=hasAmt?E.silsonTotal(v,g):0,nc=Object.keys(E.NONCOV_KINDS).reduce((s,k)=>s+E.noncovPay(k,nOnly(CL.nc[k].c),nOnly(CL.nc[k].n),g,CL.severe),0);
+    const pay=hasAmt?E.silsonTotal(v,g):0,nc=Object.keys(E.NONCOV_KINDS).reduce((s,k)=>s+E.noncovPay(k,wonIn(CL.nc[k].c),nOnly(CL.nc[k].n),g,CL.severe),0);
     const pr=prem&&E.PREMIUM_RATIO[cur]&&E.PREMIUM_RATIO[g]?prem*E.PREMIUM_RATIO[g]/E.PREMIUM_RATIO[cur]:0;
     return{g,pay,nc,sum:pay+nc,pr,net:pr?pay+nc-pr*36:null}});
   return{v,hasAmt,cur,sil,prem,rows};
@@ -4726,7 +4732,7 @@ function drawGen(){
   el.querySelectorAll('[data-nc]').forEach(i=>i.onchange=()=>{CL.nc[i.dataset.nc][i.dataset.f]=i.value;drawGen()});
 }
 function clReset(){CL.rv=null;CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
-const amtOf=v=>String(v??'').split('+').reduce((a,x)=>a+(+String(x).replace(/[^\d.]/g,'')||0),0)*10000;
+const amtOf=v=>String(v??'').split('+').reduce((a,x)=>{const n=normAmt(x);return a+(typeof n==='number'?n:+String(x).replace(/[^\d.]/g,'')||0)},0)*10000;
 /* 5단계 담보 이름 → 엔진 담보 종류 */
 function covType(c){
   const [sec,cat,nm]=c,s=String(nm||'').replace(/\s/g,''),dx=/진단/.test(s);
@@ -5018,8 +5024,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v162 · 2026.12.24';
+const APPVER='v163 · 2026.12.25';
 const UPDATES=[
+  ['2026.12.25','v163 알릴의무 3개월 기간을 월말에도 맞게(5/31이면 2/28부터) · 계산기와 실손 비교에 「3만5천원」처럼 적어도 계산 · 보험료 비교에서 이름이 비슷한 담보가 합계에서 빠지던 것 고침'],
   ['2026.12.24','v162 간병인 질병 · 상해 일당이 한 줄로 더해지던 오류 수정(예전 고객은 점검 알림으로 확인) · 옛 백업이 최신 기록을 덮지 않음 · 열어 보기만 하면 마지막 수정 시각 그대로 · 지운 고객이 되살아나지 않음 · 저장 공간이 가득 차면 알림'],
   ['2026.12.23','v161 금액을 「1만5천원」 「1천만원+500만원」 「1일당 3만원」처럼 적어도 숫자로 바꿔 합계에 넣음 · 합계에 못 더한 금액은 알림에 표시'],
   ['2026.12.23','v160 보장분석(KB 형식) 자동 읽기: AI가 빠뜨린 계약 · 담보를 리포트 글자로 바로 채움(확실한 것만, 애매하면 확인사항에 표시) · 이름과 금액까지 대조 · (1/2)(2/2)로 나뉜 계약과 같은 날 여러 건 가입한 계약도 빠짐없이 셈'],
@@ -5300,9 +5307,12 @@ const pdfErr=e=>/encrypt/i.test(String(e?.message||e))?'비밀번호가 걸린 P
 const dropBind=(id,inp,fn)=>{const d=$(id);['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('over')}));
   ['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',ev=>fn([...ev.dataTransfer.files]));$(inp).onchange=e=>{fn([...e.target.files]);e.target.value=''}};
 const dg=s=>+String(s??'').replace(/[^\d.]/g,'')||0;
+const CAWON=['pa','pb','rf','rm','cd','sc','s5','rl','rp','da','la'];/* 원 단위 칸 */
 function calcVal(k,d=''){return CA[k]??d}
 function calcOut(){
-  const o={},g=k=>dg(CA[k]);
+  /* v163 원 칸은 「8만5천원」, 만원 칸(사망보험금 · 간병인 일당)은 「1억」 「10만원」도 읽음 */
+  const o={},g=k=>{const v=String(CA[k]??'');if(!/[억만천백십]/.test(v))return dg(v);
+    if(k==='dd'||k==='cp'){const n=normAmt(v);return typeof n==='number'?n:0}return CAWON.includes(k)?premOf(v):dg(v)};
   /* ① 보험나이 · 상령일 */
   const a=ageOf(CA.ab,CA.at);
   if(a){const t=pd(normBirth(CA.at))||new Date(),left=Math.round((pd(a.sang)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
@@ -5452,10 +5462,16 @@ const PC={busy:false,msg:'',k:2};
 const pcData=()=>lkGet('bohum-pcmp',{cos:[],tgt:{},off:{}});
 const pcSave=d=>lkSet('bohum-pcmp',d);
 const pcKey=n=>String(n||'').replace(/\(무\)|무배당|\[[^\]]*\]|[\s·ㆍ]/g,'').replace(/\((?!갱신)[^)]*\)/g,'');
-function pcRows(d){const m=new Map();d.cos.forEach(c=>c.items.forEach(it=>{const k=pcKey(it.n);if(!m.has(k))m.set(k,{k,n:it.n,amts:[]});m.get(k).amts.push(+it.a||0)}));
+/* v163 한 회사 안에서 괄호를 떼면 이름이 같아지는 담보(암진단비(유사암제외) · 암진단비(유사암))는 괄호까지 보고 다른 줄로, 이름이 똑같은 담보 둘은 더함(전엔 뒤 담보 보험료가 합계에서 빠졌음) */
+const pcFull=n=>String(n||'').replace(/\(무\)|무배당|\[[^\]]*\]|[\s·ㆍ]/g,'');
+function pcRows(d){const amb=new Set(),m=new Map();
+  d.cos.forEach(c=>{const s={};c.items.forEach(it=>{const k=pcKey(it.n),f=pcFull(it.n);if(s[k]===undefined)s[k]=f;else if(s[k]!==f)amb.add(k)})});
+  d.cos.forEach(c=>c.items.forEach(it=>{const k0=pcKey(it.n),k=amb.has(k0)?pcFull(it.n):k0,a=+it.a||0,p=+it.p||0;if(!m.has(k))m.set(k,{k,n:it.n,by:new Map()});
+    const by=m.get(k).by,x=by.get(c);if(x){x.a+=a;x.p+=p}else by.set(c,{a,p})}));
+  m.forEach(r=>{r.amts=[...r.by.values()].map(x=>x.a)});
   return [...m.values()].map(r=>{const cnt={};r.amts.forEach(a=>cnt[a]=(cnt[a]||0)+1);r.base=+(d.tgt[r.k]??Object.entries(cnt).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0]);return r})}
 /* 목표 가입금액으로 어림: 보험료는 가입금액에 비례한다고 보고 계산(정확한 값은 설계서 기준) */
-const pcCell=(c,r)=>{const it=c.items.find(x=>pcKey(x.n)===r.k);if(!it)return null;const a=+it.a||0,p=+it.p||0;return{a,p,s:a&&r.base&&a!==r.base?Math.round(p*r.base/a):p,est:!!(a&&r.base&&a!==r.base)}};
+const pcCell=(c,r)=>{const it=r.by.get(c);if(!it)return null;const a=+it.a||0,p=+it.p||0;return{a,p,s:a&&r.base&&a!==r.base?Math.round(p*r.base/a):p,est:!!(a&&r.base&&a!==r.base)}};
 function pcCombos(d,rows,k){const on=rows.filter(r=>!d.off[r.k]),idx=d.cos.map((c,i)=>i),out=[];
   const rec=(s,acc)=>{if(acc.length===k){let tot=0,pick=[];for(const r of on){let b=null;acc.forEach(i=>{const x=pcCell(d.cos[i],r);if(x&&(!b||x.s<b.s))b={...x,i}});if(!b)return;tot+=b.s;pick.push([r,b])}out.push({cos:acc,tot,pick});return}
     for(let i=s;i<idx.length;i++)rec(i+1,[...acc,i])};
@@ -5488,9 +5504,9 @@ async function pcRead(fs){const ai=await getAI();if(!ai){toast('AI로 읽으려�
       const j=await ai.json(`보험 가입설계서(제안서)다${texts?':\n'+texts:' (그림)'}\n\nJSON만 답하라:
 {"co":"보험사","nm":"상품명","t":"고지유형(건강고지 · 간편 3.N.5 등, 적힌 대로)","age":"피보험자 나이(숫자)","sex":"남|여","tot":월 보험료 합계(원, 숫자),"items":[{"n":"담보명(적힌 대로)","a":가입금액(만원 단위 숫자, 예: 1천만원=1000, 10만원=10),"p":담보별 월 보험료(원, 숫자)}]}
 규칙: 이름 · 주민번호 · 연락처는 넣지 않는다. 적힌 숫자만 옮기고 추측하지 않는다. 납입면제 등 보험료가 0이면 p=0.`,{images:imgs.length?imgs:undefined,maxTokens:12000});
-      const items=(j.items||[]).filter(x=>x&&x.n).map(x=>({n:String(x.n).trim(),a:+x.a||0,p:+x.p||0}));
+      const items=(j.items||[]).filter(x=>x&&x.n).map(x=>{const a=normAmt(x.a);return{n:String(x.n).trim(),a:typeof a==='number'?a:+a||0,p:premOf(x.p)}});/* v163 「3,500」처럼 쉼표가 있으면 0원이 되어 1위로 나오던 것 */
       if(!items.length)throw new Error('담보를 찾지 못했습니다');
-      d.cos.push({id:uid(),co:String(j.co||f.name).trim(),nm:String(j.nm||'').trim(),t:String(j.t||'').trim(),age:j.age||'',sex:j.sex||'',tot:+j.tot||items.reduce((s,x)=>s+x.p,0),items,src:f.name});
+      d.cos.push({id:uid(),co:String(j.co||f.name).trim(),nm:String(j.nm||'').trim(),t:String(j.t||'').trim(),age:j.age||'',sex:j.sex||'',tot:premOf(j.tot)||items.reduce((s,x)=>s+x.p,0),items,src:f.name});
       PC.msg=`${f.name}: 담보 ${items.length}개 읽음`}catch(e){PC.msg=`${f.name}: 읽지 못했습니다 — ${e.message||e}`}}
   const ag=new Set(d.cos.map(c=>c.age+c.sex)),ts=new Set(d.cos.map(c=>c.t));
   if(ag.size>1||ts.size>1)PC.msg+=' · ⚠️ 설계서끼리 나이 · 성별 · 고지유형이 다릅니다. 같은 조건끼리 비교하세요.';
@@ -5730,8 +5746,8 @@ function vTools(){
   /* 계산기 */
   v.querySelectorAll('[data-ca]').forEach(el=>el.oninput=el.onchange=()=>{CA[el.dataset.ca]=el.value;drawCalc()});
   /* v155 원 단위 칸: 칸을 벗어나면 쉼표(3,000,000) — 계산은 dg()가 쉼표를 빼고 읽음 */
-  v.querySelectorAll('[data-ca]').forEach(el=>{if(!['pa','pb','rf','rm','cd','sc','s5','rl','rp','da','la'].includes(el.dataset.ca))return;
-    const fmt=()=>{const s=String(el.value||'').replace(/[,\s]/g,'');if(/^\d+$/.test(s)){el.value=(+s).toLocaleString('ko-KR');CA[el.dataset.ca]=el.value}};fmt();el.addEventListener('blur',fmt)});
+  v.querySelectorAll('[data-ca]').forEach(el=>{if(!CAWON.includes(el.dataset.ca))return;
+    const fmt=()=>{let s=String(el.value||'').replace(/[,\s]/g,'');if(/^\d[\d.억만천백십]*원?$/.test(s)&&/[억만천백십]/.test(s))s=String(premOf(s));if(/^\d+$/.test(s)){el.value=(+s).toLocaleString('ko-KR');CA[el.dataset.ca]=el.value}};fmt();el.addEventListener('blur',fmt)});
   drawCalc();
   /* 카톡 문구 */
   v.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{MSG.k=b.dataset.tpl;$('#tMsg').outerHTML=msgHTML();bindMsg()});bindMsg();
