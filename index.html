@@ -1212,8 +1212,9 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
       case '2a': return kind === 'etcIn' ? total * 0.9 : per(0, 10000);
       case '2b': return kind === 'etcIn' ? total * 0.8 : per(0.2, 10000);
       case '3': {
-        if (kind === 'dosu') return Math.min(per(0.3, 20000), 3500000) * (count > 50 ? 50 / count : 1);
-        if (kind === 'inj') return Math.min(per(0.3, 20000), 2500000) * (count > 50 ? 50 / count : 1);
+        /* v164 50회까지만 센 뒤 금액 한도(전엔 한도로 자른 금액을 횟수 비율로 한 번 더 줄여 실제보다 적게 나옴) */
+        if (kind === 'dosu') return Math.min(per(0.3, 20000) * Math.min(1, 50 / count), 3500000);
+        if (kind === 'inj') return Math.min(per(0.3, 20000) * Math.min(1, 50 / count), 2500000);
         if (kind === 'mri') return Math.min(per(0.3, 20000), 3000000);
         return kind === 'etcIn' ? total * 0.8 : per(0.2, 10000);
       }
@@ -1293,21 +1294,26 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
   function parseAmount(s) {
     // "3,000만원", "1억", "5천만원", "30,000원", "10만"
     const t = String(s).replace(/\s/g, '');
-    let m = t.match(/(\d[\d,]*)억(\d[\d,]*)?(천)?만?/);
-    if (m) return num(m[1]) * 1e8 + (m[2] ? num(m[2]) * (m[3] ? 1e7 : 1e4) : 0);
-    m = t.match(/(\d+)천(\d)백만/); if (m) return num(m[1]) * 1e7 + num(m[2]) * 1e6; /* v163 「2천5백만」 「5백만」 */
-    m = t.match(/(\d+)천(\d{3})만/); if (m) return num(m[1]) * 1e7 + num(m[2]) * 1e4;
-    m = t.match(/(\d[\d,]*)천만/); if (m) return num(m[1]) * 1e7;
-    m = t.match(/(\d+)백만/); if (m) return num(m[1]) * 1e6;
-    m = t.match(/(\d[\d,]*)만/); if (m) return num(m[1]) * 1e4;
+    /* v164 억 → 만 → 원 순서로 찾고, 만 앞은 「2천5백」 「1.5」 「3,000」 모두 읽음(전엔 1억2천5백만=1억2천, 1.5억=5억, 1만5천원=1만) */
+    const f = x => parseFloat(String(x).replace(/,/g, '')) || 0, N = '\\d[\\d,]*(?:\\.\\d+)?';
+    const MAN = `(?:(${N})천)?(?:(${N})백)?(${N})?만`, man = (a, b, c) => f(a) * 1000 + f(b) * 100 + f(c);
+    const tail = s => { const w = s.match(/^(?:(\d)천)?(?:(\d)백)?(\d[\d,]*)?원/); return w ? f(w[1]) * 1000 + f(w[2]) * 100 + f(w[3]) : 0; };
+    let m = t.match(new RegExp(`(${N})억`));
+    if (m) {
+      const r = t.slice(m.index + m[0].length), x = r.match(new RegExp('^' + MAN)), y = !x && r.match(/^(\d[\d,]{2,})(?![\d년세일회종])/);
+      return Math.round(f(m[1]) * 1e8 + (x ? man(x[1], x[2], x[3]) * 1e4 + tail(r.slice(x[0].length)) : y ? f(y[1]) * 1e4 : 0));
+    }
+    m = t.match(new RegExp(`(?=\\d)${MAN}`));
+    if (m) return Math.round(man(m[1], m[2], m[3]) * 1e4 + tail(t.slice(m.index + m[0].length)));
     m = t.match(/(\d[\d,]{3,})원?/); if (m) return num(m[1]);
+    m = t.match(/(?:(\d)천)?(?:(\d)백)?원/); if (m && (m[1] || m[2])) return tail(m[0]);
     return 0;
   }
 
   const INSURERS_LONG_FIRST = INSURERS.slice().sort((a, b) => b.length - a.length); // KDB생명이 DB생명으로 잡히지 않게
   const findInsurer = line => INSURERS_LONG_FIRST.find(n => line.includes(n));
   const COMPANY_NORM = { 'DB손보': 'DB손해보험', 'KB손보': 'KB손해보험', '한화손보': '한화손해보험', '롯데손보': '롯데손해보험', 'NH농협손보': 'NH농협손해보험', '농협손보': 'NH농협손해보험', '하나손보': '하나손해보험' };
-  const AMOUNT_ONLY = /^[\d,]+\s*(억)?\s*[\d,]*\s*(천만|만|천\s*\d\s*백\s*만|천\s*\d{3}\s*만|백\s*만)?\s*원?$/;
+  const AMOUNT_ONLY = /^[\d,]+\s*(억)?\s*[\d,]*\s*(천만|만|천\s*\d\s*백\s*만|천\s*\d{3}\s*만|백\s*만)?\s*원?$|^(?:\d[\d,]*(?:\.\d+)?\s*[억천백만]+\s*)+(?:[\d,]+)?\s*원?$/;
   const stripDate = s => s.replace(/(19|20)\d{2}[.\-\/년\s]*\d{1,2}[.\-\/월\s]*\d{1,2}일?/g, '');
 
   function parseCoverageText(text) {
@@ -1481,7 +1487,8 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
     // 7일 이상 계속 치료: 같은 상병(3자리) 외래, 14일 이내 간격으로 이어진 내원일수 합 ≥ 7
     const out5 = visits.filter(v => v.date >= y5 && v.type !== '입원' && hospClass(v.hosp) !== '약국' && v.code);
     const eps7 = chainEpisodes(out5, v => code3(v.code), v => v.date, v => v.date, 14)
-      .map(ep => ({ ep, cnt: ep.items.reduce((s, v) => s + (num(v.days) || 1), 0) })).filter(x => x.cnt >= 7);
+      .map(ep => { const by = {}; ep.items.forEach(v => { by[v.date] = Math.max(by[v.date] || 0, num(v.days) || 1); }); /* v164 같은 날 여러 곳 = 1일 */
+        return { ep, cnt: Object.values(by).reduce((a, b) => a + b, 0) }; }).filter(x => x.cnt >= 7);
     // 5년 합산: 같은 상병으로 간 날을 5년 전체에서 합쳐 7일 이상(띄엄띄엄 간 것 포함) — 보수적 확인용
     const in7 = new Set(eps7.map(x => x.ep.key)), sum7 = {};
     out5.forEach(v => { const k = code3(v.code); if (!k || in7.has(k)) return; const o = sum7[k] = sum7[k] || { k, dis: v.disease || '', days: new Set(), first: v.date, last: v.date }; o.days.add(v.date); if (v.date < o.first) o.first = v.date; if (v.date > o.last) o.last = v.date; });
@@ -1561,7 +1568,7 @@ tr.d-flash td{animation:dfl 1.8s ease-out} @keyframes dfl{from{background:var(--
     dental.push({ q: '현재 틀니 사용 · 빠진 치아(결손치) · 임플란트 · 브릿지 등 보철', hits: dH(dv.filter(v => /^K08/.test(c3(v))), pro), level: 'check',
       memo: '현재 상태는 심평원 자료로 알 수 없고 비급여 보철(임플란트 · 크라운 등)은 기록에 없음 → 고객에게 직접 확인' });
     const dv1 = dv.filter(v => v.date >= y1);
-    dental.push({ q: '(간편형) 최근 1년 이내 치과 치료 · 투약 · 치료가 필요하다는 진단', hits: dH(dv1, dd.filter(d => d.date >= y1)), level: dv1.length ? 'yes' : 'no',
+    dental.push({ q: '(간편형) 최근 1년 이내 치과 치료 · 투약 · 치료가 필요하다는 진단', hits: dH(dv1, dd.filter(d => d.date >= y1)), level: (dv1.length || dd.some(d => d.date >= y1)) ? 'yes' : 'no',
       memo: '스케일링 · 검진만 받은 경우 포함되는지는 청약서 문구로 확인' });
     // 치매보험 (사전 180행: KB손보 안내 문구 · 현장 정보 — 상품마다 다름)
     const isCog = v => anyRange(v.code, [['F00', 'F03'], ['G30', 'G31']]) || /^(F067|R41)/.test(c3(v));
@@ -2197,8 +2204,9 @@ function ageOf(bs,ts){const b=pd(normBirth(bs)),t=pd(normBirth(ts))||new Date();
 const ageNum=()=>{const a=ageInfo();return a?a.man:+S.info.age||0};
 const ageTxt=()=>{const a=ageInfo();return a?`${a.birth.replace(/-/g,'.')}생 · 만 ${a.man}세 (보험나이 ${a.ins}세 · 상령일 ${a.sang})`:(S.info.age?`${S.info.age}세`:'')};
 function ages(p){const a=ageNum();if(!a)return null;const t=String(p.term||''),y=yrsSince(p.start),st=a-(y>0?Math.floor(y):0);
-  const pm=t.match(/(\d+)\s*년\s*납/),em=t.match(/(\d+)\s*세/),ey=t.match(/(\d+)\s*년\s*(만기)?\s*$/);
-  return{pay:pm?st+(+pm[1]):null,end:/종신/.test(t)?999:em?+em[1]:ey?st+(+ey[1]):null}}
+  /* v164 「60세납 90세만기」는 60세까지 냄 · 90세까지 보장(전엔 60세를 만기로 봤음) */
+  const pm=t.match(/(\d+)\s*년\s*납/),ps=t.match(/(\d+)\s*세\s*(?:까지\s*)?납/),em=t.match(/(\d+)\s*세(?!\s*(?:까지\s*)?납)/),ey=t.match(/(\d+)\s*년\s*(만기)?\s*$/);
+  return{pay:pm?st+(+pm[1]):ps?+ps[1]:null,end:/종신/.test(t)?999:em?+em[1]:ey?st+(+ey[1]):null}}
 function premSum(f){return S.pol.reduce((s,p)=>s+(f(p)&&live(p)?(+p.prem||0):0),0)}
 function covVal(c,f){let s=0,txt='';for(const[k,v]of Object.entries(c[3])){const p=S.pol.find(q=>q.id===k);if(!p||!f(p))continue;const n=numOf(v);if(isNaN(n))txt=String(v);else s+=n}return{s,txt}}
 const fmtAmt=v=>v.txt&&!v.s?v.txt:(v.s?won(v.s):'–');
@@ -4671,6 +4679,9 @@ function renderAlerts(){
     }
     const old80=nw.map(p=>[p,ages(p)]).filter(([,a])=>a?.pay>=80);
     if(old80.length)A.push(['warn','고령까지 납입',old80.map(([p,a])=>`${no(pidx(p.id))} ${a.pay}세까지`).join(' · ')+' 보험료를 냅니다. 은퇴 뒤에도 낼 수 있는지, 더 짧은 납입기간(10 · 15년납)도 비교해 보세요.']);
+    /* v164 납입 년수를 모르면 신규의 「앞으로 낼 보험료」가 0원으로 더해져 합계가 적게 나옴 */
+    const noM=nw.filter(p=>(+p.prem||0)>0&&!months(p.term)&&!(nOf(p.remain)>0));
+    if(noM.length)A.push(['warn','앞으로 낼 보험료에서 빠진 신규',noM.map(p=>`${no(pidx(p.id))}(${p.term||'납입기간 없음'})`).join(' · ')+' — 납입 년수를 알 수 없어 총 납입예정에 0원으로 들어갔습니다. 3단계 납입기간을 「20년납 90세만기」처럼 적어 주세요(60세납 · 전기납은 실제로 내는 년수로).']);
     if(nw.some(p=>tags(p).includes('무해지'))) A.push(['','무해지 · 해약환급금','납입 기간 중 해지하면 환급금이 없거나 적습니다.']);
     const miss=nw.filter(p=>!(p.guide?.rows?.length)&&GUIDE.filter(([k])=>!p.guide?.[k]).length>=5);
     if(miss.length) A.push(['','신규 조건 비어 있음',miss.map(p=>no(pidx(p.id))).join(' ')+' 의 갱신·면책·환급금 조건이 대부분 비어 있습니다. 제안서 전체 쪽을 읽혀 주세요.']);
@@ -5024,8 +5035,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v163 · 2026.12.25';
+const APPVER='v164 · 2026.12.26';
 const UPDATES=[
+  ['2026.12.26','v164 청구 화면 금액 읽기(1억2천5백만원 · 1.5억 · 1만5천원) · 실손 3세대 비급여 50회 넘을 때 계산 · 같은 날 여러 병원은 치료 1일 · 60세납 90세만기 만기 나이 바로잡음 · 납입 년수를 모르는 신규 알림'],
   ['2026.12.25','v163 알릴의무 3개월 기간을 월말에도 맞게(5/31이면 2/28부터) · 계산기와 실손 비교에 「3만5천원」처럼 적어도 계산 · 보험료 비교에서 이름이 비슷한 담보가 합계에서 빠지던 것 고침'],
   ['2026.12.24','v162 간병인 질병 · 상해 일당이 한 줄로 더해지던 오류 수정(예전 고객은 점검 알림으로 확인) · 옛 백업이 최신 기록을 덮지 않음 · 열어 보기만 하면 마지막 수정 시각 그대로 · 지운 고객이 되살아나지 않음 · 저장 공간이 가득 차면 알림'],
   ['2026.12.23','v161 금액을 「1만5천원」 「1천만원+500만원」 「1일당 3만원」처럼 적어도 숫자로 바꿔 합계에 넣음 · 합계에 못 더한 금액은 알림에 표시'],
