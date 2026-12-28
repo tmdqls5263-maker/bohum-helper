@@ -2055,6 +2055,9 @@ const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const no=i=>CIRC[i]||('('+(i+1)+')');
 const pidx=id=>S.pol.findIndex(p=>p.id===id);
 const tags=p=>(p.note||'').split(',').map(t=>t.trim()).filter(Boolean);
+/* v166 비고를 「갱신형」 「10년갱신」 「납입 완료」 「환급미지급」처럼 적어도 같은 뜻으로 봄(전엔 「갱신」과 글자가 똑같을 때만 경고가 나왔음). 「비갱신」은 갱신 아님 */
+const TAGRE={갱신:/(^|[^비])갱신/,무해지:/무해지|환급금?미지급|미지급형/,간편:/간편|유병자/,납입완료:/^납입완료/,운전자:/운전자/,계약자다름:/계약자(다름|상이)/,저축:/저축/,'옛 실손':/옛실손/,단체:/단체/};
+const hasT=(p,k)=>tags(p).some(t=>TAGRE[k].test(t.replace(/\s/g,'')));
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const norm=s=>String(s||'').replace(/[\s·.,()\[\]\-~_/]/g,'').toLowerCase();
 /* 같은 담보인지 비교하는 열쇠: 지급 조건만 다른 꼬리말(동일질병당 연간 1회한 · 최초 1회 · 갱신형 · 특약 등)은 떼고,
@@ -2162,7 +2165,7 @@ function mergePol(ki,di){
   const keep=S.pol[ki],drop=S.pol[di]; if(!keep||!drop||ki===di)return;
   ['co','nm','term','start','end'].forEach(k=>{if(!keep[k]&&drop[k])keep[k]=drop[k]});
   if(!(+keep.prem)&&+drop.prem)keep.prem=drop.prem; if(!(+keep.remain)&&+drop.remain)keep.remain=drop.remain;
-  const t=[...new Set([...tags(keep),...tags(drop)])]; keep.note=t.join(','); keep.done=t.includes('납입완료');
+  const t=[...new Set([...tags(keep),...tags(drop)])]; keep.note=t.join(','); keep.done=hasT(keep,'납입완료');
   keep.guide=keep.guide||{}; Object.entries(drop.guide||{}).forEach(([k,v])=>{if(v&&!keep.guide[k])keep.guide[k]=v});
   S.cov.forEach(c=>{const v=c[3][drop.id];if(v!==undefined&&(c[3][keep.id]===undefined||c[3][keep.id]===''))c[3][keep.id]=v;delete c[3][drop.id]});
   chgDrop(drop.id); S.pol.splice(di,1); toast(`${no(di)}를 ${no(ki)}에 합쳤습니다`);
@@ -2175,17 +2178,20 @@ function numOf(v){if(typeof v==='number')return v;const s=String(v??'').replace(
 let openCov=-1, pending=null, files=[], ctl=null;
 
 function opinion(p){
-  const t=tags(p);
   if(p.act==='신규') return null;
-  if(p.done||t.includes('납입완료')) return ['keep','유지 권장','납입완료 · 해지해도 아낄 보험료가 없음'];
-  if(t.includes('옛 실손')) return ['keep','유지 권장','옛 실손은 다시 가입할 수 없음'];
-  if(/실손/.test(p.nm||'')&&p.start&&p.start<'2017-04-01') return ['keep','유지 권장',(p.start<'2009-10-01'?'1세대':'2세대')+' 실손 · 해지하면 같은 조건으로 다시 가입할 수 없음'];
-  if(t.includes('저축')) return ['keep','유지 권장','저축성 · 중도 해지 시 손실'];
-  if(t.includes('갱신')) return ['cut','해지 검토','갱신 때 보험료가 오를 수 있음 · 신규와 중복 확인'];
-  if(t.includes('운전자')&&S.pol.some(q=>q.act==='신규'&&tags(q).includes('운전자'))) return ['cut','해지 검토','신규 운전자보험과 중복'];
+  if(p.done||hasT(p,'납입완료')) return ['keep','유지 권장','납입완료 · 해지해도 아낄 보험료가 없음'];
+  if(hasT(p,'옛 실손')) return ['keep','유지 권장','옛 실손은 다시 가입할 수 없음'];
+  const sil=/실손|실비/.test(p.nm||'');
+  if(sil&&p.start&&p.start<'2017-04-01') return ['keep','유지 권장',(p.start<'2009-10-01'?'1세대':'2세대')+' 실손 · 해지하면 같은 조건으로 다시 가입할 수 없음'];
+  if(hasT(p,'단체')||/단체/.test(p.nm||'')) return ['keep','유지 권장','단체보험 · 개인이 따로 해지할 필요가 없는 경우가 많음(퇴직 때 끝나는지 확인)'];
+  if(hasT(p,'저축')) return ['keep','유지 권장','저축성 · 중도 해지 시 손실'];
+  /* v166 3세대 이후 실손은 모두 갱신형이라 「해지 검토」로 나오던 것 → 신규에 실손이 없으면 병원비 보장이 비므로 먼저 확인 */
+  if(sil) return ['check','확인 필요',S.pol.some(q=>q.act==='신규'&&/실손|실비/.test(q.nm||''))?'신규에도 실손이 있음 · 실손은 여러 개여도 실제 병원비만큼만 나옴':'실손 · 해지하면 병원비 보장이 비므로 대신할 실손이 있는지 먼저 확인'];
+  if(hasT(p,'갱신')) return ['cut','해지 검토','갱신 때 보험료가 오를 수 있음 · 신규와 중복 확인'];
+  if(hasT(p,'운전자')&&S.pol.some(q=>q.act==='신규'&&hasT(q,'운전자'))) return ['cut','해지 검토','신규 운전자보험과 중복'];
   return ['check','확인 필요','해약환급금 · 사라지는 보장 확인'];
 }
-const live=p=>!(p.done||tags(p).includes('납입완료'));
+const live=p=>!(p.done||hasT(p,'납입완료'));
 /* 나이 · 기간 계산 (상담일 기준, 신규는 가입일이 없으면 지금 나이에서 시작) */
 const yrsSince=d=>{if(!d)return null;const a=new Date(d),b=new Date(S.info.date||Date.now());return isNaN(a)?null:(b-a)/31557600000};
 const addDays=(d,n)=>{const x=new Date(d);if(isNaN(x))return '';x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
@@ -2263,7 +2269,7 @@ function renderChrome(id){
 function drawSum(){
   const rem=REMODEL(),n=k=>S.pol.filter(p=>p.act===k).length,now=premSum(isOld),after=premSum(isAfter),d=after-now,a=ageInfo();
   $('#sumbar').innerHTML=`<span class="who">${esc(S.info.name||'고객 이름 없음')}${ageNum()?` <span class="sub">${esc([S.info.sex,a?a.birth.replace(/-/g,'.')+'생':'','만 '+ageNum()+'세'+(a?` (보험나이 ${a.ins}세)`:'')].filter(Boolean).join(' · '))}</span>`:''}</span>
-    <span><span class="k">계약</span>${rem?`유지 ${n('유지')} · 해지 ${n('해지')} · 신규 ${n('신규')}`:`${S.pol.length}건`}</span>
+    <span><span class="k">계약</span>${rem?`유지 ${n('유지')} · 해지 ${n('해지')} · 신규 ${n('신규')}`:`${S.pol.filter(isOld).length}건`}</span>
     <span><span class="k">월보험료</span><b class="num">${won(now)}</b>${rem?`<span class="arrow">→</span><b class="num">${won(after)}</b> <span class="delta ${d>0?'up':d<0?'down':''} num">${d?(d>0?'+':'−')+won(Math.abs(d)):'변동 없음'}</span>`:''}원</span>`;
 }
 
@@ -3285,7 +3291,7 @@ function vPol(){
   v.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{S.pol[b.dataset.i].act=b.dataset.act;render()});
   v.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chgApply(b.dataset.chg,b.dataset.m));
   v.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{POLF=b.dataset.pf;render()});
-  v.querySelectorAll('input[data-k]').forEach(el=>el.onchange=()=>{const p=S.pol[el.dataset.i];p[el.dataset.k]=el.dataset.k==='prem'?(/[억만천백]/.test(el.value)?premOf(el.value):+el.value.replace(/[^\d]/g,'')||0):el.value;if(el.dataset.k==='note')p.done=tags(p).includes('납입완료');S.example=false;render()});
+  v.querySelectorAll('input[data-k]').forEach(el=>el.onchange=()=>{const p=S.pol[el.dataset.i];p[el.dataset.k]=el.dataset.k==='prem'?(/[억만천백]/.test(el.value)?premOf(el.value):+el.value.replace(/[^\d]/g,'')||0):el.value;if(el.dataset.k==='note')p.done=hasT(p,'납입완료');S.example=false;render()});
   v.querySelectorAll('[data-mg]').forEach(s=>s.onchange=()=>{if(s.value!==''){mergePol(+s.value,+s.dataset.mg);render()}});
   v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제';b.classList.remove('ghost');return}const p=S.pol[+b.dataset.del];S.pol.splice(+b.dataset.del,1);S.cov.forEach(c=>delete c[3][p.id]);chgDrop(p.id);render()});
   $('#addOld').onclick=()=>{const k=S.pol.findIndex(p=>p.act==='신규');S.pol.splice(k<0?S.pol.length:k,0,{id:uid(),act:'유지',co:'',nm:'새 기존 계약',term:'',prem:0,note:'',guide:{}});render()};
@@ -3500,18 +3506,18 @@ function gm(p,k){
     {k:'주요 보장',v:top.map(c=>`${c.kids.length?short(c)+' 통합한도':c.nm} ${amtTxt(c)}`).join(' · ')||NOPROP},
     ...lims.map(c=>({k:`${short(c)} · 통합한도 ${amtTxt(c)}`,v:c.kids.map(k=>`${k.nm} ${amtTxt(k)}`).join(' · ')})),
     {k:'기간 · 환급금',v:[g.period||t,g.refund].filter(Boolean).join(' · ')||NOPROP},
-    {k:'갱신',v:g.renew||(tags(p).includes('갱신')?'갱신형 담보 있음 · 주기는 '+NOPROP:'')},
+    {k:'갱신',v:g.renew||(hasT(p,'갱신')?'갱신형 담보 있음 · 주기는 '+NOPROP:'')},
     {k:'보장 시작 · 감액',v:[g.start,g.reduce].filter(Boolean).join(' · ')||NOPROP},
     {k:'한도',v:g.limits||''},
     {k:'납입면제',v:g.waiver||NOPROP}].filter(r=>r.v);
-  const cautions=(g.cautions&&g.cautions.length)?g.cautions:[g.caution,tags(p).includes('갱신')?'!갱신 때 보험료가 오를 수 있습니다.':'',
+  const cautions=(g.cautions&&g.cautions.length)?g.cautions:[g.caution,hasT(p,'갱신')?'!갱신 때 보험료가 오를 수 있습니다.':'',
     ...lims.map(c=>`${short(c)} ${amtTxt(c)}원은 한 번에 받는 금액이 아니라, 항목별 금액을 받을 때마다 차감되는 전체 한도입니다.`)].filter(Boolean);
   return{co:g.coName||p.co||'보험사',sub:g.sub||p.nm||'',focus:g.focus||'',cover:g.cover||t.replace(/\d+\s*(?:년|세)\s*납\s*|전기납\s*|일시납\s*/,'').trim()||'-',
     pay:g.pay||(t.match(/\d+\s*(?:년|세)\s*납|전기납|일시납/)||[''])[0]||'-',rows,cautions,call:g.call||'',color:g.color||GCOL[k%GCOL.length]}}
 const GLOSS=[['면책기간','가입 후 일정 기간 보장되지 않는 기간입니다. 예) 암 90일.'],['감액기간','가입 후 일정 기간 보험금의 일부만 받는 기간입니다. 예) 1년 안 50%.'],['무해지 · 미지급형','보험료를 내는 도중 해지하면 돌려받는 돈이 없는 대신 보험료가 저렴합니다.'],['부담보','특정 부위 · 질병을 정해진 기간 보장하지 않는 조건입니다.'],['1~5종 수술','수술 크기에 따라 1종(작은 수술)~5종(큰 수술)으로 나눠 종별로 정해진 금액을 받습니다.'],['갱신형','정해진 기간마다 보험료를 다시 계산합니다. 나이가 들수록 보통 오릅니다.'],['유사암','갑상선암 · 기타피부암 · 제자리암 · 경계성종양 등 치료가 비교적 쉬운 암입니다.'],['비급여','건강보험이 적용되지 않아 전액 본인이 부담하는 치료입니다.'],['납입면제','정해진 사유가 생기면 이후 보험료를 내지 않아도 보장이 이어집니다. 회사마다 사유가 다릅니다.'],['예금자보호','보험회사별 1인당 1억원까지 보호됩니다. 해약환급금과 사고보험금은 각각 따로 계산합니다.']].map(([k,v])=>({k,v}));
 function gdef(){
   const nw=newPols(),nm=a=>a.map(p=>p.guide?.coName||p.co).join(' · ');
-  const ren=nw.filter(p=>tags(p).includes('갱신')),nf=nw.filter(p=>tags(p).includes('무해지')),kp=nw.filter(p=>tags(p).includes('간편')),d=S.info.date||'';
+  const ren=nw.filter(p=>hasT(p,'갱신')),nf=nw.filter(p=>hasT(p,'무해지')),kp=nw.filter(p=>hasT(p,'간편')),d=S.info.date||'';
   return{
     remember:['새 보험이 **승인 · 확정된 뒤에** 기존 보험을 정리합니다. 먼저 해지하면 거절되었을 때 보장이 비거나 다시 가입하기 어려울 수 있습니다.',
       '가입 직후에는 보장이 바로 시작되지 않거나 일부만 나오는 담보가 있습니다(면책 · 감액 기간). 계약별 안내에서 확인하세요.',
@@ -3725,7 +3731,7 @@ function flowSteps(){const i=S.info,N=meetNums(),a=ageInfo(),nm=(i.name||'고객
   F.push({id:'cov',tag:'점검',t:'보장 점검 — 잘 준비된 것 · 부족한 것',say:['먼저 잘 준비돼 있는 보장부터 보겠습니다.',has.length?`핵심 보장 중 ${has.slice(0,4).map(([n,v])=>n+' '+(v.s?won(v.s)+'만':v.txt)).join(', ')}이(가) 준비돼 있습니다.`:'',no.length?`반면 ${no.slice(0,3).map(([n])=>n).join(', ')}은(는) 지금 가입돼 있지 않습니다.`:'','충분한지는 고객님 상황(소득 · 가족 · 치료비)에 따라 다르니 같이 판단해 보시죠.'].filter(Boolean),
     ck:['잘 준비된 보장 먼저 말하기','부족 · 미가입 보장 짚기(겁주지 않기)','진단비 · 치료비 · 실손 역할 차이 설명'],go:['coverage','5. 담보 비교 · 요약 리포트']});
   if(rem&&cuts.length)F.push({id:'cut',tag:'판단',t:'기존 계약 정리 설명',say:[`정리를 검토할 계약은 ${cuts.length}건입니다. 계약마다 이유를 말씀드릴게요.`,...cuts.map(p=>{const op=opinion(p);return `· ${p.co} ${p.nm}${op?' — '+op[2]:''}`}),'해지하시면 낸 보험료보다 돌려받는 돈이 적을 수 있고, 나이 · 건강 때문에 같은 조건으로 다시 가입하지 못할 수 있습니다.','그래서 새 보험이 승인되고 보장이 시작된 뒤에 정리하시는 순서로 진행합니다.'],
-    ck:['해약환급금(낸 돈 vs 받을 돈) 숫자로 보여 주기','해지 불이익(재가입 · 면책 · 감액 다시 시작) 설명',...cuts.filter(p=>{const op=opinion(p);return op&&op[0]==='keep'}).map(p=>`<span class="fl-warn">${esc(p.co+' '+p.nm)}: 도우미 의견은 유지 — 불이익 꼭 설명</span>`)],go:['policies','3. 유지/해지']});
+    ck:['해약환급금(낸 돈 vs 받을 돈) 숫자로 보여 주기','해지 불이익(재가입 · 면책 · 감액 다시 시작) 설명',...cuts.filter(p=>{const op=opinion(p);return op&&op[0]==='keep'}).map(p=>({warn:`${p.co} ${p.nm}: 도우미 의견은 유지 — 불이익 꼭 설명`}))],go:['policies','3. 유지/해지']});
   if(rem&&nws.length){const rn=nws.some(p=>/(^|[^비])갱신/.test(tags(p).join(' '))),mh=nws.some(p=>/무해지|미지급/.test(tags(p).join(' ')+p.nm));
     F.push({id:'new',tag:'제안',t:'새 보험 설명',say:[...nws.map(p=>`· ${p.co} ${p.nm} — 월 ${won(+p.prem||0)}원${p.term?' · '+p.term:''}`),`보험료는 월 ${won(N.now)}원에서 ${won(N.after)}원으로, 월 ${sgn(N.d)}원(연 ${sgn(N.d*12)}원) 달라집니다.`,rn?'갱신형 담보는 정해진 때마다 보험료를 다시 계산해서 오를 수 있습니다.':'',mh?'해약환급금이 없거나 적은 형태라, 납입 중에 해지하시면 돌려받는 돈이 없거나 적습니다.':'','자세한 보장 조건과 지급하지 않는 경우는 상품설명서와 약관으로 같이 확인하겠습니다.'].filter(Boolean),
       ck:['상품설명서 · 약관 주요 내용 설명','갱신 · 환급금 형태 설명','보장 시작일 · 면책(예: 암 90일) · 감액 기간 설명','월 · 연 보험료 증감 숫자로 말하기'],go:['guide','6. 신규가입 안내']})}
@@ -3745,14 +3751,18 @@ function flowObj(){const N=meetNums(),rem=N.rem;
     ['“다른 데서 알아볼게요”',[['공감','비교해 보시는 게 좋습니다.'],['확인','비교하실 때는 같은 보장 · 같은 기간 · 같은 금액으로 보셔야 정확합니다.'],['제안','오늘 표를 드릴 테니 비교하실 때 기준으로 쓰세요(다른 회사 · 설계사를 깎아내리지 않기).']]],
     ['“보험 별로 안 좋아해요 / 안 믿어요”',[['공감','그렇게 느끼실 수 있어요. 예전에 불편한 일이 있으셨나요?'],['확인','보험금 받을 때 어떤 점이 걱정되세요?'],['제안','지급하는 경우와 안 하는 경우를 약관으로 그대로 보여 드리겠습니다.']]],
     ['“이미 보험 충분히 있어요”',[['공감','잘 준비해 두셨네요.'],['확인','지금 보험으로 어떤 병에 얼마가 나오는지 같이 확인해 보실래요?'],['제안','충분하면 그대로 두시면 됩니다. 부족한 곳이 있을 때만 말씀드릴게요.']]]]}
-function vFlow(tabs){const F=flowSteps();if(flStep>=F.length)flStep=F.length-1;const s=F[flStep],CK=S.flowCk||{};
-  const ok=st=>st.ck.length&&st.ck.every((_,j)=>CK[st.id+':'+j]);
+/* v166 체크를 몇 번째 줄인지로 기억해서 확인사항 메모를 더하면 엉뚱한 줄이 체크되던 것 → 줄 글로 기억. 예전 번호 기록은 처음 열 때 한 번 옮김 */
+const ckTxt=x=>typeof x==='string'?x:x.warn,ckKey=(st,x)=>st.id+'|'+ckTxt(x);
+function vFlow(tabs){const F=flowSteps();if(flStep>=F.length)flStep=F.length-1;
+  if(Object.keys(S.flowCk||{}).some(k=>/^[a-z]+:\d+$/.test(k))){const o={};Object.entries(S.flowCk).forEach(([k,v])=>{const m=k.match(/^([a-z]+):(\d+)$/);if(!m){o[k]=v;return}const st=F.find(x=>x.id===m[1]),x=st?.ck[+m[2]];if(x&&v)o[ckKey(st,x)]=true});S.flowCk=o;save()}
+  const s=F[flStep],CK=S.flowCk||{};
+  const ok=st=>st.ck.length&&st.ck.every(x=>CK[ckKey(st,x)]);
   $('#view').innerHTML=`<section class="panel"><div class="row"><h2>상담 자료 · ${esc(S.info.name||'고객')} 님</h2></div>${tabs}
     <p class="note">고객 자료로 만든 <b>상담 진행 순서</b>입니다(설계사용 · 화면으로 보며 진행). 문구는 그대로 읽기보다 고객에 맞게 바꿔 말하세요. 체크는 이 고객 기록에 저장됩니다.</p>
     <div class="fl-wrap"><ol class="fl-list" aria-label="상담 단계">${F.map((x,k)=>`<li class="${ok(x)?'fl-ok':''}"><button type="button" data-fl="${k}" ${k===flStep?'aria-current="step"':''}><span class="fl-n">${ok(x)?'✓':k+1}</span><span>${esc(x.t)}</span><span class="fl-st">${esc(x.tag)}</span></button></li>`).join('')}</ol>
     <div class="fl-card"><div class="fl-top"><span class="fl-k">지금 단계 ${flStep+1} / ${F.length} · ${esc(s.tag)}</span><span class="btns"><button type="button" id="flPrev" ${flStep?'':'disabled'}>← 이전</button><button type="button" class="primary" id="flNext" ${flStep<F.length-1?'':'disabled'}>다음 단계 →</button></span></div>
       <h3>${esc(s.t)}</h3><div class="fl-lab">이렇게 말해 보세요</div><div class="fl-say">${s.say.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
-      <div class="fl-lab">체크</div><ul class="fl-ck">${s.ck.map((x,j)=>{const k=s.id+':'+j;return `<li class="${CK[k]?'done':''}"><label><input type="checkbox" data-fk="${k}" ${CK[k]?'checked':''}><span>${/^<span/.test(x)?x:esc(x)}</span></label></li>`}).join('')}</ul>
+      <div class="fl-lab">체크</div><ul class="fl-ck">${s.ck.map(x=>{const k=ckKey(s,x),t=esc(ckTxt(x));return `<li class="${CK[k]?'done':''}"><label><input type="checkbox" data-fk="${esc(k)}" ${CK[k]?'checked':''}><span>${x.warn?`<span class="fl-warn">${t}</span>`:t}</span></label></li>`}).join('')}</ul>
       ${s.go?`<p style="margin:12px 0 0"><button type="button" class="ghost" data-go="${s.go[0]}">보여 줄 화면: ${esc(s.go[1])} →</button></p>`:''}</div></div>
     <div class="fl-obj"><h3>고객 반대 처리 가이드 <small class="note">공감 → 확인 → 제안 · 재촉 · 단정 · 비방 금지</small></h3>${flowObj().map(([q,a])=>`<details><summary>${esc(q)}</summary><div>${a.map(([k,v])=>`<div><b class="s">${k}</b> ${esc(v)}</div>`).join('')}</div></details>`).join('')}</div>
     <p class="note" style="margin-top:10px">단정(“무조건 나와요”) · 절판 재촉(“오늘만”) · 불안 조장 · 다른 회사 비방은 금소법 위반이 될 수 있습니다. 보장 조건 · 지급 제한은 상품설명서와 약관 기준으로 안내하세요.</p></section>`;
@@ -3780,9 +3790,9 @@ function cmpBlocks(){
   /* 보험료 한눈에 */
   B.push(N.rem?`<h2>보험료 한눈에</h2><div class="mt-kpi"><div><span>지금 월보험료</span><b>${won(N.now)}원</b></div><div class="ar">→</div><div><span>바꾼 뒤 월보험료</span><b>${won(N.after)}원</b></div><div class="${N.d>0?'mk-cut':N.d<0?'mk-keep':''}"><span>매월 차이</span><b>${N.d>0?'+':N.d<0?'−':''}${won(Math.abs(N.d))}원</b><small>1년이면 ${N.d>0?'+':N.d<0?'−':''}${won(Math.abs(N.d)*12)}원</small></div></div>
     <div class="mini">납입이 끝난 계약은 월보험료에서 뺐습니다. 갱신형은 갱신 때 보험료가 달라질 수 있습니다.</div>`
-    :`<h2>보험료 한눈에</h2><div class="mt-kpi"><div><span>가입한 보험</span><b>${S.pol.length}건</b></div><div><span>지금 월보험료</span><b>${won(N.now)}원</b></div></div>`);
+    :`<h2>보험료 한눈에</h2><div class="mt-kpi"><div><span>가입한 보험</span><b>${S.pol.filter(isOld).length}건</b></div><div><span>지금 월보험료</span><b>${won(N.now)}원</b></div></div>`);
   /* 계약 정리 */
-  B.push(`<h2>${N.rem?'계약 정리':'가입한 보험'}</h2><table class="ov"><tr><th style="width:8%">No</th><th style="width:16%">보험사</th><th>상품</th><th style="width:16%">월보험료</th>${N.rem?'<th style="width:13%">결정</th>':''}</tr>${S.pol.map((p,k)=>`<tr><td class="c">${no(k)}</td><td class="c">${esc(p.co)}</td><td>${esc(p.nm)}${tags(p).length?`<br><span class="mini">${esc(tags(p).join(' · '))}</span>`:''}</td><td class="r">${live(p)?won(+p.prem||0)+'원':'납입완료'}</td>${N.rem?`<td class="c"><b class="${actCls(p.act)}">${esc(p.act)}</b></td>`:''}</tr>`).join('')}</table>`);
+  B.push(`<h2>${N.rem?'계약 정리':'가입한 보험'}</h2><table class="ov"><tr><th style="width:8%">No</th><th style="width:16%">보험사</th><th>상품</th><th style="width:16%">월보험료</th>${N.rem?'<th style="width:13%">결정</th>':''}</tr>${S.pol.map((p,k)=>!N.rem&&p.act==='신규'?'':`<tr><td class="c">${no(k)}</td><td class="c">${esc(p.co)}</td><td>${esc(p.nm)}${tags(p).length?`<br><span class="mini">${esc(tags(p).join(' · '))}</span>`:''}</td><td class="r">${live(p)?won(+p.prem||0)+'원':'납입완료'}</td>${N.rem?`<td class="c"><b class="${actCls(p.act)}">${esc(p.act)}</b></td>`:''}</tr>`).join('')}</table>`);
   if(N.rem){const top=(ks,f)=>N.RA.filter(x=>ks.includes(x.d.k)).sort((x,y)=>f(y)-f(x)).slice(0,3),li=x=>`<li>${esc(noRed(covName(x.c)))} &nbsp;${esc(covShow(x.d.b))} → <b>${esc(covShow(x.d.a))}</b></li>`;
     const up=top(['up','new'],x=>x.d.a.s-x.d.b.s),dn=top(['down','gone'],x=>x.d.b.s-x.d.a.s);
     B.push(`<h2>보장이 이렇게 바뀝니다</h2><div class="mt-cnt"><span class="mk-new">새로 생김 ${N.add}</span><span class="mk-up">늘어남 ${N.up}</span><span class="mk-cut">줄어듦 ${N.down}</span><span class="mk-cut">없어짐 ${N.gone}</span>${N.chg?`<span class="mk-chg">지급 방식 바뀜 ${N.chg}</span>`:''}${N.same?`<span class="mk-same">같음 ${N.same}</span>`:''}</div>
@@ -3795,7 +3805,7 @@ function cmpBlocks(){
     cats.forEach((cat,ci)=>{const rows=N.R.filter(x=>x.c[0]===sec&&x.c[1]===cat);
       B.push(`${ci===0?`<div class="mt-sec" style="background:${col}">${esc(sec)}</div>`:''}<table class="mt-cmp"><tr><th class="cat" colspan="${N.rem?4:2}" style="border-left:5px solid ${col}">${esc(cat)}</th></tr><tr class="h"><th>보장</th>${N.rem?'<th>지금</th><th>바꾼 뒤</th><th>변화</th>':'<th>가입금액</th>'}</tr>${rows.map(({c,d})=>`<tr class="${d.k}"><td>${esc(noRed(c[2]))}</td>${N.rem?`<td class="r">${esc(covShow(d.b))}</td><td class="r"><b>${esc(covShow(d.a))}</b></td><td class="c mk-${d.k}">${esc(d.t)}</td>`:`<td class="r"><b>${esc(covShow(d.b))}</b></td>`}</tr>`).join('')}</table>`)})});
   /* 꼭 확인하실 점(고객용 · 단정 · 과장 없이) */
-  const nw=S.pol.filter(p=>p.act==='신규'),cut=S.pol.filter(p=>p.act==='해지');
+  const nw=N.rem?S.pol.filter(p=>p.act==='신규'):[],cut=S.pol.filter(p=>p.act==='해지');
   const pts=[];
   if(N.rem&&cut.length&&nw.length)pts.push('기존 보험은 **새 보험이 승인되고 보장이 시작된 뒤**에 정리합니다. 새 보험은 심사 결과에 따라 거절되거나 조건이 붙을 수 있습니다.');
   if(N.rem&&N.d>0)pts.push(`보험료가 **매월 ${won(N.d)}원(1년 ${won(N.d*12)}원) 늘어납니다.** 꾸준히 낼 수 있는 금액인지 함께 살펴 주세요.`);
@@ -3803,7 +3813,7 @@ function cmpBlocks(){
   if(N.rem&&(N.down||N.gone))pts.push(`**줄어들거나 없어지는 보장 ${N.down+N.gone}개**가 있습니다(표의 빨간 줄). 꼭 필요한 보장인지 함께 확인해 주세요.`);
   if(N.rem&&cut.length)pts.push('보험을 해지하면 낸 보험료보다 돌려받는 돈이 적거나 없을 수 있고, 나이 · 건강 상태 때문에 같은 조건으로 다시 가입하기 어려울 수 있습니다.');
   if(nw.length)pts.push('새 보험은 가입 직후 일부 보장이 바로 시작되지 않거나(면책기간) 줄여서 지급될 수 있습니다(감액기간). 자세한 조건은 신규가입 안내를 보세요.');
-  if(S.pol.some(p=>isAfter(p)&&tags(p).includes('갱신')))pts.push('갱신형 보장은 갱신할 때 보험료가 오를 수 있습니다.');
+  if(S.pol.some(p=>isAfter(p)&&hasT(p,'갱신')))pts.push('갱신형 보장은 갱신할 때 보험료가 오를 수 있습니다.');
   pts.push('병력 · 직업 · 운전 여부는 청약서에 **사실대로** 적어야 보험금을 받을 때 문제가 생기지 않습니다.');
   B.push(`<h2>꼭 확인하실 점</h2><ul class="dot">${pts.map(gli).join('')}</ul>`);
   B.push(`<div class="mini" style="margin-top:4mm">${ym?ym+' ':''}받은 보장분석 · 가입제안서를 쉽게 정리한 자료이며 실제 보장과 지급 조건은 상품설명서와 약관을 따릅니다. 금액은 가입금액 기준이고 같은 보장이 여러 보험에 있으면 더한 값입니다(실손 · 배상책임처럼 실제 손해만큼 받는 보장은 더해도 그만큼 받지 않습니다). 갱신형은 갱신 때 보험료가 오를 수 있고, 중도 해지 시 해약환급금이 낸 보험료보다 적거나 없을 수 있습니다. 이 보험계약은 예금자보호법에 따라 해약환급금(또는 만기 시 보험금이나 사고보험금)에 기타지급금을 합하여 1인당 1억원까지(본 보험회사의 여타 보호상품과 합산) 보호됩니다. · 준법감시인 확인필 제＿＿＿＿호</div>`);
@@ -3817,8 +3827,8 @@ function briefBlocks(){
     ['고객',[esc(i.name||''),esc(i.sex||''),a?`만 ${a.man}세 (보험나이 ${a.ins}세)`:(i.age?esc(i.age)+'세':'')].filter(Boolean).join(' · ')],
     ['상령일',a?`${a.sang}${sangSoon?' <b class="mk-cut">← 90일 안: 이 날 뒤에는 보험나이가 올라 보험료가 오를 수 있음</b>':''}`:'생년월일을 넣으면 자동'],
     ['직업 · 운전',[i.job,i.drive].filter(Boolean).map(esc).join(' · ')||'확인 필요'],
-    ['보험료',N.rem?`월 ${won(N.now)}원 → <b>${won(N.after)}원</b> (${N.d>=0?'+':'−'}${won(Math.abs(N.d))}원 · 연 ${N.d>=0?'+':'−'}${won(Math.abs(N.d)*12)}원)`:`월 ${won(N.now)}원 · ${S.pol.length}건`],
-    ['계약',N.rem?`유지 ${N.keep} · 해지 ${N.cut} · 신규 ${N.nw}`:`${S.pol.length}건`],
+    ['보험료',N.rem?`월 ${won(N.now)}원 → <b>${won(N.after)}원</b> (${N.d>=0?'+':'−'}${won(Math.abs(N.d))}원 · 연 ${N.d>=0?'+':'−'}${won(Math.abs(N.d)*12)}원)`:`월 ${won(N.now)}원 · ${S.pol.filter(isOld).length}건`],
+    ['계약',N.rem?`유지 ${N.keep} · 해지 ${N.cut} · 신규 ${N.nw}`:`${S.pol.filter(isOld).length}건`],
     ...(N.rem?[['보장 변화',`새로 생김 ${N.add} · 늘어남 ${N.up} · <b class="mk-cut">줄어듦 ${N.down} · 없어짐 ${N.gone}</b>`]]:[])
   ].map(([k,v])=>`<tr><td class="k">${k}</td><td>${v}</td></tr>`).join('')}</table>`);
   /* 오늘 목표 */
@@ -3842,8 +3852,8 @@ function briefBlocks(){
   if(N.rem&&N.d>0)qa.push(['보험료가 왜 올라요?',`늘어나는 보장(${N.up+N.add}개)을 표로 보여 주고, 월 +${won(N.d)}원 · 연 +${won(N.d*12)}원을 그대로 말씀드립니다. 부담되면 납입기간 · 담보를 줄인 안도 비교.`]);
   if(N.rem&&N.cut)qa.push(['지금 보험 깨면 손해 아니에요?','해약환급금 조회 결과(낸 돈 vs 받을 돈)를 숫자로 보여 드립니다. 납입완료 · 옛 실손은 유지 권장. 감액완납 등 다른 방법도 안내.']);
   if(N.nw)qa.push(['언제부터 보장돼요?','청약 · 승인 뒤 시작. 암 등은 면책 90일 · 감액 기간이 있을 수 있음 → 그동안 기존 계약 유지.']);
-  if(S.pol.some(p=>tags(p).includes('갱신')))qa.push(['갱신형이 뭐예요?','정해진 기간마다 보험료를 다시 계산합니다. 나이가 들수록 오를 수 있음을 숨기지 말고 설명.']);
-  if(S.pol.some(p=>tags(p).includes('무해지')))qa.push(['중간에 깨면 돈 돌려받아요?','무해지 · 미지급형은 납입 기간 중 해지하면 돌려받는 돈이 없거나 적습니다(그래서 보험료가 낮음).']);
+  if(S.pol.some(p=>hasT(p,'갱신')))qa.push(['갱신형이 뭐예요?','정해진 기간마다 보험료를 다시 계산합니다. 나이가 들수록 오를 수 있음을 숨기지 말고 설명.']);
+  if(S.pol.some(p=>hasT(p,'무해지')))qa.push(['중간에 깨면 돈 돌려받아요?','무해지 · 미지급형은 납입 기간 중 해지하면 돌려받는 돈이 없거나 적습니다(그래서 보험료가 낮음).']);
   qa.push(['다른 데가 더 싸던데요?','특정 회사를 깎아내리지 말고, 같은 보장 · 같은 기간 기준으로 비교한 표를 보여 드립니다.']);
   B.push(`<h2>예상 질문 · 답변 준비</h2><table class="g">${qa.map(([q,ans])=>`<tr><td class="k">${esc(q)}</td><td>${esc(ans)}</td></tr>`).join('')}</table><div class="mini">단정(“무조건”, “반드시 나온다”) · 과장 · 불안 조장 · 다른 회사 비방은 금소법 위반이 될 수 있습니다.</div>`);
   /* 물어볼 것 · 챙길 것 */
@@ -4654,7 +4664,7 @@ function renderAlerts(){
   dupPairs().forEach(([i,j])=>A.push(['down',`${no(i)} · ${no(j)} 같은 계약 같습니다`,`${S.pol[i].co} ${S.pol[i].nm} / ${S.pol[j].co} ${S.pol[j].nm} — 자동 읽기에서 두 번 들어간 것 같습니다. 원본과 확인 후 합치세요.`,[i,j]]));
   if(rem&&d>0) A.push(['warn','보험료가 늘어납니다',`월 +${won(d)}원, 연 +${won(d*12)}원. 고객 요약에 꼭 적어 주세요.`]);
   if(rem)S.pol.forEach((p,i)=>{const op=opinion(p);if(p.act==='해지'&&op&&op[0]==='keep')A.push(['down',`${no(i)} 해지 주의`,`${op[2]}. 해지하면 같은 조건으로 다시 가입하기 어렵습니다.`])});
-  if(rem){const lost=S.cov.filter(c=>{const b=covVal(c,isAfter),a=covVal(c,isOld);return b.s<a.s||(!!a.txt&&!b.txt&&!b.s)});if(lost.length)A.push(['down',`줄어드는 보장 ${lost.length}개`,lost.slice(0,6).map(c=>c[2]).join(' · ')+(lost.length>6?' 외':'')+'. 고객에게 빠짐없이 설명하세요.'])}
+  if(rem){const lost=S.cov.filter(c=>{const b=covVal(c,isAfter),a=covVal(c,isOld);return b.s<a.s||(!!a.txt&&!b.txt&&!b.s)});if(lost.length)A.push(['down',`줄어드는 보장 ${lost.length}개`,lost.slice(0,6).map(c=>covLabel(c).trim()).join(' · ')+(lost.length>6?' 외':'')+'. 고객에게 빠짐없이 설명하세요.'])}
   const gap=S.cov.filter(c=>{const v=covVal(c,isAfter);return !v.s&&!v.txt});
   /* v161 숫자가 들어 있는데 합계에 못 더한 금액 글자(현물급부처럼 숫자가 없는 글자는 정상) */
   const odd=S.cov.filter(c=>S.pol.some(p=>{const v=c[3][p.id];return v!==undefined&&v!==''&&/\d/.test(String(v))&&isNaN(numOf(v))}));
@@ -4662,12 +4672,12 @@ function renderAlerts(){
   /* v162 예전 버전에서 질병 · 상해 간병인 일당이 한 칸 「10+10」으로 합쳐진 고객 */
   const care=S.cov.filter(c=>c[0]==='간병인'&&!isSub(c)&&S.pol.some(p=>/\d\s*\+\s*\d/.test(String(c[3][p.id]??''))));
   if(care.length)A.push(['warn','간병인 일당 합산 확인',care.map(c=>`${c[2].trim()}(${S.pol.map(p=>c[3][p.id]).filter(v=>/\d\s*\+\s*\d/.test(String(v??''))).join(', ')})`).join(' · ')+' — 질병용과 상해용이 한 줄에 더해졌을 수 있습니다. 둘은 함께 받는 돈이 아니니 증권을 보고, 맞으면 5단계 「담보 추가」에서 이름 앞에 「상해」를 붙인 줄을 만들어 금액을 나눠 주세요.']);
-  if(gap.length) A.push(['warn','가입 안 된 보장',gap.map(c=>c[2]).join(' · ')]);
+  if(gap.length) A.push(['warn','가입 안 된 보장',gap.map(c=>covLabel(c).trim()).join(' · ')]);
   S.pol.forEach((p,i)=>{if(isOld(p)&&!S.cov.some(c=>c[3][p.id]!==undefined)&&(+p.prem||0)>0)A.push(['warn',`${no(i)} 담보 없음`,'보험료는 있는데 담보가 없습니다. 증권으로 전체 담보를 확인하세요.'])});
-  S.pol.forEach((p,i)=>{if(tags(p).includes('계약자다름'))A.push(['warn',`${no(i)} 계약자 다름`,'계약자와 피보험자가 다릅니다. 해지·변경은 계약자 동의가 필요합니다.'])});
+  S.pol.forEach((p,i)=>{if(hasT(p,'계약자다름'))A.push(['warn',`${no(i)} 계약자 다름`,'계약자와 피보험자가 다릅니다. 해지·변경은 계약자 동의가 필요합니다.'])});
   if(rem){
     const nw=S.pol.filter(p=>p.act==='신규');
-    if(nw.some(p=>tags(p).includes('간편'))) A.push(['warn','알릴의무','간편심사 신규는 고지 기간 안의 입원·수술·추가검사를 빠짐없이 알려야 합니다.']);
+    if(nw.some(p=>hasT(p,'간편'))) A.push(['warn','알릴의무','간편심사 신규는 고지 기간 안의 입원·수술·추가검사를 빠짐없이 알려야 합니다.']);
     const cutP=S.pol.map((p,i)=>[p,i]).filter(([p])=>p.act==='해지'&&!p.of);
     if(nw.length&&cutP.length){
       const ns=nw.map(p=>p.start).filter(Boolean).sort()[0]||S.info.date,safe=ns?addDays(ns,90):'';
@@ -4685,11 +4695,11 @@ function renderAlerts(){
     /* v164 납입 년수를 모르면 신규의 「앞으로 낼 보험료」가 0원으로 더해져 합계가 적게 나옴 */
     const noM=nw.filter(p=>(+p.prem||0)>0&&!months(p.term)&&!(nOf(p.remain)>0));
     if(noM.length)A.push(['warn','앞으로 낼 보험료에서 빠진 신규',noM.map(p=>`${no(pidx(p.id))}(${p.term||'납입기간 없음'})`).join(' · ')+' — 납입 년수를 알 수 없어 총 납입예정에 0원으로 들어갔습니다. 3단계 납입기간을 「20년납 90세만기」처럼 적어 주세요(60세납 · 전기납은 실제로 내는 년수로).']);
-    if(nw.some(p=>tags(p).includes('무해지'))) A.push(['','무해지 · 해약환급금','납입 기간 중 해지하면 환급금이 없거나 적습니다.']);
+    if(nw.some(p=>hasT(p,'무해지'))) A.push(['','무해지 · 해약환급금','납입 기간 중 해지하면 환급금이 없거나 적습니다.']);
     const miss=nw.filter(p=>!(p.guide?.rows?.length)&&GUIDE.filter(([k])=>!p.guide?.[k]).length>=5);
     if(miss.length) A.push(['','신규 조건 비어 있음',miss.map(p=>no(pidx(p.id))).join(' ')+' 의 갱신·면책·환급금 조건이 대부분 비어 있습니다. 제안서 전체 쪽을 읽혀 주세요.']);
   }
-  if(S.pol.some(p=>p.act!=='해지'&&p.act!=='신규'&&tags(p).includes('갱신'))) A.push(['','갱신형 유지 계약','갱신 때 보험료가 오를 수 있습니다.']);
+  if(S.pol.some(p=>p.act!=='해지'&&p.act!=='신규'&&hasT(p,'갱신'))) A.push(['','갱신형 유지 계약','갱신 때 보험료가 오를 수 있습니다.']);
   if(S.changes?.items?.length)A.unshift(['warn','새 자료와 달라진 점',`새로 올린 자료가 저장된 내용과 ${S.changes.items.length}곳 다릅니다(보험료 · 담보 금액 · 없어진 계약). 3단계 「계약」 위쪽에서 감액 · 해지로 반영하거나 새 금액으로 바꾸세요.`]);
   S.cov.forEach((c,i)=>{if(!isSub(c)&&/리셋\s*월렛|통합한도/.test(c[2])&&!isSub(S.cov[i+1])&&Object.values(c[3]).some(v=>v!==''))A.push(['warn','통합한도 항목 없음',`「${c[2]}」의 지급 항목(비급여 암수술 · 항암방사선 · 중환자실 · 수술동반입원 등)이 없습니다. 제안서 상세 보장 쪽을 함께 읽혀 항목별로 넣어 주세요.`])});
   const RANK={down:0,warn:1,'':2};A.sort((a,b)=>RANK[a[0]]-RANK[b[0]]);LASTA=A;
@@ -4745,7 +4755,7 @@ function drawGen(){
   $('#gSev').onchange=e=>{CL.severe=e.target.checked;drawGen()};
   el.querySelectorAll('[data-nc]').forEach(i=>i.onchange=()=>{CL.nc[i.dataset.nc][i.dataset.f]=i.value;drawGen()});
 }
-function clReset(){CL.rv=null;CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
+function clReset(){flStep=0;/* v166 다른 고객을 열면 상담 순서도 처음부터 */CL.rv=null;CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
 const amtOf=v=>String(v??'').split('+').reduce((a,x)=>{const n=normAmt(x);return a+(typeof n==='number'?n:+String(x).replace(/[^\d.]/g,'')||0)},0)*10000;
 /* 5단계 담보 이름 → 엔진 담보 종류 */
 function covType(c){
@@ -4794,7 +4804,7 @@ function clCalc(){
   const claims=E.hiddenClaims(data,cons,CL.base,{}),live=claims.filter(r=>!r.expired);
   /* 최근 2년 안에 가입한 기존 계약: 그 가입일 기준으로 다시 판정(위반 단정 아님) */
   const recent=(S.example||CL.cons.length?[]:S.pol).filter(p=>isOld(p)&&p.start&&p.start<=CL.base&&p.start>=E.addYears(CL.base,-2)).map(p=>{
-    const easy=tags(p).includes('간편'),d=E.disclosure(data,p.start,CL.n),qs=(easy?d.simple:d.std).filter(q=>q.level==='yes');
+    const easy=hasT(p,'간편'),d=E.disclosure(data,p.start,CL.n),qs=(easy?d.simple:d.std).filter(q=>q.level==='yes');
     return{p,easy,qs}}).filter(x=>x.qs.length);
   return{dis,cons,claims,live,recent,dyes:dis.std.filter(q=>q.level==='yes').length,urgent:live.filter(r=>r.left<=90),nUrg:new Set(live.filter(r=>r.left<=90).map(r=>r.company+r.date+r.hosp)).size,sum:live.reduce((s,r)=>s+r.amount,0)};
 }
@@ -5038,8 +5048,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v165 · 2026.12.27';
+const APPVER='v166 · 2026.12.28';
 const UPDATES=[
+  ['2026.12.28','v166 실손 의견 바로잡기(대신할 실손 확인) · 비고를 「갱신형」 「환급미지급」으로 적어도 경고 · 상담 순서 체크가 다른 줄로 밀리던 것 고침 · 현황 자료에서 신규 계약 제외'],
   ['2026.12.27','v165 엑셀 미리보기에서 보험료 · 담보를 「3만5천원」 「1억」처럼 적어도 숫자로 들어감 · 납입완료 Y를 지우면 바로 보험료에 다시 더함 · 신규가입 안내의 「60세납」 납입 칸 바로 표시 · 2대질병 등 뇌 · 심장을 함께 보장하는 담보는 「뇌 · 심장 함께」 칸으로 · 상담 자료 요약에 질병/상해 구분과 지급 방식이 바뀐 개수 표시'],
   ['2026.12.26','v164 청구 화면 금액 읽기(1억2천5백만원 · 1.5억 · 1만5천원) · 실손 3세대 비급여 50회 넘을 때 계산 · 같은 날 여러 병원은 치료 1일 · 60세납 90세만기 만기 나이 바로잡음 · 납입 년수를 모르는 신규 알림'],
   ['2026.12.25','v163 알릴의무 3개월 기간을 월말에도 맞게(5/31이면 2/28부터) · 계산기와 실손 비교에 「3만5천원」처럼 적어도 계산 · 보험료 비교에서 이름이 비슷한 담보가 합계에서 빠지던 것 고침'],
@@ -5915,7 +5926,7 @@ function drawClaim(){
     <div><b>보장분석이 없으면</b>병원별 진료 · 본인부담 금액, 진단비 · 수술비 · 입원비 · 치료비 · 치아 등 청구해 볼 항목과 서류.</div>
     <div><b>실손 세대비교</b>최근 3년 진료를 1~5세대 규칙으로 다시 계산해 비교합니다.</div></div></section>`;return}
   const {dis,cons,claims,live,recent,dyes,urgent,sum}=cc,first=live.slice().sort((a,b)=>a.left-b.left)[0];
-  const nw=newPols(),easyNew=nw.filter(p=>tags(p).includes('간편'));
+  const nw=newPols(),easyNew=nw.filter(p=>hasT(p,'간편'));
   const sets=DSETS.map(([k])=>[k,dis[k]||[]]);
   const cnt=l=>({y:l.filter(q=>q.level==='yes').length,c:l.filter(q=>q.level==='check').length});
   const tab=DSETS.find(d=>d[0]===CL.dtab)?CL.dtab:'std',cur=dis[tab]||[];
