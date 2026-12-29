@@ -2175,7 +2175,7 @@ const REMODEL=()=>S.mode!=='현황';
 const isOld=p=>p.act!=='신규';
 const isAfter=p=>REMODEL()?p.act!=='해지':p.act!=='신규';
 function numOf(v){if(typeof v==='number')return v;const s=String(v??'').replace(/,/g,'').trim();if(/^[\d.\s+]+$/.test(s)&&s)return s.split('+').reduce((a,b)=>a+(+b||0),0);return NaN}
-let openCov=-1, pending=null, files=[], ctl=null;
+let openCov=-1, pending=null, files=[], ctl=null, RD=null;/* RD=지금 읽는 작업(고객을 바꾸면 null) */
 
 function opinion(p){
   if(p.act==='신규') return null;
@@ -2305,15 +2305,15 @@ function bindCust(){
   $('#bkIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{const j=JSON.parse(await f.text()),L=loadList();let n=0,kept=0;
       /* v162 이 PC 기록이 백업보다 나중에 고친 것이면 그대로 둠(옛 백업이 최신 기록을 덮어쓰던 것) */
-      Object.entries(j.list||{}).forEach(([id,x])=>{if(!(x&&x.S&&Array.isArray(x.S.pol)))return;if(L[id]&&(+L[id].t||0)>(+x.t||0)){kept++;return}L[id]=x;n++;if(id===S.cid){S=structuredClone(x.S);S.cid=id;openCov=-1;pending=null;clReset()}});
+      Object.entries(j.list||{}).forEach(([id,x])=>{if(!(x&&x.S&&Array.isArray(x.S.pol)))return;if(L[id]&&(+L[id].t||0)>(+x.t||0)){kept++;return}L[id]=x;n++;if(id===S.cid){S=structuredClone(x.S);S.cid=id;openCov=-1;pending=null;custReset()}});
       if(!n&&!kept)throw 0;
       const full=n&&!saveList(L);render();toast(full?'⚠ 저장 공간이 모자라 백업을 불러오지 못했습니다':`고객 ${n}명을 불러왔습니다${kept?` · ${kept}명은 이 PC 기록이 더 최신이라 그대로 두었습니다`:''}`)}catch(_){toast('백업 파일을 읽지 못했습니다. 이 도우미에서 저장한 .json 파일인지 확인하세요')}};
-  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.open];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.open;openCov=-1;pending=null;clReset();render();toast(x.name+' 고객을 열었습니다')});
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.open];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.open;openCov=-1;pending=null;custReset();render();toast(x.name+' 고객을 열었습니다')});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지웁니다';b.classList.remove('ghost');return}
     const L=loadList(),id=b.dataset.del;delete L[id];saveList(L);piiDel(id);
     /* v162 지금 고객을 지우면 화면도 비움(전엔 다음 화면으로 갈 때 다시 저장돼 목록에 되살아났음) */
-    if(S.cid===id){S=BLANK();openCov=-1;pending=null;files=[];clReset();render();toast('지금 고객을 지우고 빈 화면으로 바꿨습니다')}else{vInfo();toast('목록에서 지웠습니다')}});
+    if(S.cid===id){S=BLANK();openCov=-1;pending=null;custReset();render();toast('지금 고객을 지우고 빈 화면으로 바꿨습니다')}else{vInfo();toast('목록에서 지웠습니다')}});
   const dt=$('#delTest');if(dt)dt.onclick=()=>{
     if(!dt.dataset.sure){dt.dataset.sure=1;dt.textContent='한 번 더 누르면 시험용 고객을 지웁니다';dt.classList.remove('ghost');return}
     const L=loadList();let n=0;Object.keys(L).forEach(id=>{if(id!==S.cid&&isTestCust(L[id])){delete L[id];piiDel(id);n++}});saveList(L);vInfo();toast(`시험용 고객 ${n}명을 지웠습니다(지금 고객은 그대로)`)};
@@ -2362,6 +2362,8 @@ function vUpload(){
     $('#aiKey').value='';aiShow();toast(apiKey()?'저장했습니다':'키를 넣어 주세요')};
   $('#aiDel').onclick=()=>{try{localStorage.removeItem(AIKEY)}catch(e){}aiShow();toast('키를 지웠습니다')};
   drawFiles(); drawFound();
+  if(RD){$('#btnRead').disabled=true;$('#btnStop').hidden=false;$('#readState').textContent=RD.t}
+  if(RD||pending)LOGB.forEach(drawLog);
 }
 function addFiles(list){for(const f of list){if(!/pdf|image/.test(f.type)&&!/\.pdf$/i.test(f.name))continue;files.push({f,kind:/제안|설계/.test(f.name)?'제안서':(/분석|보장|kb/i.test(f.name)?'보장분석':'자동')})}drawFiles()}
 function drawFiles(){
@@ -2373,9 +2375,11 @@ function drawFiles(){
   el.querySelectorAll('select').forEach(s=>s.onchange=()=>files[s.dataset.i].kind=s.value);
   el.querySelectorAll('input[id^="fs"]').forEach(s=>s.oninput=()=>files[s.dataset.i].skip=s.value);
   el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{files.splice(+b.dataset.rm,1);drawFiles()});
-  const b=$('#btnRead');if(b)b.disabled=!files.length;
+  const b=$('#btnRead');if(b)b.disabled=!files.length||!!RD;
 }
-const log=m=>{const l=$('#log');if(l){const d=document.createElement('div');d.textContent=m;l.append(d);l.scrollTop=l.scrollHeight}};
+let LOGB=[];/* v167 읽기 기록(경고 포함)을 화면을 옮겨도 남김 */
+const log=m=>{LOGB.push(m);drawLog(m)};
+const drawLog=m=>{const l=$('#log');if(l){const d=document.createElement('div');d.textContent=m;l.append(d);l.scrollTop=l.scrollHeight}};
 const setProg=r=>{const p=$('#prog');if(p){p.hidden=false;p.firstElementChild.style.width=Math.round(r*100)+'%'}};
 
 /* "3-5, 19" → {3,4,5,19} : 안 읽을 쪽(요약표 · 실효/해지 쪽 등) */
@@ -2760,27 +2764,30 @@ list=계약 리스트(여러 계약의 보험사·상품·보험료 표) / detai
     if(gone.length){const nm={sum:'요약표',lapse:'실효·해지',etc:'표지·안내',table2:'갱신보험료·환급금 예시표'};log(`✂️ ${name}: ${gone.map(p=>p.page+'쪽('+nm[lab[imgs.indexOf(p)]]+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄고 다시 읽으세요.`)}
     return keep}
   catch(e){if(e?.name==='AbortError')throw e;log(`${name}: 쪽 고르기를 못 해서 전부 읽습니다.`);return imgs}}
+/* v167 읽는 중에 다른 단계로 가도 끝까지 읽고 결과를 남김(전엔 화면 칸이 없어 오류로 끝나 요금만 나갔음) */
+const rdState=t=>{if(RD)RD.t=t;const e=$('#readState');if(e)e.textContent=t};
 async function readAll(){
+  if(RD){toast('이미 읽는 중입니다');return}
   const sample=await getAI();
   if(!sample){toast('자동 읽기를 하려면 팀 비밀번호가 필요합니다');log('이 화면(웹사이트 · 다른 PC)에서는 위 「🔑 팀 비밀번호」를 저장하면 자동 읽기가 됩니다. 키 없이 쓰려면 3단계 「기존 계약 추가」 · 5단계 「담보 추가」로 직접 넣거나, 고객 백업 파일을 불러와 쓰세요.');const b=$('#aiBox');if(b)b.open=true;return}
   const lim=await sample.limits().catch(()=>null), maxImg=lim?.images?.maxCount||0;
-  ctl=new AbortController(); const sig=ctl.signal;
-  $('#btnRead').disabled=true; $('#btnStop').hidden=false; $('#log').innerHTML=''; pending=null; covAudit=[]; drawFound();
+  if(RD)return;ctl=new AbortController(); const sig=ctl.signal,tok=RD={t:''},list=files.slice(),opt={skip:$('#autoSkip')?.checked!==false,reuse:$('#reuse')?.checked!==false},live=()=>{if(RD!==tok)throw Object.assign(new Error('고객이 바뀌어 멈췄습니다'),{name:'AbortError'})};
+  if($('#btnRead')){$('#btnRead').disabled=true;$('#btnStop').hidden=false;$('#log').innerHTML=''}LOGB=[]; pending=null; covAudit=[]; drawFound();
   const results=[];
   try{
-    for(let fi=0;fi<files.length;fi++){
-      const {f,kind,skip}=files[fi];
+    for(let fi=0;fi<list.length;fi++){
+      const {f,kind,skip}=list[fi];
       /* 절약: 같은 파일 · 같은 설정이면 저장해 둔 결과를 다시 씀(요금 0원) */
-      const autoSkip=$('#autoSkip')?.checked!==false;
-      const ck=await fileKey(f,[kind,skipSet(skip).size?[...skipSet(skip)].join(','):'',apiModel()+(autoSkip?'':'|all')].join('|')),hit=$('#reuse')?.checked!==false&&aiCacheGet(ck);
+      live();const autoSkip=opt.skip;
+      const ck=await fileKey(f,[kind,skipSet(skip).size?[...skipSet(skip)].join(','):'',apiModel()+(autoSkip?'':'|all')].join('|')),hit=opt.reuse&&aiCacheGet(ck);
       if(hit&&kind!=='제안서'&&!f.type.startsWith('image/')){try{const pp=await pdfPages(f,40,new Set());covAuditCollect(f.name,pp.pages.filter(p=>p.text))}catch(e){}}
       if(hit){results.push(...hit);log(`${f.name}: 전에 읽은 결과를 다시 씁니다(요금 없음). 새로 읽으려면 「저장된 결과 쓰기」를 끄세요.`);continue}
-      $('#readState').textContent=`${f.name} · 쪽 나누는 중…`;
+      rdState(`${f.name} · 쪽 나누는 중…`);
       const {pages,total}=f.type.startsWith('image/')?{pages:[{blob:f,page:1}],total:1}:await pdfPages(f,40,skipSet(skip));
       let imgs=pages.filter(p=>p.blob), txt=pages.filter(p=>p.text);const txtAll=txt.slice();if(kind!=='제안서')covAuditCollect(f.name,txtAll);
       const txtMajor=txt.length>=Math.max(2,pages.length*0.6);
       if(autoSkip&&txt.length>=3){const sk=textSkip(txt);if(sk.length){log(`✂️ ${f.name}: ${sk.map(p=>p.page+'쪽('+p.why+')').join(', ')}은 금액 읽기에 필요 없어 건너뜁니다(절약). 이 쪽도 읽으려면 「필요 없는 쪽 자동 건너뛰기」를 끄세요.`);txt=txt.filter(p=>!p.why)}}
-      if(sample===apiSample&&maxImg&&autoSkip&&(imgs.length>=4||txtMajor&&imgs.length)){/* v122: 글자 PDF에 섞인 그림 쪽(광고 · 안내)은 1쪽이라도 싼 쪽 고르기를 거침 */$('#readState').textContent=`${f.name} · 쪽 종류 고르는 중…`;imgs=await triagePages(f.name,imgs,sig,txtMajor)}
+      if(sample===apiSample&&maxImg&&autoSkip&&(imgs.length>=4||txtMajor&&imgs.length)){/* v122: 글자 PDF에 섞인 그림 쪽(광고 · 안내)은 1쪽이라도 싼 쪽 고르기를 거침 */rdState(`${f.name} · 쪽 종류 고르는 중…`);imgs=await triagePages(f.name,imgs,sig,txtMajor)}
       if(imgs.length&&!maxImg){log(`${f.name}: 스캔본(그림) 쪽 ${imgs.length}개는 이 화면에서 읽을 수 없어 건너뜁니다.`)}
       const per=Math.max(1,Math.min(maxImg||1,4)); /* v119: 12쪽 → 4쪽씩(현대 64쪽 제안서처럼 담보 목록이 300줄이면 한 번 답에 다 못 적어 빠짐) */
       const chunks=[];
@@ -2791,10 +2798,10 @@ async function readAll(){
         const ch=chunks[ci];
         const pg=(ch.text||ch.img).map(p=>p.page);
         const info=`전체 ${total}쪽 중 ${pg[0]}~${pg[pg.length-1]}쪽`;
-        $('#readState').textContent=`${f.name} · ${info} 읽는 중… (Claude가 생각하는 데 30초~2분)`;
-        setProg((fi+ci/chunks.length)/files.length);
+        rdState(`${f.name} · ${info} 읽는 중… (Claude가 생각하는 데 30초~2분)`);
+        setProg((fi+ci/chunks.length)/list.length);
         const texts=ch.text?ch.text.map(p=>`--- ${p.page}쪽 ---\n${p.text}`).join('\n'):'';
-        const r=await sample.json(buildPrompt(kind,f.name,info,texts),{signal:sig,images:ch.img?ch.img.map(p=>p.blob):undefined});
+        const r=await sample.json(buildPrompt(kind,f.name,info,texts),{signal:sig,images:ch.img?ch.img.map(p=>p.blob):undefined});live();
         if(r&&Array.isArray(r.policies)){results.push(r);log(`${info}: 계약 ${r.policies.length}건 · 담보 ${r.policies.reduce((s,p)=>s+(p.coverages?.length||0),0)}개 찾음`)}
         else log(`${info}: 읽은 내용이 없습니다.`);
       }
@@ -2802,15 +2809,17 @@ async function readAll(){
       if(kind!=='보장분석'){const col=await coverColor(f);if(col){results.slice(r0).forEach(r=>r.coverColor=col);if(results.length>r0)log(`${f.name}: 제안서 표지 색 ${col} → 신규가입 안내 카드 색`)}}
       if(results.length>r0)aiCacheSet(ck,results.slice(r0));
     }
-    setProg(1);
+    live();setProg(1);
     pending=mergeResults(results);readAudit();
-    $('#readState').textContent=pending.policies.length?'다 읽었습니다. 아래 결과를 확인하고 반영하세요.':'찾은 계약이 없습니다.';
+    rdState(pending.policies.length?'다 읽었습니다. 아래 결과를 확인하고 반영하세요.':'찾은 계약이 없습니다.');
   }catch(e){
+    if(RD!==tok)return;
     const msg={cancelled:'멈췄습니다.',not_granted:'자동 읽기를 허용하지 않아 읽지 못했습니다.',rate_limited:'요청이 많아 잠시 뒤 다시 눌러 주세요.',invalid_json:'결과 형식이 맞지 않았습니다. 다시 눌러 주세요.',prompt_too_large:'자료가 너무 큽니다. 파일을 나눠서 올려 주세요.',image_rejected:'읽을 수 없는 그림이 있습니다.',images_unavailable:'이 화면에서는 스캔본을 읽을 수 없습니다.',refused:'이 자료는 읽지 못했습니다.'}[e?.code]||('읽기 실패: '+(e?.message||e));
-    $('#readState').textContent=msg; log(msg);
+    rdState(msg); log(msg);
     if(results.length){pending=mergeResults(results);log('— 여기까지 읽은 것만 대조합니다 —');readAudit()}else covAudit=[];
   }finally{
-    $('#btnRead').disabled=!files.length; $('#btnStop').hidden=true; drawFound();
+    if(RD===tok){RD=null;if($('#btnRead')){$('#btnRead').disabled=!files.length;$('#btnStop').hidden=true;drawFound()}
+      else toast(pending?.policies?.length?'자동 읽기가 끝났습니다 · 2단계 「자료 올리기」에서 확인하고 반영하세요':'자동 읽기가 끝났습니다 · 2단계 「자료 올리기」에서 결과를 확인하세요')}
   }
 }
 /* v137→v139 무료 글자 규칙: 가입제안서 「번호 담보명 가입금액 보험료 N년납 N세만기」 목록을 직접 읽어 AI가 빠뜨린 담보를 채움(AI가 아무것도 못 읽어도 목록은 들어감) */
@@ -4755,6 +4764,9 @@ function drawGen(){
   $('#gSev').onchange=e=>{CL.severe=e.target.checked;drawGen()};
   el.querySelectorAll('[data-nc]').forEach(i=>i.onchange=()=>{CL.nc[i.dataset.nc][i.dataset.f]=i.value;drawGen()});
 }
+/* v167 다른 고객을 열면 앞 고객의 올린 파일 · 청구서 입력값 · 서명 · 첨부 · 가리기 문서도 비우고, 읽던 중이면 멈춤 */
+function toolReset(){CF.vals={};CF.att=[];Object.assign(CF.cover,{name:'',what:'',memo:''});if(SIG.c)SIG.c.getContext('2d').clearRect(0,0,SIG.c.width,SIG.c.height);SIG.drawn=false;SIG.crop=null}
+function custReset(){if(RD){RD=null;ctl?.abort()}files=[];toolReset();DT.files=[];RZ.out=[];MK.pages=[];MK.name='';clReset()}
 function clReset(){flStep=0;/* v166 다른 고객을 열면 상담 순서도 처음부터 */CL.rv=null;CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
 const amtOf=v=>String(v??'').split('+').reduce((a,x)=>{const n=normAmt(x);return a+(typeof n==='number'?n:+String(x).replace(/[^\d.]/g,'')||0)},0)*10000;
 /* 5단계 담보 이름 → 엔진 담보 종류 */
@@ -5048,8 +5060,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v166 · 2026.12.28';
+const APPVER='v167 · 2026.12.29';
 const UPDATES=[
+  ['2026.12.29','v167 청구서 PDF에 빈 칸 안내 글자 · 서명 점선이 찍히던 것 고침 · 고객을 바꾸면 앞 고객 서류 · 서명 비움 · 자동 읽기 중 다른 화면으로 가도 결과 남음 · 팩스 표지 긴 글 넘침 고침'],
   ['2026.12.28','v166 실손 의견 바로잡기(대신할 실손 확인) · 비고를 「갱신형」 「환급미지급」으로 적어도 경고 · 상담 순서 체크가 다른 줄로 밀리던 것 고침 · 현황 자료에서 신규 계약 제외'],
   ['2026.12.27','v165 엑셀 미리보기에서 보험료 · 담보를 「3만5천원」 「1억」처럼 적어도 숫자로 들어감 · 납입완료 Y를 지우면 바로 보험료에 다시 더함 · 신규가입 안내의 「60세납」 납입 칸 바로 표시 · 2대질병 등 뇌 · 심장을 함께 보장하는 담보는 「뇌 · 심장 함께」 칸으로 · 상담 자료 요약에 질병/상해 구분과 지급 방식이 바뀐 개수 표시'],
   ['2026.12.26','v164 청구 화면 금액 읽기(1억2천5백만원 · 1.5억 · 1만5천원) · 실손 3세대 비급여 50회 넘을 때 계산 · 같은 날 여러 병원은 치료 1일 · 60세납 90세만기 만기 나이 바로잡음 · 납입 년수를 모르는 신규 알림'],
@@ -5173,7 +5186,7 @@ function calHTML(){const t=new Date();if(!calM)calM=new Date(t.getFullYear(),t.g
 function bindCal(){const box=$('#calBox');if(!box)return;const re=()=>{box.innerHTML=calHTML();bindCal()};
   box.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{calSel=b.dataset.cal;const d=pd(calSel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);re()});
   box.querySelectorAll('[data-calm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.calm,t=new Date();if(!k){calM=new Date(t.getFullYear(),t.getMonth(),1);calSel=ymd(t)}else calM=new Date(calM.getFullYear(),calM.getMonth()+k,1);re()});
-  box.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;clReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
+  box.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;custReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
   const add=()=>{const t=$('#calT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:calSel,done:false});lkSet('bohum-todo',L);re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}toast('할 일에 넣었습니다')};
   $('#calAdd').onclick=add;$('#calT').onkeydown=e=>{if(e.key==='Enter')add()};
   const both=()=>{re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}};
@@ -5260,7 +5273,7 @@ function vHome(){
   $('#hlQ').oninput=e=>{hlQ=e.target.value;$('#erpB').innerHTML=erpBoard();bindHl()};
   $('#ebFold').onclick=()=>{const f=!$('.erp-board').classList.contains('folded');lkSet('bohum-erpfold',f);$('.erp-board').classList.toggle('folded',f);$('#ebFold').textContent=f?'펼치기 ▾':'접기 ▴';$('#ebFold').setAttribute('aria-expanded',!f)};
   v.querySelectorAll('[data-erpg]').forEach(b=>b.onclick=()=>{erpG=b.dataset.erpg;v.querySelectorAll('[data-erpg]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#erpB').innerHTML=erpBoard();bindHl()});
-  v.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;clReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
+  v.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;custReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
   v.querySelectorAll('[data-hmode]').forEach(a=>a.onclick=()=>{if(!S.example&&S.mode!==a.dataset.hmode&&!S.pol.length){S.mode=a.dataset.hmode}});
   v.querySelectorAll('[data-tj]').forEach(a=>a.onclick=()=>{TJ=a.dataset.tj});
   bindTodo();bindCal();if($('#hOut'))$('#hOut').onclick=doLogout;if($('#hAdm'))$('#hAdm').onclick=adminOpen;
@@ -5330,7 +5343,7 @@ async function addImgPage(out,j,pw,ph){/* pw·ph 없으면 A4에 맞춤 */
   if(pw){const p=out.addPage([pw,ph]);p.drawImage(im,{x:0,y:0,width:pw,height:ph});return}
   const land=j.w>j.h,W=land?841.89:595.28,H=land?595.28:841.89,m=18,s=Math.min((W-2*m)/j.w,(H-2*m)/j.h),p=out.addPage([W,H]);
   p.drawImage(im,{x:(W-j.w*s)/2,y:(H-j.h*s)/2,width:j.w*s,height:j.h*s})}
-const pdfErr=e=>/encrypt/i.test(String(e?.message||e))?'비밀번호가 걸린 PDF입니다. 보험사·병원 사이트에서 비밀번호 없이 다시 받거나 「개인정보 가리기」에서 열어 그림 PDF로 저장한 뒤 합쳐 주세요.':/load/.test(String(e?.message))?'PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.':'파일을 읽지 못했습니다: '+(e?.message||e);
+const pdfErr=e=>/encrypt/i.test(String(e?.message||e))?'비밀번호가 걸린 PDF입니다. 보험사·병원 사이트에서 비밀번호 없이 다시 받거나 「개인정보 가리기」에서 열어 그림 PDF로 저장한 뒤 합쳐 주세요.':String(e?.message)==='img'?'열 수 없는 사진이 있습니다. 아이폰 HEIC 사진은 JPG로 바꿔서 다시 넣어 주세요.':String(e?.message)==='load'?'PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.':'파일을 읽지 못했습니다: '+(e?.message||e);
 const dropBind=(id,inp,fn)=>{const d=$(id);['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('over')}));
   ['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',ev=>fn([...ev.dataTransfer.files]));$(inp).onchange=e=>{fn([...e.target.files]);e.target.value=''}};
 const dg=s=>+String(s??'').replace(/[^\d.]/g,'')||0;
@@ -5576,14 +5589,15 @@ async function cfLoadFile(f){const pages=[],W=1654;
   const out=[];for(const c of pages){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));out.push({blob:b,w:c.width,h:c.height})}return cfImgs(out)}
 function cfTick(g,x,y,s){g.save();g.strokeStyle='#0b1f66';g.lineWidth=Math.max(3,s*.16);g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(x-s*.45,y);g.lineTo(x-s*.1,y+s*.38);g.lineTo(x+s*.5,y-s*.42);g.stroke();g.restore()}
 /* 한 쪽 그리기: 양식 그림 + 체크 · 날짜 · 입력값 · 서명 (setup=칸 표시) */
-function cfPaint(g,p,pi,setup){const W=p.w,H=p.h;g.drawImage(p.im,0,0,W,H);
+/* v167 out=저장용: 빈 입력칸 이름 · 서명 점선은 화면에만 */
+function cfPaint(g,p,pi,setup,out){const W=p.w,H=p.h;g.drawImage(p.im,0,0,W,H);
   const sig=SIG.drawn?(SIG.crop||(SIG.crop=sigCrop())):null;
   (CF.form?.fields||[]).forEach((f,fi)=>{if(f.p!==pi)return;const x=f.x*W,y=f.y*H,fs=W*.022*(f.s||1);
     g.font=`${fs}px "Nanum Gothic","Malgun Gothic",sans-serif`;g.textBaseline='middle';g.fillStyle='#0b1f66';
     if(f.t==='check')cfTick(g,x,y-fs*.12,fs);
     else if(f.t==='date')g.fillText(cfDateText(f.f),x,y);
-    else if(f.t==='text'){const v=CF.vals[f.l];if(v)g.fillText(v,x,y);else if(setup||CF.mode==='fill'){g.fillStyle='rgba(30,90,200,.75)';g.fillText(`[${f.l}]`,x,y)}}
-    else if(f.t==='sig'){const w=W*.15*(f.s||1);if(sig){const h=Math.min(w*sig.height/sig.width,H*.06*(f.s||1)),ww=h*sig.width/sig.height;g.drawImage(sig,x-ww/2,y-h/2,ww,h)}else{g.save();g.setLineDash([10,8]);g.strokeStyle='rgba(200,60,40,.85)';g.lineWidth=3;g.strokeRect(x-w/2,y-W*.02,w,W*.04);g.fillStyle='rgba(200,60,40,.85)';g.textAlign='center';g.fillText('서명',x,y);g.restore()}}
+    else if(f.t==='text'){const v=CF.vals[f.l];if(v)g.fillText(v,x,y);else if(!out&&(setup||CF.mode==='fill')){g.fillStyle='rgba(30,90,200,.75)';g.fillText(`[${f.l}]`,x,y)}}
+    else if(f.t==='sig'){const w=W*.15*(f.s||1);if(sig){const h=Math.min(w*sig.height/sig.width,H*.06*(f.s||1)),ww=h*sig.width/sig.height;g.drawImage(sig,x-ww/2,y-h/2,ww,h)}else if(!out){g.save();g.setLineDash([10,8]);g.strokeStyle='rgba(200,60,40,.85)';g.lineWidth=3;g.strokeRect(x-w/2,y-W*.02,w,W*.04);g.fillStyle='rgba(200,60,40,.85)';g.textAlign='center';g.fillText('서명',x,y);g.restore()}}
     if(setup){g.save();g.fillStyle='rgba(224,138,0,.9)';g.beginPath();g.arc(x,y,6,0,7);g.fill();g.restore()}})}
 function cfPaintAll(){document.querySelectorAll('canvas[data-cfp]').forEach(cv=>{const i=+cv.dataset.cfp,p=CF.form.pages[i];cfPaint(cv.getContext('2d'),p,i,CF.mode==='setup')})}
 /* 팩스 표지 (A4 1654×2339) */
@@ -5592,9 +5606,12 @@ function cfCover(total){const W=1654,H=2339,c=document.createElement('canvas');c
   g.font='bold '+F(120);g.fillText('FAX',140,300);g.font='bold '+F(62);g.fillText('보험금 청구 서류',460,292);
   g.fillRect(140,350,W-280,8);
   const rows=[['받는 곳',(CF.co||'')+' 보험금 청구 담당자님'],['받는 팩스',CF.cover.fax||''],['보내는 사람',[me.name,me.tel].filter(Boolean).join('  ·  ')],['피보험자',CF.cover.name||''],['청구 내용',CF.cover.what||''],['보낸 날짜',cfDateText('ko')],['총 매수',`${total}쪽 (이 표지 포함)`]];
-  let y=480;rows.forEach(([k,v])=>{g.strokeStyle='#999';g.lineWidth=2;g.strokeRect(140,y-70,W-280,120);g.fillStyle='#eef1f5';g.fillRect(142,y-68,330,116);g.fillStyle='#111';g.font='bold '+F(46);g.fillText(k,180,y+8);g.font=F(50);g.fillText(String(v).slice(0,40),520,y+8);y+=120});
-  y+=60;g.font='bold '+F(46);g.fillText('전달 내용',140,y);y+=30;g.strokeRect(140,y,W-280,520);g.font=F(44);
-  const memo=(CF.cover.memo||'보험금 청구 서류를 보내 드립니다. 검토 부탁드립니다.').split('\n');let ly=y+80;memo.forEach(line=>{for(let i=0;i<line.length;i+=30){if(ly<y+500)g.fillText(line.slice(i,i+30),180,ly);ly+=66}});
+  let y=480;rows.forEach(([k,v])=>{g.strokeStyle='#999';g.lineWidth=2;g.strokeRect(140,y-70,W-280,120);g.fillStyle='#eef1f5';g.fillRect(142,y-68,330,116);g.fillStyle='#111';g.font='bold '+F(46);g.fillText(k,180,y+8);const s=String(v),mw=W-140-520-20,fit=(t,lo)=>{let f=50;g.font=F(f);while(f>lo&&g.measureText(t).width>mw)g.font=F(--f);return g.measureText(t).width<=mw};
+    if(fit(s,36))g.fillText(s,520,y+8);else{/* 두 줄로 */let k=s.lastIndexOf(' ',Math.ceil(s.length/2)+2);if(k<s.length/4)k=Math.ceil(s.length/2);const p=[s.slice(0,k).trim(),s.slice(k).trim()];fit(g.measureText(p[0]).width>g.measureText(p[1]).width?p[0]:p[1],24);g.font=F(Math.min(40,parseInt(g.font)));p.forEach((t,i)=>g.fillText(t,520,y-20+i*50,mw))}y+=120});
+  y+=60;g.font='bold '+F(46);g.fillText('전달 내용',140,y);y+=30;g.strokeRect(140,y,W-280,520);
+  const memo=(CF.cover.memo||'보험금 청구 서류를 보내 드립니다. 검토 부탁드립니다.').split('\n');/* v167 글이 길면 글씨를 줄여 칸 안에 모두 넣음 */
+  let L=[],ms=44;for(;;ms-=2){g.font=F(ms);L=[];memo.forEach(line=>{let s='';for(const ch of line){if(s&&g.measureText(s+ch).width>W-360){L.push(s);s=''}s+=ch}L.push(s)});if(ms<=20||80+(L.length-1)*ms*1.5<=500)break}
+  L.forEach((s,i)=>{const ly=y+80+i*ms*1.5;if(ly<y+515)g.fillText(s,180,ly)});
   g.font=F(36);g.fillStyle='#555';g.fillText('※ 이 팩스에는 개인정보가 들어 있습니다.',140,H-200);g.fillText('   받을 분이 아니면 보낸 사람에게 알리고 폐기해 주세요.',140,H-148);
   return c}
 async function cfBuild(){const {PDFDocument}=await loadPdfLib(),out=await PDFDocument.create(),A4=[595.28,841.89];
@@ -5602,7 +5619,7 @@ async function cfBuild(){const {PDFDocument}=await loadPdfLib(),out=await PDFDoc
   let attN=0;const attDocs=[];for(const f of CF.att){if(isPdf(f)){const d=await PDFDocument.load(await f.arrayBuffer());attDocs.push(d);attN+=d.getPageCount()}else{attDocs.push(null);attN++}}
   const formN=CF.form?CF.form.pages.length:0,total=1+formN+attN;
   await addImgPage(out,await toJpeg(cfCover(total),1654,.85),...A4);
-  if(CF.form)for(let i=0;i<formN;i++){const p=CF.form.pages[i],c=document.createElement('canvas');c.width=p.w;c.height=p.h;cfPaint(c.getContext('2d'),p,i,false);const ph=A4[0]*p.h/p.w;await addImgPage(out,await toJpeg(c,1654,.85),A4[0],ph)}
+  if(CF.form)for(let i=0;i<formN;i++){const p=CF.form.pages[i],c=document.createElement('canvas');c.width=p.w;c.height=p.h;cfPaint(c.getContext('2d'),p,i,false,true);const ph=A4[0]*p.h/p.w;await addImgPage(out,await toJpeg(c,1654,.85),A4[0],ph)}
   for(let i=0;i<CF.att.length;i++){const f=CF.att[i];if(attDocs[i])(await out.copyPages(attDocs[i],attDocs[i].getPageIndices())).forEach(p=>out.addPage(p));else await addImgPage(out,await toJpeg(f,2000));}
   return{bytes:await out.save(),total}}
 function cfName(){const d=(CF.date||cfToday()).replace(/-/g,'');return `${d}_${CF.co||'보험사'}_${CF.cover.name||'고객'}_청구.pdf`.replace(/[\\/:*?"<>|]/g,'_')}
@@ -5640,7 +5657,7 @@ function cfHTML(){const cos=INS.map(r=>r[1]),f=CF.form,me=lkGet('bohum-cf-me',{}
   <label class="f n">전달 내용 (선택)<textarea id="cfCvMemo" rows="2" placeholder="보험금 청구 서류를 보내 드립니다. 검토 부탁드립니다.">${esc(CF.cover.memo)}</textarea></label>
   <label class="drop" id="cfAttDrop"><strong>진단서 · 영수증 · 세부내역서 · 신분증 사본 등을 넣으세요</strong><span class="note">사진 · PDF 여러 개 · 넣은 순서대로 청구서 뒤에 붙음</span><input type="file" id="cfAtt" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>
   ${CF.att.length?`<div class="dt-list">${CF.att.map((x,i)=>`<div><span class="chip">${isPdf(x)?'PDF':'사진'}</span><span class="nm">${esc(x.name)}</span><span class="bt"><button type="button" class="ghost sm" data-cfa="${i}">빼기</button></span></div>`).join('')}</div>`:''}
-  <div class="cf-go"><button type="button" class="primary" id="cfSend">📱 휴대폰으로 보내기</button><button type="button" id="cfSave">PDF로 저장</button></div>
+  <div class="cf-go"><button type="button" class="primary" id="cfSend">📱 휴대폰으로 보내기</button><button type="button" id="cfSave">PDF로 저장</button><button type="button" class="ghost" id="cfNew">다른 고객 청구 시작 (모두 비우기)</button></div>
   <div class="callout">휴대폰에서 이 사이트를 열고 「휴대폰으로 보내기」를 누르면 공유 창이 뜹니다 → <b>모바일팩스 앱</b>(U+모바일팩스 · SK 모바일팩스 등)을 고르고 받는 팩스 번호 <b>${esc(CF.cover.fax||'(위 칸)')}</b>로 보내세요. PC에서는 공유가 안 되면 PDF로 저장되니 <b>카카오톡 PC「나와의 채팅」</b>에 끌어 놓고 휴대폰에서 받으면 됩니다. 서명은 휴대폰에서 손가락으로 쓰는 게 가장 깔끔합니다.<br><span class="note">고객이 직접 확인 · 서명해야 합니다(대리 서명 금지). 입력값 · 서명 · 서류는 저장되지 않고, 보내기 전 보험사 청구 팩스 번호를 한 번 더 확인하세요.</span></div>`}
   ${CF.saved.length?`<details class="ex-note" style="margin-top:8px"><summary>양식 관리 (팀원과 나누기)</summary><div style="white-space:normal">저장된 양식: ${CF.saved.map(esc).join(' · ')}<br>「양식 파일로 내보내기」로 만든 파일을 팀원에게 주면, 팀원은 아래에서 가져오기만 하면 칸 위치까지 그대로 씁니다(빈 양식만 들어 있음).<br><label class="btnlike" style="margin-top:6px;display:inline-block">양식 파일 가져오기<input type="file" id="cfImp" accept=".json,application/json" hidden></label></div></details>`
   :`<p class="note" style="margin-top:8px"><label class="btnlike">팀원이 준 양식 파일 가져오기<input type="file" id="cfImp" accept=".json,application/json" hidden></label></p>`}
@@ -5687,13 +5704,16 @@ function bindCf(){const f=CF.form;
   [['cfMe','name'],['cfMeTel','tel']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.onchange=()=>{const m=lkGet('bohum-cf-me',{});m[k]=el.value.trim();lkSet('bohum-cf-me',m)}});
   if($('#cfAttDrop'))dropBind('#cfAttDrop','#cfAtt',fs=>{const ok=fs.filter(x=>isPdf(x)||/^image\//.test(x.type));if(ok.length<fs.length)toast('PDF · 사진만 넣을 수 있습니다');CF.att.push(...ok);cfRedraw()});
   document.querySelectorAll('[data-cfa]').forEach(b=>b.onclick=()=>{CF.att.splice(+b.dataset.cfa,1);cfRedraw()});
-  const go=async(share,b)=>{if(CF.busy)return;if(f&&f.fields.some(x=>x.t==='sig')&&!SIG.drawn&&!b.dataset.nosig){b.dataset.nosig='1';toast('서명이 비어 있습니다 · 그대로 만들려면 한 번 더 누르세요');return}
+  const go=async(share,b)=>{if(CF.busy)return;const emp=f?[...new Set(f.fields.filter(x=>x.t==='text'&&!String(CF.vals[x.l]||'').trim()).map(x=>x.l))]:[];if(f&&f.fields.some(x=>x.t==='sig')&&!SIG.drawn)emp.push('서명');
+    if(emp.length&&b.dataset.nosig!==emp.join()){b.dataset.nosig=emp.join();toast(`비어 있는 칸: ${emp.slice(0,4).join(' · ')}${emp.length>4?` 외 ${emp.length-4}개`:''} · 그대로 만들려면 한 번 더 누르세요`);return}
     CF.busy=true;const t=b.textContent;b.disabled=true;b.textContent='만드는 중…';
     try{const {bytes,total}=await cfBuild(),nm=cfName();
       if(share&&await cfShare(bytes,nm))toast(`${total}쪽 PDF를 공유했습니다`);else{await saveFile(nm,bytes);if(share)toast('이 화면에서는 공유가 안 돼 PDF로 저장했습니다 · 카톡 「나와의 채팅」으로 휴대폰에 보내세요')}}
     catch(er){toast(pdfErr(er))}CF.busy=false;b.disabled=false;b.textContent=t};
   $('#cfSend')&&($('#cfSend').onclick=e=>go(true,e.target));
-  $('#cfSave')&&($('#cfSave').onclick=e=>go(false,e.target))}
+  $('#cfSave')&&($('#cfSave').onclick=e=>go(false,e.target));
+  $('#cfNew')&&($('#cfNew').onclick=e=>{const b=e.target;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='한 번 더 누르면 입력 · 서명 · 서류를 비웁니다';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='다른 고객 청구 시작 (모두 비우기)'}},3000);return}
+    toolReset();vTools();$('#tFax')?.scrollIntoView({block:'start'});toast('입력값 · 서명 · 서류를 비웠습니다(양식은 그대로)')})}
 function vTools(){
   $('#view').innerHTML=`<nav class="jump" aria-label="도구 바로가기">${[['tFax','fax','청구서 · 팩스'],['tPc','coin','보험료 비교'],['tDoc','clip','PDF · 사진'],['tMask','mask','가리기 · 서명'],['tDocs','receipt','청구 서류'],['tCalc','calc','계산기'],['tMsg','chat','카톡 문구'],['tQR','qr','QR코드']].map(([k,i,t])=>`<button type="button" data-jmp="${k}">${ic(i)}${t}</button>`).join('')}</nav>
   ${cfHTML()}${pcHTML()}<section class="panel" style="margin-top:14px" id="tDoc"><div class="row"><h2>문서 도구</h2><span class="note">파일은 이 화면 안에서만 처리 · 어디에도 보내지 않음</span></div>
@@ -6151,8 +6171,8 @@ function drawRec(){
 }
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2200)}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;openCov=-1;render()});
-$('#btnReset').onclick=()=>{S=structuredClone(EXAMPLE);openCov=-1;pending=null;clReset();render();toast('예시 자료를 불러왔습니다')};
-$('#btnNew').onclick=()=>{S=BLANK();openCov=-1;pending=null;files=[];clReset();location.hash='#info';render();toast('빈 화면에서 시작합니다 · 이전 고객은 「저장된 고객」에 있습니다')};
+$('#btnReset').onclick=()=>{S=structuredClone(EXAMPLE);openCov=-1;pending=null;custReset();render();toast('예시 자료를 불러왔습니다')};
+$('#btnNew').onclick=()=>{S=BLANK();openCov=-1;pending=null;custReset();location.hash='#info';render();toast('빈 화면에서 시작합니다 · 이전 고객은 「저장된 고객」에 있습니다')};
 addEventListener('hashchange',()=>{render();scrollTo({top:0})});
 /* 글자 크기 · 맨 위로 (이 기기에서 기억, 표시는 body에 — html 속성을 바꾸면 claude.ai 안에서 멈춤) */
 function applyFs(v){v=String(v||0);if(document.body.dataset.fs!==v)document.body.dataset.fs=v;document.querySelectorAll('[data-fs]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.fs===v)})}
