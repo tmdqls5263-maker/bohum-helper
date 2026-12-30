@@ -2193,7 +2193,8 @@ function opinion(p){
 }
 const live=p=>!(p.done||hasT(p,'납입완료'));
 /* 나이 · 기간 계산 (상담일 기준, 신규는 가입일이 없으면 지금 나이에서 시작) */
-const yrsSince=d=>{if(!d)return null;const a=new Date(d),b=new Date(S.info.date||Date.now());return isNaN(a)?null:(b-a)/31557600000};
+/* v168 달력 기준 만 햇수(전엔 365.25일로 나눠 딱 2년 되는 날이 「2년이 안 됨」으로 나왔음) */
+const yrsSince=d=>{if(!d)return null;if(pd(d)){const a=ageOf(d,S.info.date);return a?a.man:-1}const a=new Date(d),b=new Date(S.info.date||Date.now());return isNaN(a)?null:(b-a)/31557600000};
 const addDays=(d,n)=>{const x=new Date(d);if(isNaN(x))return '';x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 /* 생년월일 → 만 나이 · 보험나이 · 상령일 (상담일 기준). 보험나이: 생일 뒤 6개월이 지나면 한 살 올림 */
 const pd=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],m[2]-1,+m[3]):null};
@@ -2209,7 +2210,7 @@ function ageOf(bs,ts){const b=pd(normBirth(bs)),t=pd(normBirth(ts))||new Date();
   const bd=addMon(b,man*12),half=addMon(bd,6),up=t>=half;return{birth:ymd(b),man,ins:up?man+1:man,sang:ymd(up?addMon(bd,18):half)}}
 const ageNum=()=>{const a=ageInfo();return a?a.man:+S.info.age||0};
 const ageTxt=()=>{const a=ageInfo();return a?`${a.birth.replace(/-/g,'.')}생 · 만 ${a.man}세 (보험나이 ${a.ins}세 · 상령일 ${a.sang})`:(S.info.age?`${S.info.age}세`:'')};
-function ages(p){const a=ageNum();if(!a)return null;const t=String(p.term||''),y=yrsSince(p.start),st=a-(y>0?Math.floor(y):0);
+function ages(p){const a=ageNum();if(!a)return null;const t=String(p.term||''),y=yrsSince(p.start),bs=pd(p.start)&&pd(normBirth(S.info.birth))?ageOf(S.info.birth,p.start):null,st=bs?bs.man:a-(y>0?Math.floor(y):0);/* v168 생년월일이 있으면 가입한 날의 만 나이(전엔 한 살 많게 나올 때가 있었음) */
   /* v164 「60세납 90세만기」는 60세까지 냄 · 90세까지 보장(전엔 60세를 만기로 봤음) */
   const pm=t.match(/(\d+)\s*년\s*납/),ps=t.match(/(\d+)\s*세\s*(?:까지\s*)?납/),em=t.match(/(\d+)\s*세(?!\s*(?:까지\s*)?납)/),ey=t.match(/(\d+)\s*년\s*(만기)?\s*$/);
   return{pay:pm?st+(+pm[1]):ps?+ps[1]:null,end:/종신/.test(t)?999:em?+em[1]:ey?st+(+ey[1]):null}}
@@ -4689,8 +4690,9 @@ function renderAlerts(){
     if(nw.some(p=>hasT(p,'간편'))) A.push(['warn','알릴의무','간편심사 신규는 고지 기간 안의 입원·수술·추가검사를 빠짐없이 알려야 합니다.']);
     const cutP=S.pol.map((p,i)=>[p,i]).filter(([p])=>p.act==='해지'&&!p.of);
     if(nw.length&&cutP.length){
-      const ns=nw.map(p=>p.start).filter(Boolean).sort()[0]||S.info.date,safe=ns?addDays(ns,90):'';
-      A.push(['warn','해지 시점 · 보장 공백',`${cutP.map(([,i])=>no(i)).join('')} 해지는 신규가 승인되고 보장이 시작된 뒤에 하세요(암·뇌·심 면책 90일 등${safe?` · 신규 ${ns} 기준 ${safe} 이후`:''}). 신규가 거절되거나 조건부 승인될 수도 있습니다.`]);
+      /* v168 신규가 여러 건이면 가장 늦게 시작하는 계약 기준(전엔 가장 빠른 것이라 나중 계약의 90일이 끝나기 전 날짜가 나왔음) */
+      const ns=nw.map(p=>p.start).filter(Boolean).sort().pop()||S.info.date,safe=ns?addDays(ns,90):'';
+      A.push(['warn','해지 시점 · 보장 공백',`${cutP.map(([,i])=>no(i)).join('')} 해지는 신규가 승인되고 보장이 시작된 뒤에 하세요(암·뇌·심 면책 90일 등${safe?` · ${nw.length>1?'가장 늦은 ':''}신규 ${ns} 기준 ${safe} 이후`:''}). 신규가 거절되거나 조건부 승인될 수도 있습니다.`]);
       A.push(['warn','갈아타기 비교 안내 (보험업법 97조)','해지 계약과 신규의 보험기간·보험료·보장을 비교해 설명하고 고객 자필 확인(비교안내확인서)을 받으세요. 기존 계약 소멸과 신규 청약이 1개월 안이면 부당 승환으로 볼 수 있고(본인 의사가 자필 등으로 증명되면 예외), 6개월 안이면 비교 안내가 필수입니다. 고객은 6개월 안에 기존 계약 부활 · 신규 취소를 청구할 수 있습니다.']);
       const sv=cutP.filter(([p])=>live(p)&&yrsSince(p.start)>=2),early=cutP.filter(([p])=>live(p)&&p.start&&yrsSince(p.start)<2),nod=cutP.filter(([p])=>!p.start);
       if(sv.length)A.push(['warn','해약환급금 먼저 조회',sv.map(([p,i])=>`${no(i)} ${Math.floor(yrsSince(p.start))}년째`).join(' · ')+' 납입 중입니다. 지금까지 낸 보험료와 받을 환급금을 숫자로 보여 드리고 결정하세요. 감액완납 등 다른 방법도 보험사에 확인하세요.']);
@@ -5060,8 +5062,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v167 · 2026.12.29';
+const APPVER='v168 · 2026.12.30';
 const UPDATES=[
+  ['2026.12.30','v168 예외질환 검색: 대장용종 · 고혈압 · 당뇨 · 위염에 다른 병이 섞이던 것을 빼고, 허리디스크 · 오십견 · 맹장염처럼 흔히 부르는 이름도 찾음 · 해지 안전 날짜를 가장 늦은 신규 기준으로 · 계산기 기간에 3년 · 2주처럼 적어도 됨'],
   ['2026.12.29','v167 청구서 PDF에 빈 칸 안내 글자 · 서명 점선이 찍히던 것 고침 · 고객을 바꾸면 앞 고객 서류 · 서명 비움 · 자동 읽기 중 다른 화면으로 가도 결과 남음 · 팩스 표지 긴 글 넘침 고침'],
   ['2026.12.28','v166 실손 의견 바로잡기(대신할 실손 확인) · 비고를 「갱신형」 「환급미지급」으로 적어도 경고 · 상담 순서 체크가 다른 줄로 밀리던 것 고침 · 현황 자료에서 신규 계약 제외'],
   ['2026.12.27','v165 엑셀 미리보기에서 보험료 · 담보를 「3만5천원」 「1억」처럼 적어도 숫자로 들어감 · 납입완료 Y를 지우면 바로 보험료에 다시 더함 · 신규가입 안내의 「60세납」 납입 칸 바로 표시 · 2대질병 등 뇌 · 심장을 함께 보장하는 담보는 「뇌 · 심장 함께」 칸으로 · 상담 자료 요약에 질병/상해 구분과 지급 방식이 바뀐 개수 표시'],
@@ -5353,20 +5356,23 @@ function calcOut(){
   /* v163 원 칸은 「8만5천원」, 만원 칸(사망보험금 · 간병인 일당)은 「1억」 「10만원」도 읽음 */
   const o={},g=k=>{const v=String(CA[k]??'');if(!/[억만천백십]/.test(v))return dg(v);
     if(k==='dd'||k==='cp'){const n=normAmt(v);return typeof n==='number'?n:0}return CAWON.includes(k)?premOf(v):dg(v)};
+  /* v168 기간 칸: 개월 칸에 「3년」 「1년 6개월」, 년 칸에 「240개월」, 입원 일수에 「2주」 「3개월」(한 달 30일)로 적어도 맞게(전엔 3년을 3개월로 계산) */
+  const per=k=>{const v=String(CA[k]??'').replace(/[,\s]/g,''),x=re=>+(v.match(re)||[])[1]||0;return{y:x(/([\d.]+)년/),m:x(/([\d.]+)(?:개월|달)/),w:x(/([\d.]+)주/),d:x(/([\d.]+)일/),raw:dg(v)}},
+    mon=k=>{const p=per(k);return p.y||p.m?Math.round(p.y*12+p.m):p.raw},yr=k=>{const p=per(k);return p.m?Math.round((p.y+p.m/12)*100)/100:p.raw},day=k=>{const p=per(k);return p.m||p.w?Math.round(p.m*30+p.w*7+p.d):p.raw};
   /* ① 보험나이 · 상령일 */
   const a=ageOf(CA.ab,CA.at);
   if(a){const t=pd(normBirth(CA.at))||new Date(),left=Math.round((pd(a.sang)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
     o.age=`${a.birth.replace(/-/g,'.')}생 · 만 <b>${a.man}세</b> · 보험나이 <b>${a.ins}세</b><br>다음 상령일 <b>${a.sang}</b> (${left}일 남음) → 이날부터 보험나이 ${a.ins+1}세${left<=30?`<br><span class="down">상령일이 한 달 안입니다. 그 전에 청약하면 ${a.ins}세 보험료로 가입됩니다.</span>`:''}`}
   else o.age='생년월일을 넣으면 계산합니다 (예: 1965-03-15, 650315).';
   /* ② 보험료 총액 · 두 안 비교 */
-  const tot=(m,y)=>m*12*y,A=tot(g('pa'),g('ya')),B=tot(g('pb'),g('yb'));
-  o.prem=g('pa')&&g('ya')?`A안: 연 <b>${won(g('pa')*12)}원</b> · ${g('ya')}년 총 <b>${won(A)}원</b>`+(g('pb')&&g('yb')?`<br>B안: 연 <b>${won(g('pb')*12)}원</b> · ${g('yb')}년 총 <b>${won(B)}원</b><br>차이: 월 <b class="${g('pb')>g('pa')?'up':'down'}">${g('pb')>=g('pa')?'+':'−'}${won(Math.abs(g('pb')-g('pa')))}원</b> · 연 ${g('pb')>=g('pa')?'+':'−'}${won(Math.abs(g('pb')-g('pa'))*12)}원 · 총액(B안 − A안) ${B>=A?'+':'−'}${won(Math.abs(B-A))}원`:''):'월보험료와 납입 년수를 넣으세요.';
+  const tot=(m,y)=>m*12*y,ya=yr('ya'),yb=yr('yb'),A=tot(g('pa'),ya),B=tot(g('pb'),yb);
+  o.prem=g('pa')&&ya?`A안: 연 <b>${won(g('pa')*12)}원</b> · ${ya}년 총 <b>${won(A)}원</b>`+(g('pb')&&yb?`<br>B안: 연 <b>${won(g('pb')*12)}원</b> · ${yb}년 총 <b>${won(B)}원</b><br>차이: 월 <b class="${g('pb')>g('pa')?'up':'down'}">${g('pb')>=g('pa')?'+':'−'}${won(Math.abs(g('pb')-g('pa')))}원</b> · 연 ${g('pb')>=g('pa')?'+':'−'}${won(Math.abs(g('pb')-g('pa'))*12)}원 · 총액(B안 − A안) ${B>=A?'+':'−'}${won(Math.abs(B-A))}원`:''):'월보험료와 납입 년수를 넣으세요.';
   /* ③ 해지 vs 유지 */
-  const rf=g('rf'),rm=g('rm'),rn=g('rn'),dd=g('dd'),more=rm*rn;
+  const rf=g('rf'),rm=g('rm'),rn=mon('rn'),dd=g('dd'),more=rm*rn;
   o.keep=(rf||rm)?`지금 해지하면 받는 돈: <b>${won(rf)}원</b> (이후 보장 없음)<br>유지하면 앞으로 낼 돈: <b>${won(more)}원</b> (월 ${won(rm)}원 × ${rn}개월)`+(dd?`<br>유지 시 보장: 사망보험금 <b>${won(dd*10000)}원</b> → 앞으로 낼 돈의 <b>${more?(dd*10000/more).toFixed(1):'-'}배</b>`:'')+
     `<br><span class="note">해지하면 같은 조건으로 다시 들 수 없고, 나이 · 건강 때문에 새 보험료가 더 비싸거나 가입이 안 될 수 있습니다. 해약환급금은 보험사 조회 금액을 넣으세요.</span>`:'보험사에서 조회한 해약환급금과 남은 납입을 넣으세요.';
   /* ④ 간병비 부족분 */
-  const cd=g('cd'),cn=g('cn'),cp=g('cp');
+  const cd=g('cd'),cn=day('cn'),cp=g('cp');
   o.care=cd&&cn?`간병비 총액: <b>${won(cd*cn)}원</b> (하루 ${won(cd)}원 × ${cn}일)<br>보험으로 받는 돈: <b>${won(cp*10000*cn)}원</b> (일당 ${won(cp)}만원)<br>${cd*cn>cp*10000*cn?`부족한 돈: <b class="down">${won(cd*cn-cp*10000*cn)}원</b> · 하루 ${won(cd-cp*10000)}원`:'<b class="up">가입한 일당으로 하루 간병비를 채웁니다</b>'}<br><span class="note">하루 간병비는 지역 · 병원 · 환자 상태마다 다릅니다. 상담 때 고객이 알아본 금액을 넣으세요. 간병인 일당은 한도 일수(예: 180일)를 약관에서 확인하세요.</span>`:'하루 간병비와 입원 일수를 넣으세요.';
   /* ⑤ 1·2세대 실손 → 5세대 전환 할인 */
   const sc=g('sc'),s5=g('s5');
@@ -5375,10 +5381,10 @@ function calcOut(){
   const rl=g('rl'),rp=g('rp'),ra=g('ra')||65,rt=g('rt')||90,yrs=Math.max(0,rt-ra),gap=rl-rp;
   o.ret=rl?`한 달 ${gap>0?`부족 <b class="down">${won(gap)}원</b>`:`<b class="up">${won(-gap)}원 여유</b>`} (생활비 ${won(rl)} − 연금 ${won(rp)})<br>${ra}세 ~ ${rt}세 ${yrs}년: ${gap>0?`모자라는 돈 <b class="down">${won(gap*12*yrs)}원</b>`:'연금으로 생활비를 채웁니다'}<br><span class="note">물가 상승 · 의료비는 넣지 않은 단순 계산입니다. 국민연금 예상액은 국민연금공단 「내 연금 알아보기」에서 확인하세요.</span>`:'한 달 생활비와 받을 연금(국민연금 · 퇴직연금 · 개인연금 합계)을 넣으세요.';
   /* ⑦ 예적금 단리 · 일반과세 15.4% (이자소득세 14% + 지방소득세 1.4%) */
-  const da=g('da'),dr=g('dr')/100,dn=g('dn'),ins=CA.dk==='ins',pr=ins?da*dn:da,it=ins?da*dr/12*dn*(dn+1)/2:da*dr*dn/12,tax=Math.floor(it*.154/10)*10;
+  const da=g('da'),dr=g('dr')/100,dn=mon('dn'),ins=CA.dk==='ins',pr=ins?da*dn:da,it=ins?da*dr/12*dn*(dn+1)/2:da*dr*dn/12,tax=Math.floor(it*.154/10)*10;
   o.dep=da&&dr&&dn?`${ins?'낸 원금':'원금'} ${won(pr)}원 · 세전 이자 <b>${won(it)}원</b><br>세금 15.4% ${won(tax)}원 → 세후 이자 <b class="up">${won(it-tax)}원</b> · 만기 받는 돈 <b>${won(pr+it-tax)}원</b><br><span class="note">단리 · 일반과세 기준. 비과세 · 세금우대 · 복리 상품은 다르니 은행 안내를 확인하세요.</span>`:'금액 · 연 이율 · 기간을 넣으세요.';
   /* ⑧ 대출 원리금균등 */
-  const la=g('la'),li=g('lr')/1200,lnn=g('ln');
+  const la=g('la'),li=g('lr')/1200,lnn=mon('ln');
   if(la&&lnn){const m=li?la*li*Math.pow(1+li,lnn)/(Math.pow(1+li,lnn)-1):la/lnn;o.loan=`원리금균등: 매달 <b>${won(m)}원</b> · 총이자 <b class="down">${won(m*lnn-la)}원</b><br>원금균등: 첫 달 ${won(la/lnn+la*li)}원 → 마지막 달 ${won(la/lnn*(1+li))}원 · 총이자 ${won(la*li*(lnn+1)/2)}원<br><span class="note">고정금리 단순 계산 · 실제 상환액은 금융사 안내 기준.</span>`}
   else o.loan='대출 원금 · 연 이율 · 기간을 넣으세요.';
   return o}
@@ -5410,7 +5416,14 @@ function sigCrop(){const c=sigCanvas(),g=c.getContext('2d'),d=g.getImageData(0,0
   if(x1<0)return null;x0=Math.max(0,x0-8);y0=Math.max(0,y0-8);x1=Math.min(c.width,x1+8);y1=Math.min(c.height,y1+8);
   const o=document.createElement('canvas');o.width=x1-x0;o.height=y1-y0;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o}
 /* ───────── v90 예외질환 심사 검색기 · 보험료 비교 (자료는 보험사 자료를 넣어 이 PC에 쌓음 · 고객 개인정보 없음) ───────── */
-const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','I10'],['당뇨','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','폴립','K63.5','D12'],['고지혈증','이상지질혈증','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1'],['치질','치핵','치루','치열','K64','K60']];
+const EXQ_ALIAS=[['디스크','추간판','M51','M50'],['고혈압','고혈압증','I10'],['당뇨','당뇨병','E11','E14','E10'],['갑상선 결절','갑상선결절','E04'],['기흉','J93'],['대상포진','B02'],['우울증','우울','F32','F33'],['지방간','K76.0','K70.0'],['위염','K29'],['협심증','I20'],['백내장','H25','H26'],['자궁근종','D25'],['신장결석','콩팥결석','요로결석','N20'],['대장용종','대장폴립','대장 직장용종','결장폴립','결장의 폴립','직장폴립','직장용종','K63.5','K62.1','D12'],['고지혈증','이상지질혈증','고지질혈증','콜레스테롤','E78'],['공황','F41.0'],['녹내장','H40'],['통풍','M10'],['천식','J45'],['B형간염','B18.1'],['치질','치핵','치루','치열','K64','K60'],
+  /* v168 고객이 흔히 말하는 이름 → 정식 병명 · 코드 */
+  ['허리디스크','디스크','추간판탈출','요추간판','M51'],['목디스크','디스크','추간판탈출','경추간판','M50'],['맹장염','충수염','충수돌기염','K35','K36','K37'],['축농증','부비동염','J01','J32'],['오십견','유착성 관절낭염','유착성 피막염','M75.0'],['이석증','양성 발작성 현기증','H81.1'],['역류성 식도염','위식도역류','역류성 위식도염','K21'],['전립선비대증','전립선비대','전립선증식','N40'],['하지정맥류','하지의 정맥류','I83'],['담석증','담석','담낭결석','담관결석','담낭의 결석','K80'],['척추협착증','척추협착','척추관협착','M48.0']];
+/* v168 글자만 겹치는 다른 병은 뺌: 「위염」에 "손목 부위 염좌", 「고혈압」에 폐동맥 · 임신성, 「치열」에 치아 교정 등이 섞여 회사 칸 결과(가장 유리한 것)가 다른 병 기준으로 나오던 것.
+   [이름에서 지울 말, 빼는 코드] — 「임신성 고혈압」처럼 그 말로 직접 찾으면 그대로 나옴 */
+const EXN_HT=[/폐(?:동맥)?고혈압|문맥고혈압|(?:임신성?|임신유발|산모)고혈압/g,/^[op]/],EXN_DM=[/임신(?:성|중|중생긴)?당뇨|당뇨관절염등원인제외/g,/^[op]/];
+const EXQ_NOT={위염:[/[주부]위염/g],치열:[/치열(?:교정|궁)/g],고혈압:EXN_HT,고혈압증:EXN_HT,당뇨:EXN_DM,당뇨병:EXN_DM,콜레스테롤:[/담낭의콜레스테롤/g],고지질혈증:[/항고지질혈증/g]};
+const exHit=(r,t)=>{const x=EXQ_NOT[t];return !x?r._d.includes(t):!(x[1]&&x[1].test(r._c))&&r._d.replace(x[0],'').includes(t)};
 const EXQ_Q=['고혈압','대장용종','고지혈증','백내장','갑상선 결절','위염','디스크','자궁근종','당뇨','대상포진','지방간','신장결석','협심증','기흉','우울증'];
 const EX={q:'',co:'',t:'',busy:false,msg:''};
 /* 예외질환 자료는 메모리 사본(EXD)으로 검색 */
@@ -5429,7 +5442,7 @@ const RK={'가능':3,'조건부':2,'불가':1};
 const exNorm=s=>String(s||'').toLowerCase().replace(/[\s·.,()\[\]-]/g,'');
 function exqFind(){const q=EX.q.trim();if(!q)return[];const g=EXQ_ALIAS.find(a=>a.some(x=>exNorm(x)===exNorm(q)||(exNorm(q).length>=2&&exNorm(x).startsWith(exNorm(q))&&!/^[a-z]\d/i.test(q))));
   const terms=[...new Set([q,...(g||[])])].map(exNorm).filter(Boolean);
-  return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?(r._c.startsWith(t)||r._c.startsWith(t.replace('.',''))):(r._d.includes(t)||r._c===t)))}
+  return exqData().filter(r=>(!EX.co||r.co===EX.co)&&(!EX.t||String(r.t||'').includes(EX.t))&&terms.some(t=>/^[a-z]\d/.test(t)?(r._c.startsWith(t)||r._c.startsWith(t.replace('.',''))):(exHit(r,t)||r._c===t)))}
 /* v158 찾은 기록이 없을 때: 코드 앞 3자리 · 띄어 쓴 낱말 · 「증/병/질환」 뗀 이름 중 실제로 찾아지는 것만 단추로 */
 function exRetryHTML(q){const s=String(q||'').trim(),c=[];
   const m=s.replace(/\s/g,'').match(/^([A-Za-z]\d\d)[.\d]+$/);if(m)c.push(m[1].toUpperCase());
@@ -5537,20 +5550,21 @@ function pcHTML(){const d=pcData(),rows=pcRows(d),on=rows.filter(r=>!d.off[r.k])
   <div class="row"><button type="button" id="pcMsgCopy">고객 안내 문구 복사</button><button type="button" class="ghost" id="pcClr">모두 지우기</button></div>`:''}`}
   </section>`}
 async function pcRead(fs){const ai=await getAI();if(!ai){toast('AI로 읽으려면 팀 비밀번호(🔑)가 필요합니다');return}
-  const d=pcData();
-  for(const f of fs){try{PC.msg=`${f.name}: 여는 중…`;const m=$('#pcMsg');if(m){m.className='out';m.textContent=PC.msg}
+  const add=[],say=()=>{const m=$('#pcMsg');if(m){m.className='out';m.textContent=PC.msg}};/* v168 다른 화면에 다녀와도 진행 글이 보이고, 읽는 동안 빼거나 바꾼 것을 덮어쓰지 않음 */
+  for(const f of fs){try{PC.msg=`${f.name}: 여는 중…`;say();
       const ch=await fileChunks(f,12),texts=ch.filter(c=>c.text).map(c=>c.text).join('\n').slice(0,30000),imgs=ch.flatMap(c=>c.images||[]).slice(0,10);
-      if(m)m.textContent=`${f.name}: AI가 읽는 중…`;
+      PC.msg=`${f.name}: AI가 읽는 중…`;say();
       const j=await ai.json(`보험 가입설계서(제안서)다${texts?':\n'+texts:' (그림)'}\n\nJSON만 답하라:
 {"co":"보험사","nm":"상품명","t":"고지유형(건강고지 · 간편 3.N.5 등, 적힌 대로)","age":"피보험자 나이(숫자)","sex":"남|여","tot":월 보험료 합계(원, 숫자),"items":[{"n":"담보명(적힌 대로)","a":가입금액(만원 단위 숫자, 예: 1천만원=1000, 10만원=10),"p":담보별 월 보험료(원, 숫자)}]}
 규칙: 이름 · 주민번호 · 연락처는 넣지 않는다. 적힌 숫자만 옮기고 추측하지 않는다. 납입면제 등 보험료가 0이면 p=0.`,{images:imgs.length?imgs:undefined,maxTokens:12000});
       const items=(j.items||[]).filter(x=>x&&x.n).map(x=>{const a=normAmt(x.a);return{n:String(x.n).trim(),a:typeof a==='number'?a:+a||0,p:premOf(x.p)}});/* v163 「3,500」처럼 쉼표가 있으면 0원이 되어 1위로 나오던 것 */
       if(!items.length)throw new Error('담보를 찾지 못했습니다');
-      d.cos.push({id:uid(),co:String(j.co||f.name).trim(),nm:String(j.nm||'').trim(),t:String(j.t||'').trim(),age:j.age||'',sex:j.sex||'',tot:premOf(j.tot)||items.reduce((s,x)=>s+x.p,0),items,src:f.name});
+      add.push({id:uid(),co:String(j.co||f.name).trim(),nm:String(j.nm||'').trim(),t:String(j.t||'').trim(),age:j.age||'',sex:j.sex||'',tot:premOf(j.tot)||items.reduce((s,x)=>s+x.p,0),items,src:f.name});
       PC.msg=`${f.name}: 담보 ${items.length}개 읽음`}catch(e){PC.msg=`${f.name}: 읽지 못했습니다 — ${e.message||e}`}}
+  const d=pcData();d.cos.push(...add);
   const ag=new Set(d.cos.map(c=>c.age+c.sex)),ts=new Set(d.cos.map(c=>c.t));
   if(ag.size>1||ts.size>1)PC.msg+=' · ⚠️ 설계서끼리 나이 · 성별 · 고지유형이 다릅니다. 같은 조건끼리 비교하세요.';
-  pcSave(d);$('#tPc').outerHTML=pcHTML();bindPc()}
+  pcSave(d);if($('#tPc')){$('#tPc').outerHTML=pcHTML();bindPc()}else toast(add.length?`보험료 비교: 설계서 ${add.length}개를 읽었습니다 · 업무 도구에서 확인하세요`:'보험료 비교: 읽지 못했습니다 · 업무 도구에서 확인하세요')}
 function bindPc(){const r=()=>{$('#tPc').outerHTML=pcHTML();bindPc()},v=$('#tPc'),d=pcData();
   dropBind('#pcDrop','#pcIn',fs=>{if(PC.busy)return;PC.busy=true;pcRead(fs).finally(()=>PC.busy=false)});
   v.querySelectorAll('[data-pcdel]').forEach(b=>b.onclick=()=>{d.cos.splice(+b.dataset.pcdel,1);pcSave(d);r()});
