@@ -4194,14 +4194,14 @@ function xInInfo(){
   const SEC={sz:13,b:1,color:XN,fill:XBAND,h:'left'};
   band(sh,1,3,'고객 정보',{sz:18,b:1,color:'FFFFFF',fill:XN,h:'left'},30);
   band(sh,2,3,'파란 글씨 · 노란 칸에 입력하세요. 인쇄용 시트(인쇄_0~4)가 이 값을 그대로 가져갑니다. 회색 칸(나이 · 보험나이 · 상령일)은 생년월일 · 상담일로 자동 계산됩니다.',{sz:10,color:XG,h:'left',wrap:1},30);
-  const BASE='IF($B$5="",TODAY(),$B$5)',hasB=!!pd(i.birth);
+  const BASE='IF($B$5="",TODAY(),$B$5)',/* v169 월말 생일(8/31 등)은 DATEDIF 개월 수가 하루 이틀 늦어 화면과 달랐음 → 6개월 뒤 날짜와 직접 비교 */BD=`EDATE(D7,12*DATEDIF(D7,${BASE},"Y"))`,hasB=!!pd(i.birth);
   const rows=[[4,'고객명',{v:i.name||''},'담당자',{v:i.agent||''}],
     [5,'최초상담일',{v:xdate(i.date),nf:DNF},'담당자 연락처',{v:fmtTel(i.agentPhone)}],
     [6,'직업',{v:i.job||''},'성별',{v:i.sex||''}],
     [7,'월소득',{v:i.income||''},'생년월일',{v:hasB?xdate(i.birth):'',nf:DNF}],
     [8,'운전여부',{v:i.drive||''},'만 나이',hasB?{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y"))`,v:a?a.man:'',c:1}:{v:i.age?(+i.age||i.age):''}],
-    [9,'연락처',{v:P.phone||''},'보험나이',{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y")+IF(MOD(DATEDIF(D7,${BASE},"M"),12)>=6,1,0))`,v:a?a.ins:'',c:1}],
-    [10,'통신사',{v:i.carrier||''},'상령일',{f:`IF(D7="","",EDATE(D7,6+12*INT((DATEDIF(D7,${BASE},"M")+6)/12)))`,v:a?xdate(a.sang):'',nf:DNF,c:1}],
+    [9,'연락처',{v:P.phone||''},'보험나이',{f:`IF(D7="","",DATEDIF(D7,${BASE},"Y")+IF(${BASE}>=EDATE(${BD},6),1,0))`,v:a?a.ins:'',c:1}],
+    [10,'통신사',{v:i.carrier||''},'상령일',{f:`IF(D7="","",EDATE(${BD},IF(${BASE}>=EDATE(${BD},6),18,6)))`,v:a?xdate(a.sang):'',nf:DNF,c:1}],
     [11,'주민번호',{v:rrnOut(P.rrn)},'',null],[12,'주소',{v:P.addr||''},'',null]];
   rows.forEach(([r,k1,c1,k2,c2])=>{setC(sh,r,0,{v:k1,s:K});setC(sh,r,1,{v:c1.v,s:{...V,...(c1.nf?{nf:c1.nf,h:'left'}:{})}});
     if(k2){setC(sh,r,2,{v:k2,s:K});setC(sh,r,3,{v:c2.v,...(c2.f?{f:c2.f}:{}),s:{...(c2.c?CALC:V),...(c2.nf?{nf:c2.nf}:{})}})}
@@ -4768,7 +4768,7 @@ function drawGen(){
 }
 /* v167 다른 고객을 열면 앞 고객의 올린 파일 · 청구서 입력값 · 서명 · 첨부 · 가리기 문서도 비우고, 읽던 중이면 멈춤 */
 function toolReset(){CF.vals={};CF.att=[];Object.assign(CF.cover,{name:'',what:'',memo:''});if(SIG.c)SIG.c.getContext('2d').clearRect(0,0,SIG.c.width,SIG.c.height);SIG.drawn=false;SIG.crop=null}
-function custReset(){if(RD){RD=null;ctl?.abort()}files=[];toolReset();DT.files=[];RZ.out=[];MK.pages=[];MK.name='';clReset()}
+function custReset(){if(RD){RD=null;ctl?.abort()}files=[];toolReset();DT.files=[];DT.name='';RZ.out=[];MK.pages=[];MK.name='';MK.tok=null;clReset()}
 function clReset(){flStep=0;/* v166 다른 고객을 열면 상담 순서도 처음부터 */CL.rv=null;CL.visits=[];CL.rx=[];CL.details=[];CL.files=[];CL.cons=[];CL.showExp=false;CL.severe=false;CL.curGen='';CL.curPrem='';Object.values(CL.nc).forEach(x=>{x.c='';x.n=''})}
 const amtOf=v=>String(v??'').split('+').reduce((a,x)=>{const n=normAmt(x);return a+(typeof n==='number'?n:+String(x).replace(/[^\d.]/g,'')||0)},0)*10000;
 /* 5단계 담보 이름 → 엔진 담보 종류 */
@@ -5062,8 +5062,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v168 · 2026.12.30';
+const APPVER='v169 · 2026.12.31';
 const UPDATES=[
+  ['2026.12.31','v169 엑셀 보험나이 · 상령일이 월말 생일(31일 등)에서 화면과 다르던 것 바로잡음 · 가린 곳 없이 「_가림」으로 저장되던 것 알림 · 30쪽 넘는 PDF 안내 · 달력에 적던 글이 날짜를 눌러도 남음'],
   ['2026.12.30','v168 예외질환 검색: 대장용종 · 고혈압 · 당뇨 · 위염에 다른 병이 섞이던 것을 빼고, 허리디스크 · 오십견 · 맹장염처럼 흔히 부르는 이름도 찾음 · 해지 안전 날짜를 가장 늦은 신규 기준으로 · 계산기 기간에 3년 · 2주처럼 적어도 됨'],
   ['2026.12.29','v167 청구서 PDF에 빈 칸 안내 글자 · 서명 점선이 찍히던 것 고침 · 고객을 바꾸면 앞 고객 서류 · 서명 비움 · 자동 읽기 중 다른 화면으로 가도 결과 남음 · 팩스 표지 긴 글 넘침 고침'],
   ['2026.12.28','v166 실손 의견 바로잡기(대신할 실손 확인) · 비고를 「갱신형」 「환급미지급」으로 적어도 경고 · 상담 순서 체크가 다른 줄로 밀리던 것 고침 · 현황 자료에서 신규 계약 제외'],
@@ -5186,16 +5187,17 @@ function calHTML(){const t=new Date();if(!calM)calM=new Date(t.getFullYear(),t.g
     ${SE.length?`<div class="dt-list" style="margin:0">${SE.map(e=>`<div><span class="chip" style="border-color:${CALC[e.k]}">${{todo:'할 일',sang:'상령일',birth:'생일'}[e.k]}</span><span class="nm"${e.done?' style="text-decoration:line-through"':''}>${esc(e.t)}</span><span class="bt">${e.k==='todo'?`<button type="button" class="ghost" data-cdone="${e.i}" aria-label="${e.done?'다시 할 일로':'끝냄 표시'}">${e.done?'↺':'✓'}</button><button type="button" class="ghost" data-cdel="${e.i}" aria-label="${esc(e.t)} 지우기">✕ 삭제</button>`:e.id&&e.id!==S.cid?`<button type="button" data-hopen="${e.id}">열기</button>`:''}</span></div>`).join('')}</div>`:'<p class="note">이 날 일정이 없습니다.</p>'}
     <div class="row" style="gap:6px;margin-top:6px"><input id="calT" placeholder="이 날 할 일 · 약속 (예: 김OO 2시 상담)" aria-label="이 날 할 일" style="flex:1;min-width:150px"><button type="button" class="primary" id="calAdd">이 날에 추가</button></div>
     <p class="note">상령일 · 생일은 「저장된 고객」의 생년월일로 자동 표시됩니다. 이 기기에만 저장 · 고객 주민번호 · 병명은 적지 마세요.</p>`}
-function bindCal(){const box=$('#calBox');if(!box)return;const re=()=>{box.innerHTML=calHTML();bindCal()};
+/* v169 달력 · 할 일을 다시 그려도 적던 글은 그대로(약속을 먼저 적고 날짜를 누르면 글이 사라지던 것) */
+function reDash(){const K=['calT','tdT','tdD'],V=K.map(k=>$('#'+k)?.value),c=$('#calBox'),t=$('#todoBox');if(c){c.innerHTML=calHTML();bindCal()}if(t){t.innerHTML=todoHTML();bindTodo()}K.forEach((k,i)=>{const el=$('#'+k);if(el&&V[i]!=null)el.value=V[i]})}
+function bindCal(){const box=$('#calBox');if(!box)return;const re=reDash;
   box.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{calSel=b.dataset.cal;const d=pd(calSel);if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);re()});
   box.querySelectorAll('[data-calm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.calm,t=new Date();if(!k){calM=new Date(t.getFullYear(),t.getMonth(),1);calSel=ymd(t)}else calM=new Date(calM.getFullYear(),calM.getMonth()+k,1);re()});
   box.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{const x=loadList()[b.dataset.hopen];if(!x)return;S=structuredClone(x.S);S.cid=b.dataset.hopen;openCov=-1;pending=null;custReset();lastStep='info';render();toast(x.name+' 고객을 열었습니다')});
-  const add=()=>{const t=$('#calT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:calSel,done:false});lkSet('bohum-todo',L);re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}toast('할 일에 넣었습니다')};
+  const add=()=>{const t=$('#calT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:calSel,done:false});lkSet('bohum-todo',L);$('#calT').value='';re();toast('할 일에 넣었습니다')};
   $('#calAdd').onclick=add;$('#calT').onkeydown=e=>{if(e.key==='Enter')add()};
-  const both=()=>{re();if($('#todoBox')){$('#todoBox').innerHTML=todoHTML();bindTodo()}};
-  box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]),x=L.splice(+b.dataset.cdel,1)[0];lkSet('bohum-todo',L);both();
+  box.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]),x=L.splice(+b.dataset.cdel,1)[0];lkSet('bohum-todo',L);re();
     toast((x?.t||'일정')+' 지웠습니다')});
-  box.querySelectorAll('[data-cdone]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]),x=L[+b.dataset.cdone];if(!x)return;x.done=!x.done;lkSet('bohum-todo',L);both()})}
+  box.querySelectorAll('[data-cdone]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]),x=L[+b.dataset.cdone];if(!x)return;x.done=!x.done;lkSet('bohum-todo',L);re()})}
 function homeSang(){/* 저장된 고객의 다가오는 상령일(60일 안) */
   const L=loadList(),out=[];Object.entries(L).forEach(([id,x])=>{const a=ageOf(x.S?.info?.birth,'');if(!a)return;const d=ddays(a.sang);if(d!=null&&d>=0&&d<=60)out.push({id,name:x.name,sang:a.sang,d,ins:a.ins})});
   return out.sort((a,b)=>a.d-b.d)}
@@ -5296,8 +5298,8 @@ function todoHTML(){const L=lkGet('bohum-todo',[]),t=ymd(new Date());
     <div class="row" style="gap:6px"><input id="tdT" placeholder="예: 김OO 진단서 받기" aria-label="할 일" style="flex:1;min-width:150px"><input type="date" id="tdD" value="${t}" aria-label="날짜" style="width:auto"><button type="button" class="primary" id="tdAdd">추가</button></div>
     ${sorted.length?`<div class="dt-list" style="margin:0">${sorted.map(x=>{const d=x.due?ddays(x.due):null;return `<div style="${x.done?'opacity:.55':''}"><input type="checkbox" data-tdc="${x.i}" ${x.done?'checked':''} aria-label="완료"><span class="nm" style="${x.done?'text-decoration:line-through':''}">${esc(x.t)} ${x.due?`<span class="${!x.done&&d<0?'dday':'note'}">${x.due.slice(5).replace('-','/')}${!x.done&&d===0?' 오늘':!x.done&&d<0?' 지남':''}</span>`:''}</span><span class="bt"><button type="button" class="ghost" data-tdx="${x.i}" aria-label="지우기">✕</button></span></div>`}).join('')}</div>
       ${L.some(x=>x.done)?'<button type="button" class="ghost" id="tdClr">끝낸 일 지우기</button>':''}`:'<p class="note">서류 받기 · 청구 접수 · 재상담 약속 같은 일을 적어 두세요. 고객 주민번호 · 병명은 적지 마세요.</p>'}`}
-function bindTodo(){const box=$('#todoBox');if(!box)return;const re=()=>{box.innerHTML=todoHTML();bindTodo();if($('#calBox')){$('#calBox').innerHTML=calHTML();bindCal()}};
-  const add=()=>{const t=$('#tdT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:$('#tdD').value,done:false});lkSet('bohum-todo',L);re();$('#tdT').focus()};
+function bindTodo(){const box=$('#todoBox');if(!box)return;const re=reDash;
+  const add=()=>{const t=$('#tdT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:$('#tdD').value,done:false});lkSet('bohum-todo',L);$('#tdT').value='';$('#tdD').value=ymd(new Date());re();$('#tdT').focus()};
   $('#tdAdd').onclick=add;$('#tdT').onkeydown=e=>{if(e.key==='Enter')add()};
   box.querySelectorAll('[data-tdc]').forEach(c=>c.onchange=()=>{const L=lkGet('bohum-todo',[]);L[+c.dataset.tdc].done=c.checked;lkSet('bohum-todo',L);re()});
   box.querySelectorAll('[data-tdx]').forEach(b=>b.onclick=()=>{const L=lkGet('bohum-todo',[]);L.splice(+b.dataset.tdx,1);lkSet('bohum-todo',L);re()});
@@ -5329,7 +5331,8 @@ function bindClDoc(){document.querySelectorAll('[data-cls]').forEach(b=>b.onclic
     const t=`${v.name} 님, 보험금 청구에 필요한 서류 안내드립니다.\n\n${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n보험사에 따라 더 필요한 서류가 있을 수 있어요. 보험금은 사고(진료)일부터 3년 안에 청구하셔야 합니다.\n서류 사진을 보내 주시면 함께 확인해 드릴게요.\n담당 ${v.agent} ${v.tel}`;
     copyText(t,'문구를 복사했습니다 · 카톡에 붙여 넣으세요')}}
 /* ───────── 업무 도구: 문서(이 화면 안에서만 처리) · 계산기 ───────── */
-const DT={files:[]},MK={name:'',pages:[]},RZ={max:1600,out:[]},CA={};
+const inTools=()=>location.hash==='#tools';/* v169 파일을 여는 사이 다른 화면으로 갔으면 그 화면을 덮지 않음 */
+const DT={files:[],name:''},MK={name:'',pages:[],total:0,tok:null},RZ={max:1600,out:[]},CA={};
 let _pdfLib=null;
 function loadPdfLib(){return _pdfLib||(_pdfLib=new Promise((ok,no)=>{if(window.PDFLib)return ok(window.PDFLib);
   const s=document.createElement('script');s.integrity='sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==';s.crossOrigin='anonymous';s.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
@@ -5404,7 +5407,7 @@ function calcHTML(){
   </div></section>`}
 function dtListHTML(){return DT.files.length?`<div class="dt-list">${DT.files.map((x,i)=>`<div><span class="chip">${isPdf(x)?'PDF':'사진'}</span><span class="nm" title="${esc(x.name)}">${i+1}. ${esc(x.name)} <span class="note">${kb(x.size)}</span></span>
     <span class="bt"><button type="button" class="ghost" data-dt="up" data-i="${i}" aria-label="위로" ${i?'':'disabled'}>▲</button><button type="button" class="ghost" data-dt="dn" data-i="${i}" aria-label="아래로" ${i<DT.files.length-1?'':'disabled'}>▼</button><button type="button" class="ghost" data-dt="rm" data-i="${i}" aria-label="빼기">✕</button></span></div>`).join('')}</div>
-    <div class="row"><input id="dtName" value="${esc((S.example?'':S.info.name||'')+(S.example||!S.info.name?'':'_')+'청구서류')}" aria-label="저장할 파일 이름" style="flex:1;min-width:160px"><button type="button" id="dtGo">합쳐서 PDF 저장</button><button type="button" class="ghost" id="dtClr">모두 빼기</button></div>`:''}
+    <div class="row"><input id="dtName" value="${esc(DT.name||(S.example?'':S.info.name||'')+(S.example||!S.info.name?'':'_')+'청구서류')}" aria-label="저장할 파일 이름" style="flex:1;min-width:160px"><button type="button" id="dtGo">합쳐서 PDF 저장</button><button type="button" class="ghost" id="dtClr">모두 빼기</button></div>`:''}
 function mkPagesHTML(){return MK.pages.map((p,i)=>`<div class="mk-page"><div class="row"><b>${i+1}쪽</b><span class="note">가린 곳 ${p.boxes.filter(b=>!b.sig).length} · 서명 ${p.boxes.filter(b=>b.sig).length}</span><button type="button" class="ghost" data-mku="${i}" ${p.boxes.length?'':'disabled'}>되돌리기</button></div><canvas data-mk="${i}" width="${p.c.width}" height="${p.c.height}" style="touch-action:${MK.mode==='pan'?'auto':'none'}"></canvas></div>`).join('')}
 const SIG={c:null,drawn:false};
 function sigCanvas(){if(!SIG.c){SIG.c=document.createElement('canvas');SIG.c.width=920;SIG.c.height=320}return SIG.c}
@@ -5749,6 +5752,7 @@ function vTools(){
       <button type="button" class="ghost" id="sigClr">서명 지우기</button></div>
     ${MK.pages.length?`<div class="row" style="margin-top:10px"><b>${esc(MK.name)}</b><span class="seg" role="group" aria-label="그리기">${[['box','상자 그리기'],['sig','서명 놓기'],['pan','화면 넘기기']].map(([k,t])=>`<button type="button" class="on" data-mkm="${k}" aria-pressed="${MK.mode===k}">${t}</button>`).join('')}</span>
       <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="mkPdf">PDF로 저장</button>${MK.pages.length===1?'<button type="button" id="mkJpg">사진(JPG)으로 저장</button>':''}<button type="button" class="ghost" id="mkClr">닫기</button></span></div>
+      ${MK.total>MK.pages.length?`<p class="note"><b class="down">전체 ${MK.total}쪽 중 앞 ${MK.pages.length}쪽만 열었습니다.</b> 저장한 파일에도 ${MK.pages.length}쪽만 들어갑니다. 나머지는 PDF를 나눠서 다시 여세요.</p>`:''}
       <div class="mk-pages">${mkPagesHTML()}</div>`:''}
   </section>${clDocHTML()}${calcHTML()}${msgHTML()}${qrHTML()}`;
   bindClDoc();bindPc();bindCf();if(!CF._init){CF._init=1;cfList().then(()=>{if(CF.saved.length||CF.co)cfOpen(CF.co);else cfRedraw()})}
@@ -5757,7 +5761,8 @@ function vTools(){
   /* 합치기 */
   dropBind('#dtDrop','#dtIn',fs=>{const ok=fs.filter(f=>isPdf(f)||/^image\//.test(f.type));if(ok.length<fs.length)toast('PDF · 사진만 넣을 수 있습니다');DT.files.push(...ok);vTools()});
   v.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,F=DT.files;if(b.dataset.dt==='rm')F.splice(i,1);else{const j=b.dataset.dt==='up'?i-1:i+1;[F[i],F[j]]=[F[j],F[i]]}vTools()});
-  if($('#dtClr'))$('#dtClr').onclick=()=>{DT.files=[];vTools()};
+  if($('#dtClr'))$('#dtClr').onclick=()=>{DT.files=[];DT.name='';vTools()};
+  if($('#dtName'))$('#dtName').oninput=e=>{DT.name=e.target.value};
   if($('#dtGo'))$('#dtGo').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='만드는 중…';
     try{const {PDFDocument}=await loadPdfLib(),out=await PDFDocument.create();
       for(const f of DT.files){if(isPdf(f)){let src;try{src=await PDFDocument.load(await f.arrayBuffer())}catch(er){throw new Error((/encrypt/i.test(er.message)?'encrypted ':'')+f.name)}
@@ -5768,17 +5773,17 @@ function vTools(){
     catch(er){toast(pdfErr(er))}b.disabled=false;b.textContent='합쳐서 PDF 저장'};
   /* 줄이기 */
   v.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{RZ.max=+b.dataset.rz;vTools()});
-  dropBind('#rzDrop','#rzIn',async fs=>{for(const f of fs.filter(f=>/^image\//.test(f.type))){try{const j=await toJpeg(f,RZ.max,.8);RZ.out.push({name:f.name.replace(/\.[^.]+$/,'')+'_작게.jpg',before:f.size,bytes:j.bytes})}catch(e){toast(f.name+': 읽을 수 없는 사진입니다(아이폰 HEIC는 JPG로 바꿔 주세요)')}}vTools()});
+  dropBind('#rzDrop','#rzIn',async fs=>{const out=RZ.out;for(const f of fs.filter(f=>/^image\//.test(f.type))){try{const j=await toJpeg(f,RZ.max,.8);out.push({name:f.name.replace(/\.[^.]+$/,'')+'_작게.jpg',before:f.size,bytes:j.bytes})}catch(e){toast(f.name+': 읽을 수 없는 사진입니다(아이폰 HEIC는 JPG로 바꿔 주세요)')}}if(inTools())vTools()});
   v.querySelectorAll('[data-rzs]').forEach(b=>b.onclick=()=>{const x=RZ.out[+b.dataset.rzs];saveFile(x.name,x.bytes)});
   /* 가리기 */
-  dropBind('#mkDrop','#mkIn',async fs=>{const f=fs[0];if(!f)return;MK.name=f.name;MK.pages=[];MK.mode='box';toast('여는 중…');
+  dropBind('#mkDrop','#mkIn',async fs=>{const f=fs[0];if(!f)return;const tok=MK.tok={},P=[];let total=1;MK.pages=[];toast('여는 중…');
     try{if(isPdf(f)){try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
         const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),password:$('#mkPw').value||undefined,cMapUrl:PDF_CMAP,cMapPacked:true}).promise;
-        for(let i=1;i<=Math.min(doc.numPages,30);i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
-          const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:vp,intent:'print'}).promise;MK.pages.push({c,pw:v1.width,ph:v1.height,boxes:[]})}
-        if(doc.numPages>30)toast(`${doc.numPages}쪽 중 앞 30쪽만 열었습니다`)}
-      else{const im=await loadImg(f),r=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);MK.pages.push({c,boxes:[]})}}
-    catch(e){MK.pages=[];toast(/password/i.test(e?.name+e?.message)?'비밀번호가 필요하거나 틀렸습니다':'열 수 없는 파일입니다')}vTools()});
+        total=doc.numPages;for(let i=1;i<=Math.min(total,30)&&MK.tok===tok;i++){const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+          const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:vp,intent:'print'}).promise;P.push({c,pw:v1.width,ph:v1.height,boxes:[]})}}
+      else{const im=await loadImg(f),r=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);P.push({c,boxes:[]})}}
+    catch(e){P.length=0;if(MK.tok===tok)toast(/password/i.test(e?.name+e?.message)?'비밀번호가 필요하거나 틀렸습니다':'열 수 없는 파일입니다')}
+    if(MK.tok!==tok)return;/* 그 사이 다른 파일 · 다른 고객을 열었으면 버림 */MK.name=f.name;MK.mode='box';MK.total=total;MK.pages=P;if(inTools())vTools()});
   v.querySelectorAll('[data-mkm]').forEach(b=>b.onclick=()=>{MK.mode=b.dataset.mkm;if(MK.mode==='sig'&&!SIG.drawn)toast('먼저 위 서명 칸에 서명을 쓰세요');vTools()});
   v.querySelectorAll('[data-mku]').forEach(b=>b.onclick=()=>{MK.pages[+b.dataset.mku].boxes.pop();vTools()});
   /* 서명 칸 */
@@ -5797,10 +5802,12 @@ function vTools(){
     cv.onpointermove=e=>{if(!s)return;const q=pt(e);p.tmp={x:Math.min(s.x,q.x),y:Math.min(s.y,q.y),w:Math.abs(q.x-s.x),h:Math.abs(q.y-s.y)};mkPaint(i)};
     cv.onpointerup=cv.onpointercancel=()=>{if(!s)return;s=null;if(p.tmp&&p.tmp.w>4&&p.tmp.h>4){p.boxes.push(p.tmp);p.tmp=null;vTools();return}p.tmp=null;mkPaint(i)}});
   const flat=p=>{const c=document.createElement('canvas');c.width=p.c.width;c.height=p.c.height;const g=c.getContext('2d');g.drawImage(p.c,0,0);mkDraw(g,p.boxes);return c};
-  const base=()=>MK.name.replace(/\.[^.]+$/,'')+(MK.pages.some(p=>p.boxes.some(b=>b.sig))?'_서명':'_가림');
-  if($('#mkClr'))$('#mkClr').onclick=()=>{MK.pages=[];MK.name='';vTools()};
-  if($('#mkJpg'))$('#mkJpg').onclick=async()=>{const j=await toJpeg(flat(MK.pages[0]),4000,.9);saveFile(base()+'.jpg',j.bytes)};
-  if($('#mkPdf'))$('#mkPdf').onclick=async e=>{const b=e.target;b.disabled=true;
+  /* v169 가린 곳이 없는데 「_가림」 이름으로 저장되던 것 → 이름은 실제로 한 일만, 아무것도 안 했으면 한 번 더 물음 */
+  const did=s=>MK.pages.some(p=>p.boxes.some(b=>!!b.sig===s)),base=()=>MK.name.replace(/\.[^.]+$/,'')+(did(false)?'_가림':'')+(did(true)?'_서명':'')+(did(false)||did(true)?'':'_그림');
+  const mkOk=b=>{if(did(false)||did(true)||b.dataset.ok)return true;b.dataset.ok='1';toast('아직 가린 곳이 없습니다 · 그대로 저장하려면 한 번 더 누르세요');return false};
+  if($('#mkClr'))$('#mkClr').onclick=()=>{MK.pages=[];MK.name='';MK.tok=null;vTools()};
+  if($('#mkJpg'))$('#mkJpg').onclick=async e=>{if(!mkOk(e.target))return;const j=await toJpeg(flat(MK.pages[0]),4000,.9);saveFile(base()+'.jpg',j.bytes)};
+  if($('#mkPdf'))$('#mkPdf').onclick=async e=>{const b=e.target;if(!mkOk(b))return;b.disabled=true;
     try{const {PDFDocument}=await loadPdfLib(),out=await PDFDocument.create();
       for(const p of MK.pages){const j=await toJpeg(flat(p),4000,.88);await addImgPage(out,j,p.pw,p.ph)}
       await saveFile(base()+'.pdf',await out.save())}catch(er){toast(pdfErr(er))}b.disabled=false};
@@ -5829,7 +5836,7 @@ async function makeQR(t){const qr=await loadQR();if(qr.stringToBytesFuncs?.['UTF
   const n=q.getModuleCount(),cell=Math.max(4,Math.floor(560/(n+8))),c=document.createElement('canvas');c.width=c.height=cell*(n+8);
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+4)*cell,(r+4)*cell,cell,cell);return c}
-function msgVars(){const i=S.info,ex=S.example;return{name:(!ex&&i.name)||'○○○',agent:(!ex&&i.agent)||i.agent||'○○○',tel:(!ex&&i.agentPhone)||'010-0000-0000'}}
+function msgVars(){const i=S.info,ex=S.example;return{name:(!ex&&i.name)||'○○○',agent:(!ex&&i.agent)||i.agent||'○○○',tel:(!ex&&fmtTel(i.agentPhone))||'010-0000-0000'}}
 const TPL={
  thanks:['상담 후 감사',v=>`${v.name} 님, 오늘 귀한 시간 내주셔서 감사합니다.\n말씀 나눈 보장 정리 자료를 보내 드립니다.\n\n가입이나 변경은 상품설명서와 약관을 충분히 보신 뒤 천천히 정하셔도 됩니다. 기존 보험을 해지하시면 같은 조건으로 다시 가입하기 어렵고 환급금이 낸 보험료보다 적을 수 있으니, 결정 전에 꼭 함께 확인해요.\n\n궁금하신 점은 편하게 연락 주세요.\n담당 ${v.agent} ${v.tel}`],
  claim:['실손 청구 서류',v=>`${v.name} 님, 실손보험 청구 서류 안내드립니다.\n\n① 진료비 영수증\n② 진료비 세부내역서 (비급여가 있을 때)\n③ 약제비 영수증 (약값도 청구할 때)\n\n금액 · 보험사에 따라 진단서 등이 더 필요할 수 있어요. 병원에 따라 「실손24」 앱(silson24.or.kr)으로 서류 없이 청구할 수도 있습니다.\n보험금은 진료받은 날부터 3년 안에 청구하셔야 합니다.\n\n서류 사진을 보내 주시면 함께 확인해 드릴게요.\n담당 ${v.agent} ${v.tel}`],
