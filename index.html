@@ -2530,13 +2530,15 @@ const syPost=(p,d)=>teamPost('/v1/sync/'+p,d||{},{'x-team-pass':tokGet()});
 /* 이 PC에서 바뀐 것 감지(값이 실제로 바뀐 때만) → 1분 조용하면 올림(계속 고쳐도 10분마다는 올림) */
 (()=>{if(!UID)return;const P=Storage.prototype,o=P.setItem,r=P.removeItem,W=new Set(SYNCK.map(k=>NS(k)));
   const hit=(st,k,old,v)=>{if(st!==localStorage||SY.applying||!W.has(k)||old===v||!syGet('on',false))return;
-    if(!syGet('dirty',false))SY.first=Date.now();sySet('dirty',true);clearTimeout(SY.timer);
+    SY.rev=(SY.rev||0)+1;if(!syGet('dirty',false))SY.first=Date.now();sySet('dirty',true);clearTimeout(SY.timer);
     SY.timer=setTimeout(()=>syPush(),Date.now()-(SY.first||Date.now())>6e5?1000:60000);syShow()};
   P.setItem=function(k,v){const old=this===localStorage?this.getItem(k):null;o.call(this,k,v);hit(this,k,old,String(v))};
   P.removeItem=function(k){const old=this===localStorage?this.getItem(k):null;r.call(this,k);hit(this,k,old,null)}})();
 async function syPush(){if(!SYNC_OK()||SY.busy||!syGet('on',false))return;const key=await syKey();if(!key)return syShow();
   SY.busy=true;syShow();
-  try{const j=await syPost('put',{box:await syLock(key,syGet('salt','')),base:syGet('at',null)});sySet('at',j.at);sySet('dirty',false);sySet('last',Date.now());SY.first=0;SY.newer=null}
+  /* v170 올리는 사이에 고친 것은 아직 안 올라갔으므로 「곧 올림」으로 남겨 둠(전엔 「맞춤 완료」로 바뀌어, 그때 창을 닫으면 안 올라갔음) */
+  const rev=SY.rev||0;
+  try{const j=await syPost('put',{box:await syLock(key,syGet('salt','')),base:syGet('at',null)}),more=(SY.rev||0)!==rev;sySet('at',j.at);sySet('dirty',more);sySet('last',Date.now());SY.first=more?Date.now():0;SY.newer=null}
   catch(e){if(e.type==='conflict'){SY.busy=false;return syCheck(false)}else if(e.type==='team_pass'){SY.msg='로그인이 끝나 못 올렸습니다 · 다시 로그인'}else SY.msg='올리기 실패: '+(e.message||e)}
   finally{SY.busy=false;syShow()}}
 /* 받은 기록과 이 PC 기록이 둘 다 바뀌었을 때: 고객은 같은 고객이면 나중에 고친 쪽, 할 일은 합침, 지금 고객 화면은 이 PC 것 */
@@ -4976,42 +4978,48 @@ const LKCOMMON=[
  ['상담 자료','국민연금(예상연금)','https://www.nps.or.kr/'],
  ['상담 자료','과실비율정보포털','https://accident.knia.or.kr/']
 ];
-/* 상급종합병원(제5기, 지정기간 2024.1.1~2026.12.31, 47곳) — 보건복지부 2023.12.29 발표 「제5기 상급종합병원 지정기관 현황」 표에서 옮김.
-   제6기(2027~2029)는 2026년 12월 발표 예정 → 발표되면 이 목록을 바꿀 것. [권역, 화면 이름, 공식 이름, 신규 여부] */
-const TERT={gen:'제5기',until:'2026-12-31',src:'보건복지부 2023.12.29 발표(정책브리핑)',list:[
+/* 상급종합병원(제6기, 지정기간 2027.1.1~2029.12.31, 47곳 · 14개 권역) — 보건복지부 2026.12.24 발표를 언론 보도 전체 명단(헤럴드경제 · 위키트리 · 톱스타뉴스)끼리 대조.
+   old = 제5기(~2026.12.31)에서 빠진 곳. 제7기(2030~)가 발표되면 이 목록을 바꿀 것. [권역, 화면 이름, 공식 이름, 신규 여부] */
+const TERT={gen:'제6기',from:'2027-01-01',until:'2029-12-31',src:'보건복지부 2026.12.24 발표(언론 보도 명단 대조)',old:[['서울','강남세브란스병원','연세대학교의과대학강남세브란스병원'],['서울','이대목동병원','이화여자대학교의과대학부속목동병원'],['강원','강릉아산병원','강릉아산병원'],['전남','화순전남대학교병원','화순전남대학교병원'],['경남 동부','고신대학교 복음병원','고신대학교복음병원']],list:[
  ['서울','강북삼성병원','강북삼성병원'],['서울','건국대학교병원','건국대학교병원'],['서울','경희대학교병원','경희대학교병원'],
  ['서울','고려대학교 구로병원','고려대학교의과대학부속구로병원'],['서울','삼성서울병원','삼성서울병원'],['서울','서울대학교병원','서울대학교병원'],
- ['서울','강남세브란스병원','연세대학교의과대학강남세브란스병원'],['서울','세브란스병원(신촌)','연세대학교의과대학세브란스병원'],
- ['서울','이대목동병원','이화여자대학교의과대학부속목동병원'],['서울','서울아산병원','재단법인아산사회복지재단서울아산병원'],
+ ['서울','세브란스병원(신촌)','연세대학교의과대학세브란스병원'],
+ ['서울','서울아산병원','재단법인아산사회복지재단서울아산병원'],
  ['서울','중앙대학교병원','중앙대학교병원'],['서울','고려대학교 안암병원','학교법인고려중앙학원고려대학교의과대학부속병원(안암병원)'],
  ['서울','서울성모병원','학교법인가톨릭학원가톨릭대학교서울성모병원'],['서울','한양대학교병원','한양대학교병원'],
- ['경기 서북부','인천성모병원','가톨릭대학교인천성모병원'],['경기 서북부','순천향대학교 부천병원','순천향대학교부속부천병원'],
- ['경기 서북부','가천대 길병원','의료법인길의료재단길병원'],['경기 서북부','인하대학교병원','인하대학교의과대학부속병원'],
- ['경기 남부','성빈센트병원(수원)','가톨릭대학교성빈센트병원',1],['경기 남부','고려대학교 안산병원','고려대학교의과대학부속안산병원'],
+ ['인천','인천성모병원','가톨릭대학교인천성모병원'],['인천','순천향대학교 부천병원','순천향대학교부속부천병원'],
+ ['인천','가천대 길병원','의료법인길의료재단길병원'],['인천','인하대학교병원','인하대학교의과대학부속병원'],
+ ['경기 북부','의정부성모병원','가톨릭대학교의정부성모병원',1],['경기 남부','분당차병원','차의과학대학교분당차병원',1],
+ ['경기 남부','성빈센트병원(수원)','가톨릭대학교성빈센트병원'],['경기 남부','고려대학교 안산병원','고려대학교의과대학부속안산병원'],
  ['경기 남부','분당서울대학교병원','분당서울대학교병원'],['경기 남부','아주대학교병원','아주대학교병원'],['경기 남부','한림대학교 성심병원','한림대학교성심병원'],
- ['강원','강릉아산병원','강릉아산병원'],['강원','원주세브란스기독병원','연세대학교원주세브란스기독병원'],
+ ['강원','원주세브란스기독병원','연세대학교원주세브란스기독병원'],
  ['충북','충북대학교병원','충북대학교병원'],
- ['충남','단국대학교병원','단국대학교의과대학부속병원'],['충남','충남대학교병원','충남대학교병원'],['충남','건양대학교병원','학교법인건양교육재단건양대학교병원',1],
+ ['충남 북부','단국대학교병원','단국대학교의과대학부속병원'],['충남 북부','순천향대학교 천안병원','순천향대학교부속천안병원',1],['충남 남부','충남대학교병원','충남대학교병원'],['충남 남부','건양대학교병원','학교법인건양교육재단건양대학교병원'],
  ['전북','원광대학교병원','원광대학교병원'],['전북','전북대학교병원','전북대학교병원'],
- ['전남','전남대학교병원','전남대학교병원'],['전남','조선대학교병원','조선대학교병원'],['전남','화순전남대학교병원','화순전남대학교병원'],
+ ['전남','전남대학교병원','전남대학교병원'],['전남','조선대학교병원','조선대학교병원'],
  ['경북','경북대학교병원','경북대학교병원'],['경북','계명대학교 동산병원','계명대학교동산병원'],['경북','대구가톨릭대학교병원','대구가톨릭대학교병원'],
  ['경북','영남대학교병원','영남대학교병원'],['경북','칠곡경북대학교병원','칠곡경북대학교병원'],
- ['경남 동부','고신대학교 복음병원','고신대학교복음병원',1],['경남 동부','동아대학교병원','동아대학교병원'],['경남 동부','부산대학교병원','부산대학교병원'],
- ['경남 동부','양산부산대학교병원','양산부산대학교병원'],['경남 동부','인제대학교 부산백병원','인제대학교부산백병원'],['경남 동부','울산대학교병원','학교법인울산공업학원울산대학교병원'],
- ['경남 서부','경상국립대학교병원','경상국립대학교병원'],['경남 서부','삼성창원병원','학교법인성균관대학삼성창원병원']]};
+ ['경남 동부','동아대학교병원','동아대학교병원'],['경남 동부','부산대학교병원','부산대학교병원'],
+ ['경남 동부','양산부산대학교병원','양산부산대학교병원'],['경남 동부','인제대학교 부산백병원','인제대학교부산백병원'],['경남 동부','인제대학교 해운대백병원','인제대학교해운대백병원',1],['경남 동부','울산대학교병원','학교법인울산공업학원울산대학교병원'],
+ ['경남 서부','경상국립대학교병원','경상국립대학교병원'],['경남 서부','삼성창원병원','학교법인성균관대학삼성창원병원'],
+ ['제주','제주대학교병원','제주대학교병원',1]]};
 const tnorm=s=>String(s||'').replace(/\s|학교법인|학교|의과대학|의과대|부속|재단법인|의료법인|\(|\)/g,'').toLowerCase();
 let tertQ='';
 function tertHTML(){
   const q=tnorm(tertQ),past=ymd(new Date())>TERT.until;
-  const hit=q?TERT.list.filter(r=>tnorm(r[1]+' '+r[2]).includes(q)||tnorm(r[2]).includes(q)||q.includes(tnorm(r[1]))):[];
+  const near=r=>tnorm(r[1]+' '+r[2]).includes(q)||tnorm(r[2]).includes(q),some=[...TERT.list,...TERT.old].some(near),/* 이름이 바로 맞는 곳이 있으면 그곳만(「화순전남대병원」에 전남대병원이 같이 나오지 않게) */
+    pick=L=>q?L.filter(r=>some?near(r):q.includes(tnorm(r[1]))):[],hit=pick(TERT.list);
+  const gone=pick(TERT.old);/* v170 지난 기수에서 빠진 곳 */
   const groups=[...new Set(TERT.list.map(r=>r[0]))];
-  return `<section class="panel" style="margin-top:14px"><div class="row"><h2>상급종합병원 찾기</h2><span class="note">${TERT.gen} ${TERT.list.length}곳 · 지정기간 ~${TERT.until.replace(/-/g,'.')}</span></div>
-    ${past?`<div class="warnbox"><b>지정기간이 지났습니다.</b> 새 기수(제6기) 명단으로 바꿔야 합니다 — 결과는 보건복지부 발표로 확인하세요.</div>`:'<p class="note">담보에 「상급종합병원」 조건(통원 · 입원 · 간병인 등)이 있을 때 고객이 다니는 병원이 해당하는지 확인합니다. 제6기(2027~2029) 명단은 2026년 12월 발표 예정이라 발표 뒤 바뀔 수 있습니다.</p>'}
+  return `<section class="panel" style="margin-top:14px"><div class="row"><h2>상급종합병원 찾기</h2><span class="note">${TERT.gen} ${TERT.list.length}곳 · 지정기간 ${TERT.from.replace(/-/g,'.')} ~ ${TERT.until.replace(/-/g,'.')}</span></div>
+    ${past?`<div class="warnbox"><b>지정기간이 지났습니다.</b> 새 기수 명단으로 바꿔야 합니다 — 결과는 보건복지부 발표로 확인하세요.</div>`:'<p class="note">담보에 「상급종합병원」 조건(통원 · 입원 · 간병인 등)이 있을 때 고객이 다니는 병원이 해당하는지 확인합니다. 2027.1.1부터 5곳이 새로 지정되고 5곳이 빠졌습니다. 치료받은 날의 지정 여부로 보는 약관이 있으니, 2026년 진료는 아래 「빠진 곳」도 함께 보고 약관을 확인하세요.</p>'}
     <input type="search" id="tertQ" value="${esc(tertQ)}" placeholder="병원 이름 (예: 서울아산, 분당서울대, 칠곡경북대)" aria-label="병원 이름">
-    ${q?(hit.length?`<div class="stack">${hit.map(r=>`<div class="callout"><b>${esc(r[1])}</b> — 상급종합병원 맞음 (${esc(r[0])}권${r[3]?' · 5기 신규':''})<br><span class="note">공식 이름: ${esc(r[2])}</span></div>`).join('')}</div>`
-      :`<div class="warnbox"><b>「${esc(tertQ)}」은(는) ${TERT.gen} 상급종합병원 목록에 없습니다.</b> 이름을 줄여서(예: ‘아산’ ‘세브란스’) 다시 찾아보세요. 그래도 없으면 종합병원 이하로 보고, 상급종합 조건 담보는 해당하지 않을 수 있습니다(약관 확인).</div>`):''}
+    ${gone.length?`<div class="stack">${gone.map(r=>`<div class="warnbox"><b>${esc(r[1])}</b> — 2027.1.1부터 상급종합병원 아님 (2026.12.31까지는 상급종합병원이었음)<br>2026년까지의 진료는 그때 기준으로 볼 수 있으니 약관 · 보험사에 확인하세요.</div>`).join('')}</div>`:''}
+    ${q?(hit.length?`<div class="stack">${hit.map(r=>`<div class="callout"><b>${esc(r[1])}</b> — 상급종합병원 맞음 (${esc(r[0])}권${r[3]?' · 2027.1.1부터 새로 지정':''})<br><span class="note">공식 이름: ${esc(r[2])}</span></div>`).join('')}</div>`
+      :gone.length?'':`<div class="warnbox"><b>「${esc(tertQ)}」은(는) ${TERT.gen} 상급종합병원 목록에 없습니다.</b> 이름을 줄여서(예: ‘아산’ ‘세브란스’) 다시 찾아보세요. 그래도 없으면 종합병원 이하로 보고, 상급종합 조건 담보는 해당하지 않을 수 있습니다(약관 확인).</div>`):''}
     <details><summary>권역별 전체 목록 보기 (${TERT.list.length}곳)</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>진료권역</th><th>병원</th></tr></thead><tbody>${groups.map(g=>{const L=TERT.list.filter(r=>r[0]===g);return `<tr><td><b>${esc(g)}</b> <span class="note">${L.length}곳</span></td><td>${L.map(r=>esc(r[1])+(r[3]?' <span class="chip new">신규</span>':'')).join(' · ')}</td></tr>`}).join('')}</tbody></table></div></details>
-    <p class="note">출처: ${esc(TERT.src)} 「제5기 상급종합병원 지정기관 현황」. 「신규」 = 제5기에 새로 지정된 곳.</p></section>`}
+    <p class="note"><b>빠진 곳</b>(2026.12.31까지만 상급종합병원): ${TERT.old.map(r=>esc(r[1])).join(' · ')}</p>
+    <p class="note">출처: ${esc(TERT.src)}. 「신규」 = ${TERT.gen}에 새로 지정된 곳(2027.1.1부터).</p></section>`}
 let lkQ='',lkG='전체';
 const lkGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(NS(k)))??d}catch(e){return d}};
 const lkSet=(k,v)=>{try{localStorage.setItem(NS(k),JSON.stringify(v))}catch(e){}};
@@ -5062,8 +5070,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v169 · 2026.12.31';
+const APPVER='v170 · 2027.01.01';
 const UPDATES=[
+  ['2027.01.01','v170 상급종합병원 명단을 제6기(2027.1.1~2029.12.31, 47곳)로 교체 · 빠진 5곳은 「2026.12.31까지였음」으로 안내 · 금고에 올리는 사이 고친 내용이 안 올라갈 수 있던 문제 · 할 일 날짜에 해가 다르면 연도 표시'],
   ['2026.12.31','v169 엑셀 보험나이 · 상령일이 월말 생일(31일 등)에서 화면과 다르던 것 바로잡음 · 가린 곳 없이 「_가림」으로 저장되던 것 알림 · 30쪽 넘는 PDF 안내 · 달력에 적던 글이 날짜를 눌러도 남음'],
   ['2026.12.30','v168 예외질환 검색: 대장용종 · 고혈압 · 당뇨 · 위염에 다른 병이 섞이던 것을 빼고, 허리디스크 · 오십견 · 맹장염처럼 흔히 부르는 이름도 찾음 · 해지 안전 날짜를 가장 늦은 신규 기준으로 · 계산기 기간에 3년 · 2주처럼 적어도 됨'],
   ['2026.12.29','v167 청구서 PDF에 빈 칸 안내 글자 · 서명 점선이 찍히던 것 고침 · 고객을 바꾸면 앞 고객 서류 · 서명 비움 · 자동 읽기 중 다른 화면으로 가도 결과 남음 · 팩스 표지 긴 글 넘침 고침'],
@@ -5296,7 +5305,7 @@ function todoHTML(){const L=lkGet('bohum-todo',[]),t=ymd(new Date());
   const sorted=L.map((x,i)=>({...x,i})).sort((a,b)=>(a.done-b.done)||((a.due||'9')>(b.due||'9')?1:-1));
   return `<div class="row"><h2>할 일</h2><span class="note">이 기기에만 저장</span></div>
     <div class="row" style="gap:6px"><input id="tdT" placeholder="예: 김OO 진단서 받기" aria-label="할 일" style="flex:1;min-width:150px"><input type="date" id="tdD" value="${t}" aria-label="날짜" style="width:auto"><button type="button" class="primary" id="tdAdd">추가</button></div>
-    ${sorted.length?`<div class="dt-list" style="margin:0">${sorted.map(x=>{const d=x.due?ddays(x.due):null;return `<div style="${x.done?'opacity:.55':''}"><input type="checkbox" data-tdc="${x.i}" ${x.done?'checked':''} aria-label="완료"><span class="nm" style="${x.done?'text-decoration:line-through':''}">${esc(x.t)} ${x.due?`<span class="${!x.done&&d<0?'dday':'note'}">${x.due.slice(5).replace('-','/')}${!x.done&&d===0?' 오늘':!x.done&&d<0?' 지남':''}</span>`:''}</span><span class="bt"><button type="button" class="ghost" data-tdx="${x.i}" aria-label="지우기">✕</button></span></div>`}).join('')}</div>
+    ${sorted.length?`<div class="dt-list" style="margin:0">${sorted.map(x=>{const d=x.due?ddays(x.due):null;return `<div style="${x.done?'opacity:.55':''}"><input type="checkbox" data-tdc="${x.i}" ${x.done?'checked':''} aria-label="완료"><span class="nm" style="${x.done?'text-decoration:line-through':''}">${esc(x.t)} ${x.due?`<span class="${!x.done&&d<0?'dday':'note'}">${(x.due.slice(0,4)===t.slice(0,4)?'':x.due.slice(0,4)+'/')+x.due.slice(5).replace('-','/')}${!x.done&&d===0?' 오늘':!x.done&&d<0?' 지남':''}</span>`:''}</span><span class="bt"><button type="button" class="ghost" data-tdx="${x.i}" aria-label="지우기">✕</button></span></div>`}).join('')}</div>
       ${L.some(x=>x.done)?'<button type="button" class="ghost" id="tdClr">끝낸 일 지우기</button>':''}`:'<p class="note">서류 받기 · 청구 접수 · 재상담 약속 같은 일을 적어 두세요. 고객 주민번호 · 병명은 적지 마세요.</p>'}`}
 function bindTodo(){const box=$('#todoBox');if(!box)return;const re=reDash;
   const add=()=>{const t=$('#tdT').value.trim();if(!t)return;const L=lkGet('bohum-todo',[]);L.push({t,due:$('#tdD').value,done:false});lkSet('bohum-todo',L);$('#tdT').value='';$('#tdD').value=ymd(new Date());re();$('#tdT').focus()};
@@ -5365,7 +5374,7 @@ function calcOut(){
   /* ① 보험나이 · 상령일 */
   const a=ageOf(CA.ab,CA.at);
   if(a){const t=pd(normBirth(CA.at))||new Date(),left=Math.round((pd(a.sang)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);
-    o.age=`${a.birth.replace(/-/g,'.')}생 · 만 <b>${a.man}세</b> · 보험나이 <b>${a.ins}세</b><br>다음 상령일 <b>${a.sang}</b> (${left}일 남음) → 이날부터 보험나이 ${a.ins+1}세${left<=30?`<br><span class="down">상령일이 한 달 안입니다. 그 전에 청약하면 ${a.ins}세 보험료로 가입됩니다.</span>`:''}`}
+    o.age=`${a.birth.replace(/-/g,'.')}생 · 만 <b>${a.man}세</b> · 보험나이 <b>${a.ins}세</b><br>다음 상령일 <b>${a.sang}</b> (${left}일 남음) → 이날부터 보험나이 ${a.ins+1}세${left<=30?`<br><span class="down">상령일이 한 달 안입니다. 상령일이 지나면 보험나이가 한 살 올라 보험료가 달라질 수 있습니다(나이 적용 기준일은 보험사에 확인).</span>`:''}`}
   else o.age='생년월일을 넣으면 계산합니다 (예: 1965-03-15, 650315).';
   /* ② 보험료 총액 · 두 안 비교 */
   const tot=(m,y)=>m*12*y,ya=yr('ya'),yb=yr('yb'),A=tot(g('pa'),ya),B=tot(g('pb'),yb);
