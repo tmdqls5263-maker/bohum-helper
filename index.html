@@ -3208,7 +3208,13 @@ function fitTxt(text,w,sz,rh){const L=tw(String(text??'')),per=z=>Math.max(1,(w-
 function fitMemo(arr,budget){let used=0;const fit=[],rest=[];
   for(const s of arr){const w=tw('▪ '+s),h=w<=52?36:w<=104?60:0;if(h&&!rest.length&&used+h<=budget){fit.push({s,h});used+=h}else rest.push(s)}
   return{fit,rest,used:Math.round(used/36*10)/10}}
+/* v171 Claude가 글을 쓰는 사이 고객 · 화면을 바꾸면 다른 고객에게 들어가거나 보던 화면을 덮던 것 → 시작한 고객에게만 넣음 */
+let AIW=false;
+const aiOwner=()=>{const s0=S,c0=S.cid;return()=>S===s0||(!!c0&&S.cid===c0)};
+const aiGone=()=>toast('그 사이 고객이 바뀌어 Claude가 쓴 내용을 넣지 않았습니다. 그 고객을 열고 다시 눌러 주세요');
 async function consultAI(){
+  if(AIW){toast('Claude가 아직 쓰는 중입니다. 잠시만 기다려 주세요');return}
+  const mine=aiOwner();
   const sample=await getAI(),st=$('#cState');
   if(!sample){toast('Claude 정리는 2단계 「🔑 팀 비밀번호」를 저장하면 쓸 수 있습니다');return}
   const lines=[...xlines(S.consult),...xlines(S.check)];if(!lines.length){toast('정리할 메모가 없습니다');return}
@@ -3219,13 +3225,14 @@ async function consultAI(){
 형식: {"print":[""],"check":[""]}
 메모:
 ${lines.map(s=>'- '+s).join('\n')}`;
-  const b=$('#cAI');b.disabled=true;st.textContent='Claude가 메모를 정리하는 중입니다…';
-  try{const r=await sample.json(prompt);
+  if(!mine())return;
+  const b=$('#cAI');AIW=true;if(b)b.disabled=true;if(st)st.textContent='Claude가 메모를 정리하는 중입니다…';
+  try{const r=await sample.json(prompt);if(!mine()){aiGone();return}
     const p=(r.print||[]).map(String).map(s=>s.trim()).filter(Boolean),c=(r.check||[]).map(String).map(s=>s.trim()).filter(Boolean);
     if(!p.length)throw{message:'결과가 비었습니다'};
-    S.consult=p.join('\n');S.check=c.join('\n');save();vInfo();$('#cState').textContent='정리했습니다. 빠진 내용이 없는지 한 번 보세요.';
-  }catch(e){st.textContent={not_granted:'허용하지 않아 정리하지 못했습니다.',rate_limited:'요청이 많아 잠시 뒤 다시 눌러 주세요.',invalid_json:'결과 형식이 맞지 않았습니다. 다시 눌러 주세요.'}[e?.code]||('정리하지 못했습니다: '+(e?.message||e))}
-  finally{const bb=$('#cAI');if(bb)bb.disabled=false}
+    S.consult=p.join('\n');S.check=c.join('\n');save();if($('#cState')){vInfo();$('#cState').textContent='정리했습니다. 빠진 내용이 없는지 한 번 보세요.'}else toast('메모를 정리했습니다. 1단계에서 확인하세요');
+  }catch(e){const m={not_granted:'허용하지 않아 정리하지 못했습니다.',rate_limited:'요청이 많아 잠시 뒤 다시 눌러 주세요.',invalid_json:'결과 형식이 맞지 않았습니다. 다시 눌러 주세요.'}[e?.code]||('정리하지 못했습니다: '+(e?.message||e)),el=$('#cState');if(el)el.textContent=m;else toast(m)}
+  finally{AIW=false;const bb=$('#cAI');if(bb)bb.disabled=false}
 }
 
 /* ───────── 3. 계약 ───────── */
@@ -3238,13 +3245,18 @@ function chgHTML(){
     ${by.map(([pid,a])=>{const i=S.pol.findIndex(p=>p.id===pid),p=S.pol[i];if(!p)return '';
       const gone=a.some(x=>x.t==='gone'),joined=a.some(x=>x.t==='joined'),num=a.filter(x=>x.t==='prem'||x.t==='amt');
       const lines=a.map(x=>x.t==='prem'?`월보험료 ${won(x.from)}원 → <b>${won(x.to)}원</b>`:x.t==='amt'?`${esc(x.key.split('|')[1].trim())} ${v(x.from)} → <b class="${x.to===''?'neg':''}">${v(x.to)}</b>`:x.t==='gone'?'<b class="neg">새 자료에 이 계약이 없습니다(해지됐을 수 있음)</b>':`신규 → <b>가입 완료</b>${x.start?` (가입일 ${esc(x.start)})`:''}`);
-      const btn=gone?`<button type="button" class="primary" data-chg="${pid}" data-m="cut">해지로 표시</button><button type="button" data-chg="${pid}" data-m="skip">그대로 두기</button>`
+      const btn=gone&&!REMODEL()?`<button type="button" class="primary" data-chg="${pid}" data-m="drop">목록에서 빼기</button><button type="button" data-chg="${pid}" data-m="skip">그대로 두기</button>`
+        :num.length&&!REMODEL()?`<button type="button" class="primary" data-chg="${pid}" data-m="set">새 금액으로 바꾸기</button><button type="button" class="ghost" data-chg="${pid}" data-m="skip">무시</button>`
+        :gone?`<button type="button" class="primary" data-chg="${pid}" data-m="cut">해지로 표시</button><button type="button" data-chg="${pid}" data-m="skip">그대로 두기</button>`
         :num.length?`<button type="button" class="primary" data-chg="${pid}" data-m="cut">감액으로 반영</button><button type="button" data-chg="${pid}" data-m="set">새 금액으로만 바꾸기</button><button type="button" class="ghost" data-chg="${pid}" data-m="skip">무시</button>`
         :`<button type="button" data-chg="${pid}" data-m="skip">확인</button>`;
       return `<div class="chgp"><div><span class="pol-no">${no(i)}</span> ${esc(p.co)} ${esc(p.nm)}</div><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul><div class="btns">${btn}</div></div>`}).join('')}
-    <p class="note">감액으로 반영: 계약은 줄어든 보험료 · 금액으로 유지하고, 줄어든 만큼은 「감액분」 해지 줄로 따로 남겨 보험료 · 담보 전·후 비교에 빨간색으로 보입니다.</p></div>`}
+    <p class="note">${REMODEL()?'감액으로 반영: 계약은 줄어든 보험료 · 금액으로 유지하고, 줄어든 만큼은 「감액분」 해지 줄로 따로 남겨 보험료 · 담보 전·후 비교에 빨간색으로 보입니다.':'현재 현황 안내는 지금 가입한 것만 보여 주므로, 새 금액으로 바꾸거나 없어진 계약을 목록에서 뺍니다.'}</p></div>`}
 function chgApply(pid,m){
   const p=S.pol.find(x=>x.id===pid);if(!p||!S.changes)return;
+  /* v171 현황 모드에는 해지가 없어 「해지로 표시」 · 「감액분」 줄이 그대로 보유 계약으로 더해지던 것 → 빼거나 새 금액으로 */
+  if(!REMODEL()&&m==='cut')m='set';
+  if(m==='drop'){S.pol.splice(S.pol.indexOf(p),1);S.cov.forEach(c=>delete c[3][pid]);chgDrop(pid);S.example=false;render();toast('목록에서 뺐습니다');return}
   const its=S.changes.items.filter(x=>x.pid===pid);let cut=null;
   const mk=()=>cut||(cut={id:uid(),act:'해지',co:p.co,nm:p.nm+' 감액분',term:'',start:'',end:'',prem:0,remain:'',note:'특약 삭제·감액',done:false,guide:{},of:p.id},S.pol.splice(S.pol.indexOf(p)+1,0,cut),cut);
   if(m!=='skip')for(const x of its){
@@ -3622,6 +3634,18 @@ function ic(n){const P={
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
   folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/>'};
   return `<svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[n]||''}</svg>`}
+/* v171 한 쪽(A4)보다 긴 표 · 카드는 아래쪽 줄이 인쇄에서 잘려 안 보이던 것 → 줄 사이에서 나눠 다음 쪽에 이어 씀(표 머리 반복). d를 줄이고 나머지를 돌려줌, 못 나누면 null */
+function splitBlk(d,over){
+  const tb=[...d.querySelectorAll('table')].sort((a,b)=>b.rows.length-a.rows.length)[0];if(!tb)return null;
+  const head=r=>[...r.cells].every(c=>c.tagName==='TH'),rows=[...tb.rows];let h=0;while(h<rows.length&&head(rows[h]))h++;
+  if(rows.length-h<2)return null;
+  const rest=d.cloneNode(true),t2=rest.querySelectorAll('table')[[...d.querySelectorAll('table')].indexOf(tb)];
+  const trim=(el,root,dir,keep)=>{for(let x=el;x!==root;x=x.parentElement){let s=x[dir];while(s){const n=s[dir];if(!keep||!s.matches(keep))s.remove();s=n}}};
+  trim(tb,d,'nextElementSibling');
+  let n=rows.length;while(n>h+1&&over()){rows[--n].remove()}
+  [...t2.rows].slice(h,n).forEach(r=>r.remove());trim(t2,rest,'previousElementSibling','.ch');
+  if(n===rows.length&&!t2.rows[h]){t2.remove()}
+  return rest.textContent.trim()?rest:null}
 function guidePages(blocks=guideBlocks(),cls=''){
   const meas=document.createElement('div');
   meas.className='gdoc '+cls;meas.style.cssText='position:absolute;left:-10000px;top:0;width:186mm;visibility:hidden';document.body.append(meas);
@@ -3630,7 +3654,9 @@ function guidePages(blocks=guideBlocks(),cls=''){
     if(b.brk){if(pages[pages.length-1].length){pages.push([]);meas.innerHTML=''}continue}
     const d=document.createElement('div');d.className='blk';d.innerHTML=b;meas.append(d);
     if(meas.scrollHeight>lim&&pages[pages.length-1].length){d.remove();pages.push([]);meas.innerHTML='';meas.append(d)}
-    pages[pages.length-1].push(b)}
+    let cur=d;for(let g=0;g<40&&meas.scrollHeight>lim;g++){const rest=splitBlk(cur,()=>meas.scrollHeight>lim);if(!rest)break;
+      pages[pages.length-1].push(cur.innerHTML);pages.push([]);meas.innerHTML='';meas.append(rest);cur=rest}
+    pages[pages.length-1].push(cur===d?b:cur.innerHTML)}
   meas.remove();
   const ps=pages.filter(p=>p.length),n=ps.length;
   return ps.map((pg,i)=>`<div class="sheet">${pg.map(b=>`<div class="blk">${b}</div>`).join('')}<div class="pno">${i+1} / ${n}</div></div>`).join('')}
@@ -3669,8 +3695,8 @@ function vGuide(){
   const v=$('#view');
   v.querySelectorAll('[data-g]').forEach(el=>el.oninput=()=>{const p=S.pol.find(x=>x.id===el.dataset.g);p.guide=p.guide||{};const k=el.dataset.k;p.guide[k]=k==='rows'?fromKV(el.value):k==='cautions'?fromLines(el.value):el.value;drawGuideSoon()});
   v.querySelectorAll('[data-colfile]').forEach(b=>b.onclick=e=>{e.preventDefault();$('#cf_'+b.dataset.colfile).click()});
-  v.querySelectorAll('[data-cf]').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const p=S.pol.find(x=>x.id===inp.dataset.cf);
-    const col=await coverColor(f);if(!col){toast('표지에서 대표 색을 찾지 못했습니다. 카드 색을 직접 골라 주세요');return}
+  v.querySelectorAll('[data-cf]').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const p=S.pol.find(x=>x.id===inp.dataset.cf),mine=aiOwner();
+    const col=await coverColor(f);if(!mine()||!$('#gState'))return;if(!col){toast('표지에서 대표 색을 찾지 못했습니다. 카드 색을 직접 골라 주세요');return}
     p.guide=p.guide||{};p.guide.color=col;save();vGuide();toast('제안서 표지 색으로 바꿨습니다')});
   ['remember','premium','disclose'].forEach(k=>$('#gd_'+k).oninput=e=>{S.gd=S.gd||{};S.gd[k]=fromLines(e.target.value);drawGuideSoon()});
   $('#gd_glossary').oninput=e=>{S.gd=S.gd||{};S.gd.glossary=fromKV(e.target.value);drawGuideSoon()};
@@ -3680,10 +3706,12 @@ function vGuide(){
   (document.fonts?.ready||Promise.resolve()).then(drawGuide);
 }
 async function guideAI(){
+  if(AIW){toast('Claude가 아직 쓰는 중입니다. 잠시만 기다려 주세요');return}
+  const mine=aiOwner();
   const sample=await getAI(),st=$('#gState');
   if(!sample){toast('Claude 문구 쓰기는 2단계 「🔑 팀 비밀번호」를 저장하면 쓸 수 있습니다');return}
   const nw=newPols();if(!nw.length){toast('신규 계약이 없습니다');return}
-  const data={customer:{age:S.info.age,sex:S.info.sex,job:S.info.job,drive:S.info.drive},consult:xlines(S.consult),
+  const data={customer:{age:ageNum()||'',sex:S.info.sex,job:S.info.job,drive:S.info.drive},consult:xlines(S.consult),
     existing:S.pol.filter(isOld).map(p=>({act:p.act,co:p.co,nm:p.nm,prem:+p.prem||0,tags:tags(p)})),
     new:nw.map(p=>({id:p.id,co:p.co,nm:p.nm,term:p.term,prem:+p.prem||0,tags:tags(p),
       conditions:Object.fromEntries(GUIDE.map(([k])=>[k,p.guide?.[k]||''])),
@@ -3706,18 +3734,20 @@ async function guideAI(){
 
 자료:
 ${JSON.stringify(data)}`;
-  const b=$('#gAI');b.disabled=true;st.textContent='Claude가 안내 문구를 쓰는 중입니다… (30초~2분)';
+  if(!mine())return;
+  const b=$('#gAI');AIW=true;if(b)b.disabled=true;if(st)st.textContent='Claude가 안내 문구를 쓰는 중입니다… (30초~2분)';
   try{
-    const r=await sample.json(prompt,{onText:()=>{st.textContent='받는 중…'}});
+    const r=await sample.json(prompt,{onText:()=>{const el=$('#gState');if(el)el.textContent='받는 중…'}});
+    if(!mine()){aiGone();return}
     S.gd=S.gd||{};['remember','premium','disclose'].forEach(k=>{if(Array.isArray(r[k])&&r[k].length)S.gd[k]=r[k].map(String)});
     if(Array.isArray(r.glossary)&&r.glossary.length)S.gd.glossary=r.glossary.filter(x=>x&&x.k).map(x=>({k:String(x.k),v:String(x.v||'')}));
     (r.policies||[]).forEach(q=>{const p=S.pol.find(x=>x.id===q.id);if(!p)return;p.guide=p.guide||{};
       ['coName','sub','focus','cover','pay'].forEach(k=>{if(q[k])p.guide[k]=String(q[k])});
       if(Array.isArray(q.rows)&&q.rows.length)p.guide.rows=q.rows.filter(x=>x&&x.v).map(x=>({k:String(x.k||''),v:String(x.v)}));
       if(Array.isArray(q.cautions))p.guide.cautions=q.cautions.map(String).filter(Boolean)});
-    save();vGuide();$('#gState').textContent='문구를 채웠습니다. 원본 제안서와 대조한 뒤 저장하세요.';
-  }catch(e){st.textContent={cancelled:'멈췄습니다.',not_granted:'허용하지 않아 쓰지 못했습니다.',rate_limited:'요청이 많아 잠시 뒤 다시 눌러 주세요.',invalid_json:'결과 형식이 맞지 않았습니다. 다시 눌러 주세요.'}[e?.code]||('쓰지 못했습니다: '+(e?.message||e))}
-  finally{const bb=$('#gAI');if(bb)bb.disabled=false}
+    save();if($('#gState')){vGuide();$('#gState').textContent='문구를 채웠습니다. 원본 제안서와 대조한 뒤 저장하세요.'}else toast('신규가입 안내 문구를 채웠습니다. 6단계에서 확인하세요');
+  }catch(e){const m={cancelled:'멈췄습니다.',not_granted:'허용하지 않아 쓰지 못했습니다.',rate_limited:'요청이 많아 잠시 뒤 다시 눌러 주세요.',invalid_json:'결과 형식이 맞지 않았습니다. 다시 눌러 주세요.'}[e?.code]||('쓰지 못했습니다: '+(e?.message||e)),el=$('#gState');if(el)el.textContent=m;else toast(m)}
+  finally{AIW=false;const bb=$('#gAI');if(bb)bb.disabled=false}
 }
 async function saveGuide(){
   const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(S.info.name||'고객')}님 신규 가입 보험 안내</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}${GCSS}</style></head><body><div class="gdoc">${guidePages()}</div></body></html>`;
@@ -4713,7 +4743,7 @@ function renderAlerts(){
     if(miss.length) A.push(['','신규 조건 비어 있음',miss.map(p=>no(pidx(p.id))).join(' ')+' 의 갱신·면책·환급금 조건이 대부분 비어 있습니다. 제안서 전체 쪽을 읽혀 주세요.']);
   }
   if(S.pol.some(p=>p.act!=='해지'&&p.act!=='신규'&&hasT(p,'갱신'))) A.push(['','갱신형 유지 계약','갱신 때 보험료가 오를 수 있습니다.']);
-  if(S.changes?.items?.length)A.unshift(['warn','새 자료와 달라진 점',`새로 올린 자료가 저장된 내용과 ${S.changes.items.length}곳 다릅니다(보험료 · 담보 금액 · 없어진 계약). 3단계 「계약」 위쪽에서 감액 · 해지로 반영하거나 새 금액으로 바꾸세요.`]);
+  if(S.changes?.items?.length)A.unshift(['warn','새 자료와 달라진 점',`새로 올린 자료가 저장된 내용과 ${S.changes.items.length}곳 다릅니다(보험료 · 담보 금액 · 없어진 계약). 3단계 「계약」 위쪽에서 ${rem?'감액 · 해지로 반영하거나 새 금액으로 바꾸세요':'새 금액으로 바꾸거나 없어진 계약을 빼세요'}.`]);
   S.cov.forEach((c,i)=>{if(!isSub(c)&&/리셋\s*월렛|통합한도/.test(c[2])&&!isSub(S.cov[i+1])&&Object.values(c[3]).some(v=>v!==''))A.push(['warn','통합한도 항목 없음',`「${c[2]}」의 지급 항목(비급여 암수술 · 항암방사선 · 중환자실 · 수술동반입원 등)이 없습니다. 제안서 상세 보장 쪽을 함께 읽혀 항목별로 넣어 주세요.`])});
   const RANK={down:0,warn:1,'':2};A.sort((a,b)=>RANK[a[0]]-RANK[b[0]]);LASTA=A;
   const hot=A.filter(a=>a[0]==='down'||a[0]==='warn').length,ac=$('#alertCnt');ac.hidden=!hot;ac.textContent='주의 '+hot;
@@ -5070,8 +5100,9 @@ function vLinks(){
   $('#lkMemo').oninput=e=>lkSet('bohum-lkmemo',e.target.value);
 }
 /* ───────── 홈: 지금 고객 · 빠른 시작 · 보험사 찾기 · 상령일 · 자주 쓰는 링크 ───────── */
-const APPVER='v170 · 2027.01.01';
+const APPVER='v171 · 2027.01.02';
 const UPDATES=[
+  ['2027.01.02','v171 Claude가 메모 · 안내 문구를 쓰는 사이 고객을 바꾸면 다른 고객에게 들어가던 것 막음 · 현재 현황 안내에서 새 자료의 감액 · 없어진 계약이 보험료에 반영되지 않던 것 고침 · 상담 자료 · 신규가입 안내에서 한 쪽보다 긴 표가 인쇄에서 잘리던 것 → 다음 쪽에 이어 씀'],
   ['2027.01.01','v170 상급종합병원 명단을 제6기(2027.1.1~2029.12.31, 47곳)로 교체 · 빠진 5곳은 「2026.12.31까지였음」으로 안내 · 금고에 올리는 사이 고친 내용이 안 올라갈 수 있던 문제 · 할 일 날짜에 해가 다르면 연도 표시'],
   ['2026.12.31','v169 엑셀 보험나이 · 상령일이 월말 생일(31일 등)에서 화면과 다르던 것 바로잡음 · 가린 곳 없이 「_가림」으로 저장되던 것 알림 · 30쪽 넘는 PDF 안내 · 달력에 적던 글이 날짜를 눌러도 남음'],
   ['2026.12.30','v168 예외질환 검색: 대장용종 · 고혈압 · 당뇨 · 위염에 다른 병이 섞이던 것을 빼고, 허리디스크 · 오십견 · 맹장염처럼 흔히 부르는 이름도 찾음 · 해지 안전 날짜를 가장 늦은 신규 기준으로 · 계산기 기간에 3년 · 2주처럼 적어도 됨'],
